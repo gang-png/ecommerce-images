@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四组 PixPix 主图对照与马甲改版方案 · 套图工坊 V5</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#202f2d;background:#f6f5f0;font:15px/1.7 "Microsoft YaHei","PingFang SC",sans-serif}
+main{width:min(1140px,92vw);margin:auto}h1,h2,h3,p,figure{margin:0}a{color:#126552;text-underline-offset:4px}small,.note{color:#5c6c68;font-size:13px}button{font:inherit;cursor:pointer;border:0}
+nav,.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}nav{padding:21px 0;border-bottom:1px solid #c8cec8;font-size:14px}nav strong,.kicker{letter-spacing:.1em}nav a{margin-right:16px;text-decoration:none}
+header{display:grid;grid-template-columns:1.12fr 1fr;gap:42px;align-items:center;padding:48px 0 36px}
+.kicker{font:bold 13px/1.4 Arial;color:#9b592b}h1{font-size:clamp(32px,3.5vw,50px);line-height:1.28;letter-spacing:-.035em;margin:12px 0 18px}h2{font-size:clamp(22px,2.1vw,30px);line-height:1.4;margin:0 0 15px}h3{font-size:18px;line-height:1.5;margin-bottom:6px}header p{max-width:540px;font-size:16px}
+.block{background:#153f39;border-radius:16px;color:#fff;padding:24px 25px}.block small{color:#c7d9d4}.bar{display:flex;gap:5px;margin:10px 0 20px}.bar b{flex:1;border-radius:5px;text-align:center;font-size:13px;padding:11px 0;color:#134239;background:#a5d9c6}.bar .white{background:#fff}.bar .info{background:#e9bd80;color:#4f3119}.bar.mini{margin-bottom:3px}.bar.mini b{padding:6px 0}
+section{border-top:1px solid #c8cec8;padding:32px 0 36px}section>p{margin:4px 0 16px}section .row h2{margin-bottom:0}.id{font-family:Georgia,serif;color:#af6635;font-weight:400;margin-right:10px}
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0 10px}.five img{aspect-ratio:1;object-fit:contain;background:#fff;width:100%;display:block;border-radius:8px}.five figcaption{font-size:13px;margin-top:8px}.five strong{display:block;font-size:15px}.five a{display:block;cursor:zoom-in}
+.double{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:17px}
+article,.paper{background:#fff;border-radius:12px;padding:20px 22px}article h3 a{font-size:13px;font-weight:400;float:right}article p{margin:8px 0}article b{color:#176456}
+.callout{border-left:3px solid #c38349;background:#f3e9d9;padding:14px 20px;margin-top:20px;border-radius:0 8px 8px 0}.callout b{color:#824117}
+table{width:100%;border-collapse:collapse;text-align:left;line-height:1.65;font-size:14px}th,td{padding:14px 15px;vertical-align:top;border-bottom:1px solid #dce1da}thead{background:#e3ebe5;color:#25473d}td:first-child{font-weight:bold;color:#235546;width:11%}td:nth-child(2){width:27%}td:nth-child(3){width:30%}
+.proof{display:grid;grid-template-columns:1fr 1fr 1.07fr;gap:22px;align-items:center}.proof figure{min-width:0}.proof figcaption{font-size:13px;margin-top:6px}.proof img{display:block;width:100%}.mock{container-type:inline-size;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;background:#d6d4d4;overflow:hidden;color:#191b1c;text-align:center}.mock strong{font-size:7.6cqw;line-height:1.35;margin-top:4.3cqw;z-index:1;letter-spacing:.03em}.mock span{font-size:3.95cqw;letter-spacing:.07em;z-index:1}.mock img{width:83%;margin-top:-2cqw}.proof p{margin:9px 0}.proof ul{padding-left:19px;margin-bottom:0}.proof li{margin:5px 0}
+.tabs{display:flex;gap:5px;padding:4px;background:#e2e8e2;border-radius:10px}.tabs button{border-radius:7px;background:transparent;color:#274a41;font-size:14px;padding:6px 12px}.tabs [aria-pressed=true],.cta{background:#175548;color:white}.cta{padding:8px 15px;font-size:14px;border-radius:8px}
+#plan{margin-top:19px}#plan td:first-child{width:15%}#plan td:nth-child(3){width:38%}#plan b{color:#175548}.entry{margin-top:20px}.entry p{margin:10px 0}textarea{width:100%;height:185px;border:1px solid #cedad4;background:#fafbf8;color:inherit;font-family:inherit;font-size:14px;line-height:1.75;padding:14px;resize:vertical;border-radius:8px;display:block}
+details{margin:16px 0}summary{cursor:pointer;color:#176456;font-weight:bold}footer{padding:20px 0 36px;border-top:1px solid #c8cec8;color:#5c6c68;font-size:13px}
+@media(max-width:850px){header,.double{grid-template-columns:1fr;gap:18px}.proof{grid-template-columns:1fr 1fr;gap:14px}.proof article{grid-column:1/-1}header{padding:24px 0}.five{grid-template-columns:repeat(3,minmax(0,1fr))}.row{gap:10px}th,td{padding:10px 8px}}
+@media(max-width:650px){.five{grid-template-columns:repeat(2,minmax(0,1fr))}section{padding:22px 0}.block{padding:18px 12px}.bar{gap:3px}.bar b{font-size:12px}table,tbody,tr,td{display:block}thead{display:none}tr{background:white;border-radius:9px;margin:12px 0;padding:12px 15px}table td:nth-child(n),#plan td:nth-child(n){width:auto;border:0;padding:4px 0}td:first-child{font-size:16px}td:not(:first-child):before{content:attr(data-label);display:block;font-weight:600;font-size:12px;color:#82603a}nav{gap:8px}.paper,article{padding:14px}h3{font-size:16px}}
+@media print{body{background:white;font-size:12px;print-color-adjust:exact}main{width:100%}nav,.tabs,.entry,button{display:none}header,section{padding:16px 0}article,figure,tr,.block,.proof{break-inside:avoid}th,td{padding:7px}table{font-size:12px}}
+</style>
+</head>
+<body><main>
+<nav><strong>套图工坊　/　V5</strong><div><a href="#sets">四组复盘</a><a href="#compare">视觉对照</a><a href="#rewrite">马甲改版</a><a href="#order">制作指令</a></div></nav>
+<header><div><div class="kicker">PIXPIX　×　LOCAL　 /　28 + 5</div><h1>先让画面说清用途，<br>再决定哪里需要字。</h1>
+<p>四组 PixPix 各有 7 张方图，每组都留了 3 张无新增文字的画面。本地马甲五图每张都放了标题。优先保留本地清楚的商品轮廓，给场景减字，让每张图多回答一个问题。</p></div>
+<div class="block"><div class="row"><b>每组 PixPix</b><small>3 张无字　/　4 张图文</small></div>
+<div class="bar"><b class="white">白底</b><b>场景</b><b>场景</b><b class="info">图文</b><b class="info">图文</b><b class="info">图文</b><b class="info">图文</b></div>
+<div class="row"><b>本地马甲旧稿</b><small>5 张均有字</small></div><div class="bar mini"><b class="info">品名</b><b class="info">穿脱</b><b class="info">五金</b><b class="info">叠穿</b><b class="info">款式</b></div>
+<small>按内容类型归类，画廊排列不能证明实际投放顺序。</small></div></header>
+<section><div class="row"><h2><span class="id">01</span>本地旧稿，最先改第 2 和第 5 张</h2><a href="工作台作品/20261220-234844-64dff4d8/制作记录.md">本地制作记录 ↗</a></div>
+<div class="five" id="local"></div>
+<p class="note">点击图片可看原文件。比较基准是工作台中已保存的这套马甲，生成时间早于小晓五图和松野猫优化。旧记录中 4 张标为待核。第 3 组 PixPix 与本地开襟图高度相似，可直接比较画面表达，无法据此确认货号、成分或生产批次相同。</p>
+<div class="callout"><b>影响结果的还有输入条件。</b> 本地任务明确建议浅灰底、正面居中、敞襟露绒。第三组 PixPix 资料还给了目标人群、可拆卸和材质说法。旧稿的灰底有来源，下一次把它限定在主视觉即可。可拆性、材质和洗护等字段仍需回到本款资料核实。</div>
+</section>
+<section id="sets"><h2><span class="id">02</span>四组实看记录</h2><p>每组的白底和两种场景列在第一行，四张图文列在第二行。原工作区需有查看权限。下列词句只描述样图内容。</p>
+<div class="double">
+<article><h3><a href="https://www.pixpix.com/zh-CN/workspace?id=2090305227892273152" target="_blank" rel="noreferrer">原工作区 ↗</a>01　黑色菱格马甲</h3>
+<p><b>无字</b>　敞襟白底、林荫路散步、中式客厅落座。</p><p><b>图文</b>　内胆展示、上下分区工艺、三步穿戴、米色洗护说明。</p>
+<p>金棕细线与图标把注意事项分层，圆形放大框指向绒面。室内暖光与室外自然光区分两种使用环境。</p>
+<p class="note">风险较高。内胆页写“内胆可拆卸”，穿戴页底栏写“内胆不可拆卸”。工作区输入写可拆，成品自相矛盾。使用前应核对原始商品资料。</p></article>
+<article><h3><a href="https://www.pixpix.com/zh-CN/workspace?id=2098013973346566144" target="_blank" rel="noreferrer">原工作区 ↗</a>02　黑色连帽夹克</h3>
+<p><b>无字</b>　白底展示、雪地车旁取物、商务楼前通勤。</p><p><b>图文</b>　手触内胆、背面水珠、上下双口袋、同模特两种穿法。</p>
+<p>内里用炭灰底配浅金字，外层换浅底黑字。两处口袋分别放手机和钥匙，用细线连到部位。双穿页固定人物和尺度。</p>
+<p class="note">水珠示意不能证明防水等级。样图中的进口、四季可穿和耐脏等表述也不能直接迁移。口袋特写还需对照胸前字标。</p></article>
+<article><h3><a href="https://www.pixpix.com/zh-CN/workspace?id=2090851544562446336" target="_blank" rel="noreferrer">原工作区 ↗</a>03　黑色多口袋马甲</h3>
+<p><b>无字</b>　开襟白底、公园散步、湖边垂钓。</p><p><b>图文</b>　深底露绒、正面装物、三栏叠穿、外层与内胆分区护理。</p>
+<p>暖色公园看整体，冷色湖边看手部和随身物品。装物页用手机、手套展示分袋，穿搭页从敞开到叠穿给出动作顺序。</p>
+<p class="note">公园图画面右侧的胸袋、腰部拉链和下袋与正面图不一致。外层处理和内胆洗护要分开核对，不能按生成图推断可干洗。</p></article>
+<article><h3><a href="https://www.pixpix.com/zh-CN/workspace?id=2110596768628535296" target="_blank" rel="noreferrer">原工作区 ↗</a>04　军绿色连指手套</h3>
+<p><b>无字</b>　成对白底、雪地握铲、骑行握把。</p><p><b>图文</b>　暖底绒口特写、深底挂绳、两步戴挂、六处结构引线。</p>
+<p>手套才是画面主角。只拍手与工具，不必露脸。奶油色衬绒，炭灰衬绿，白底图中把橙色缩成引线端点。</p>
+<p class="note">六处标注用于展开阅读，放在列表小图会太密。白底长绳、场景腕绳和特写金属扣需要对照实物接法。挂绳页的防风说明分散了收纳主题。</p></article>
+</div></section>
+<section id="compare"><h2><span class="id">03</span>同类画面逐项对照</h2>
+<table><thead><tr><th>元素</th><th>本地马甲五图</th><th>PixPix 成品观察</th><th>V5 处理方式</th></tr></thead><tbody>
+<tr><td>文字密度</td><td>五张都有标题，其中四张配醒目橙色块。白底和无字实景缺席。</td><td>28 张里有 4 张白底、8 张无字场景、16 张图文。无字指无新增宣传字，保留原标。</td><td>默认五张给场景减字。七图前三张禁新增文字，后四张图文分工。全套选无字时覆盖全部。</td></tr>
+<tr><td>标题逻辑</td><td>首图品名最大，真正的好处缩在角标。第三张只列“拉链与按扣”。</td><td>“多口袋实用收纳”直接回应需求，画面有分袋装物。部分副句与徽章重复了主标题。</td><td>把购买理由放到最大字号，品名或部件做依据。副句没有新信息就删。</td></tr>
+<tr><td>字形层级</td><td>超粗黑体、大号两行字和橙色圆角标反复出现。手机列表里醒目，近看主次容易抢位。</td><td>主标题粗、副句常规，说明文字更小。有的页只有分栏标题与细线，材质页用浅字反白。</td><td>同字族分粗细，主副字号先按约 2∶1 试排，标题 6–12 个汉字为起点。按语义断行，缩小后读不清就减字。</td></tr>
+<tr><td>图文关系</td><td>第 2 张露出大片白色绒里，图上写穿脱。第 4 张正在取物，最大的字讲叠穿。</td><td>夹克用手摸内胆，手套用挂钩演示收纳。多口袋马甲的三栏图将动作、线稿和说明对齐。</td><td>一个画面只答一个问题。文案出现动词时，先检查对应动作是否出现在画面里。</td></tr>
+<tr><td>构图比例</td><td>主图轮廓完整。第 2、5 张同一侧敞开，主体几乎贴右边。第 3 张局部辨识较好。</td><td>完整单品居中，材质细节可裁切。功能图会用左右分栏、上下双近景、点线指引。</td><td>整件长边可从画幅约八成试排，至少留约 5% 安全边距。特写先定允许裁掉的部分。末图优先使用已有背面。</td></tr>
+<tr><td>背景与光</td><td>第 1、2、5 张都用浅灰棚拍。第 3 张靠近黑色面料，第 4 张在室外。</td><td>深灰底衬白绒、米色底衬暖感，白底交代销售单位。暖阳与冷天服务不同情境。</td><td>从商品或品牌取点缀色。深底保留黑衣轮廓光，浅底保留边缘。明暗可变，商品本色保持一致。</td></tr>
+<tr><td>人物与道具</td><td>本地第 4 张掀袋盖取物，手与口袋关系明确，值得保留。</td><td>公园、湖边、商务楼、雪地分开表达使用人群。手套不露脸也能交代用途。</td><td>第一场景看谁在用，第二场景看怎么用。不同地点重复同一个姿势时换动作。道具不做随货或尺寸承诺。</td></tr>
+<tr><td>细节与证据</td><td>原图能支持翻盖、拉链、按扣和白色绒里。领标字形与五金微纹仍需放大复核。</td><td>图标、放大框让细节好读，也可能出现结构漏画、同件说法相反和图标暗示性能。</td><td>引线只指真实部位，少量使用。核对原标、左右结构、整套用词和资料来源。模型记录仅供辅助。</td></tr>
+</tbody></table>
+<details><summary>再看一套本地样本 · 提梁饭盒</summary><div class="five" id="lunch"></div>
+<p>这一套的提梁与侧条镜头已经分开，值得保留。第 4 张办公室桌面没有实际手部动作，可换成提起饭盒去用餐的无字画面。末图只提醒核对容量却未提供容量，要么给出实测资料，要么用可见结构帮助辨认该款。不能从外形推断密封、保温时长或容积。</p></details>
+<p class="note">以上比例与字数是本次设计建议。未读取源设计文件，无法确定 PixPix 的具体字体名称、字号或固定参数。没有点击率和成交数据，不据视觉差异预测涨幅。</p>
+</section>
+<section id="rewrite"><h2><span class="id">04</span>马甲首图，换一个阅读顺序</h2>
+<div class="proof">
+<figure><img src="工作台作品/20261220-234844-64dff4d8/01-v1.png" alt="旧稿标题以品名为主"><figcaption>本地旧稿　·　品名最大，利益点在右上</figcaption></figure>
+<figure><div class="mock"><strong>随身小物分开放</strong><span>翻盖袋　·　拉链袋</span><img src="工作台作品/20261220-234844-64dff4d8/ref-3.png" alt="本地正面参考图"></div><figcaption>网页试排　·　用已有正面图展示主副层级</figcaption></figure>
+<article><h3>保留正面，主次互换</h3><p>买家先读到“分开放”，再看得见对应的袋口。副句补充两种结构，整件衣服已经交代品类。</p><ul><li>主张只用本地资料可以支持的部分。</li><li>本款未确认的材质、检测和洗护不写。</li><li>白底渠道去掉两行字，移到后续功能图。</li></ul></article></div>
+<p class="note">试排使用 HTML 展示已有商品原图和新标题，仅用于预览。所有原文件保持不变。</p></section>
+<section id="order"><div class="row"><h2><span class="id">05</span>马甲逐图方案</h2>
+<div class="tabs" role="group" aria-label="切换方案"><button id="five" aria-pressed="true">精简五图</button><button id="seven" aria-pressed="false">PixPix 七图</button></div></div>
+<p id="why"></p><table id="plan"><thead><tr><th>图位</th><th>建议上图文字</th><th>主体、背景和取景</th><th>核对项</th></tr></thead><tbody></tbody></table>
+<div class="entry paper"><div class="row"><h3>复制到套图工坊的「商品信息」</h3><button class="cta" id="copy">复制当前方案</button></div>
+<p class="note" id="guide"></p><textarea readonly id="text" aria-label="本款专用画面要求"></textarea><small id="status" role="status"></small></div>
+<p class="note">核对原图　<a href="工作台作品/20261220-234844-64dff4d8/ref-1.jpg">敞襟白色绒里</a>　·　<a href="工作台作品/20261220-234844-64dff4d8/ref-2.png">正背与角度</a>　·　<a href="工作台作品/20261220-234844-64dff4d8/ref-3.png">正面袋位</a>　·　<a href="../套图工作台/PixPix七图-入口.png">新版入口截图</a>　·　<a href="http://127.0.0.1:5771/">打开套图工坊</a></p></section>
+<footer>实际核对范围为四个 PixPix 工作区的 28 张方图、本地马甲五图及饭盒旧稿。报告按商品分组，以缩略图总览和关键页放大核对为依据。工作区链接仅供有权限的账号查看。建议将此文件留在「电商出图」目录以保留本地图像引用。</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const local='工作台作品/20261220-234844-64dff4d8/'
+function images(id,list){el(id).innerHTML=list.map(([src,name,caption],i)=>'<figure><a href="'+src+'"><img loading="lazy" alt="'+name+'" src="'+src+'"></a><figcaption><strong>0'+(i+1)+'　'+name+'</strong>'+caption+'</figcaption></figure>').join('')}
+images('local',[
+ ['多口袋加绒马甲','把右上角的分袋好处移到主标题。'],
+ ['穿脱方便','镜头在讲绒里，标题也应讲绒里。'],
+ ['拉链与按扣','保留局部，补充两种袋口如何使用。'],
+ ['日常叠穿','保留手部取物，去掉竞争视线的大字。'],
+ ['黑色加绒款','改用已有背面，避免与第 2 张撞图。']
+].map(([name,cap],i)=>[local+'0'+(i+1)+'-v1.png',name,cap]))
+images('lunch',[['03a','叠层全貌'],['03_2','提梁近景'],['03_3b','侧条末端'],['03_4','办公室场景'],['03_5','银色圆筒款']].map(([file,name])=>['十款实测/生成测试/'+file+'.png',name,'']))
+const five=[
+ ['营销主图','随身小物分开放 / 翻盖袋 · 拉链袋','浅灰底正面居中，保留完整下摆和左右对称袋位。主标题在上，副句细一档。','按正面参考核对六处袋位和五对前襟按扣。'],
+ ['核心卖点','翻开看绒里 / 黑色外层 · 白色绒里','深炭灰底，只翻开右侧衣襟，柔光勾出黑衣轮廓。左上留字，不再放橙色贴纸。','不拆出内胆，不写羊毛成分。'],
+ ['细节特写','拉链袋在上，翻盖袋在下','局部只拍同侧横拉链与下方翻盖袋，领口和整件衣服留在画外。短标对准相应袋口。','横拉链属于口袋，避免把门襟画成拉链。'],
+ ['使用场景','无新增文字','自然光步道，人物边走边从下袋取出随身小物，手指、袋盖和袋口都清楚。','核对另一侧胸袋与拉链，没有赠品暗示。'],
+ ['规格选购','黑色 V 领无袖款 / 正面 · 背面','使用参考二的背面为主、正面为辅。两幅同款轮廓并列、基线对齐、四边留白。','只展示同一件的两个角度，禁止编造尺码。']
+]
+const seven=[
+ ['白底全貌','无新增文字','以参考一开襟状态为准，纯白、正视、衣身完整，保留原标和黑白内外层。','外圈纯白，领标不重写。'],
+ ['日常场景','无新增文字','暖阳步道的中景，人物自然行走。双手避开胸袋和门襟，交代日常叠穿。','实物原色不变，正面两侧袋位齐全。'],
+ ['操作场景','无新增文字','改在出门的玄关，近景展示从下袋取钥匙的动作，手和袋口相接。','钥匙仅为情境道具。'],
+ ['材质细节','翻开看绒里 / 黑色外层 · 白色绒里','侧光照亮内外层交界，只取门襟一角。炭灰背景压低亮度，白色绒面保留层次。','不写产地、成分、可拆或保暖等级。'],
+ ['功能演示','随身小物分开放 / 翻盖袋 · 拉链袋','浅色正面近景，展示不同袋口的位置。用两条细引线标出拉链袋和翻盖袋。','标到真实位置，不虚构容量或装物尺寸。'],
+ ['使用方法','对齐门襟 / 依次扣合','同一视角两步演示。先对齐衣襟，再近拍一对按扣扣合，背景干净。','不混淆胸袋、门襟和拉链。'],
+ ['选购说明','黑色 V 领无袖款 / 正面 · 背面','背面轮廓为主，正面为辅，浅灰底。避免再次使用单侧敞襟的全景。','只用参考二已有的两个视角。']
+]
+function labels(){for(const t of document.querySelectorAll('table'))for(const row of t.tBodies[0].rows)[...row.cells].forEach((c,i)=>c.dataset.label=t.tHead.rows[0].cells[i].textContent)}
+function select(isSeven){
+ const rows=isSeven?seven:five
+ el('five').setAttribute('aria-pressed',String(!isSeven));el('seven').setAttribute('aria-pressed',String(isSeven))
+ el('why').textContent=isSeven?'多出两个独立图位，分别交代日常上身与近距离操作。配合已确认的拆卸或洗护资料时，可将最后一张改为分区说明。':'保留本地默认顺序。只用现有照片能核对的事实，向买家依次交代分类收纳、内里、袋口、使用与版型。'
+ el('plan').tBodies[0].innerHTML=rows.map((r,i)=>'<tr><td>0'+(i+1)+'　'+r[0]+'</td><td><b>'+r[1]+'</b></td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>').join('')
+ el('guide').textContent='仅限本款。选「'+(isSeven?'PixPix 七图':'智能匹配')+'」，沿用下方三张参考图，将这段文字放进卖点栏。先预览逐图方案。斜线用于分层，不印到画面。'
+ el('text').value='黑色V领多口袋加绒马甲，抖音电商，1:1。按三张原图核对正面、背面、敞襟和左右口袋。保留原标，严禁补造材质、可拆性、洗护或尺码。标题与辅助说明按斜线分开，斜线不印。无新增文字的图只保留原标。\n'+rows.map((r,i)=>'第'+(i+1)+'张　'+r[1]+'。'+r[2]+r[3]).join('\n')
+ el('status').textContent='';labels()
+}
+el('five').onclick=()=>select(false);el('seven').onclick=()=>select(true);select(false)
+el('copy').onclick=async()=>{const t=el('text');try{await navigator.clipboard.writeText(t.value);el('status').textContent='已复制本款画面要求。'}catch{t.focus();t.select();el('status').textContent='请按 Ctrl+C 复制选中的内容。'}}
+</script></body></html>

@@ -1,0 +1,273 @@
+import http from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {randomBytes} from 'node:crypto'
+import {spawn} from 'node:child_process'
+import {validate,shots,summary,noCopy,copyConflicts} from './public/model.mjs'
+import {cliRun,checkFile,status,promptFor,readReview} from './codex.mjs'
+
+const here=path.dirname(fileURLToPath(import.meta.url)),project=path.join(here,'..','电商出图')
+const mime={'.mjs':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.md':'text/plain'}
+const validId=s=>/^\d{8}-\d{6}-[a-f0-9]{8}$/.test(s)
+function makeId(){
+ const d=new Date(Date.now()-new Date().getTimezoneOffset()*60000)
+ return d.toISOString().slice(0,19).replace(/[-:]/g,'').replace('T','-')+'-'+randomBytes(4).toString('hex')
+}
+function fileType(b){
+ if(b.length<20)return
+ if(b.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')))return 'png'
+ if(b[0]===255&&b[1]===216&&b[2]===255)return 'jpg'
+ if(b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP')return 'webp'
+}
+function send(res,data,code=200){
+ res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))
+}
+function serve(res,file){
+ if(!fs.existsSync(file)||!fs.lstatSync(file).isFile())return send(res,{error:'找不到文件'},404)
+ const t=mime[path.extname(file)]
+ if(!t)return send(res,{error:'不支持该文件类型'},404)
+ res.writeHead(200,{'Content-Type':t+(t.startsWith('text/')?'; charset=utf-8':'')})
+ fs.createReadStream(file).on('error',()=>res.destroy()).pipe(res)
+}
+async function body(req){
+ let chunks=[],len=0
+ for await(const c of req){
+  len+=c.length
+  if(len>52*1024*1024)throw Error('请选择最多 3 张图片，每张不超过 12 MB。')
+  chunks.push(c)
+ }
+ return JSON.parse(Buffer.concat(chunks).toString())
+}
+function openWindows(file){
+ const child=spawn('explorer.exe',[file],{windowsHide:true,detached:true,stdio:'ignore'})
+ child.on('error',()=>{});child.unref()
+}
+export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getStatus=status,check=checkFile}={}){
+ fs.mkdirSync(dir,{recursive:true})
+ const csrf=randomBytes(24).toString('hex')
+ let active=null,health=getStatus()
+ const library=path.join(dir,'我的模板.json')
+ function templates(){
+  if(!fs.existsSync(library))return []
+  const presets=JSON.parse(fs.readFileSync(library,'utf8'))
+  if(!Array.isArray(presets))throw Error('模板数据格式无效，请检查我的模板.json。')
+  return presets
+ }
+ function updateTemplates(data){
+  let presets=templates()
+  if(data.remove){
+   presets=presets.filter(p=>p.id!==data.remove)
+  }else{
+   const cfg=validate(data.cfg),title=String(data.title||'').trim().slice(0,36)
+   if(!title)throw Error('请填写模板名称。')
+   if(presets.some(p=>p.title===title&&p.cfg.mode===cfg.mode))throw Error('已有同名模板，换个名称保存。')
+   cfg.name='';cfg.brief=''
+   presets.unshift({id:makeId(),title,cfg})
+  }
+  fs.writeFileSync(library+'.tmp',JSON.stringify(presets,null,2))
+  fs.renameSync(library+'.tmp',library)
+  return presets
+ }
+ function location(id){
+  if(!validId(id))throw Error('任务编号无效')
+  return path.join(dir,id)
+ }
+ function load(id){
+  if(active?.job&&active.job.id===id)return active.job
+  const job=JSON.parse(fs.readFileSync(path.join(location(id),'任务.json'),'utf8'))
+  if(job.state==='running'){job.state='stopped';job.note='上次服务已中断，已保留完成的图片。'}
+  return job
+ }
+ function keep(job){
+  const base=location(job.id)
+  fs.writeFileSync(path.join(base,'任务.json.tmp'),JSON.stringify(job,null,2))
+  fs.renameSync(path.join(base,'任务.json.tmp'),path.join(base,'任务.json'))
+  const notes=job.items.map((row,i)=>'## '+(i+1)+' '+row.title+'\n\n'+(row.file||'尚未生成')+' '+(row.size||'')+'\n\n'+(row.frame?'模型读图记录　'+row.copy+'　/　'+row.frame+'\n\n':'')+(row.review||'')+'\n'+(row.problems||[]).join('，')).join('\n\n')
+  fs.writeFileSync(path.join(base,'制作记录.md'),'# '+(job.cfg.name||'未命名商品')+'\n\n'+summary(job.cfg)+'\n\n'+(job.parent?'源版本 '+job.parent+'\n'+(job.revision||'')+'\n\n':'')+notes+'\n\n'+job.note)
+ }
+ function inputs(images){
+  if(!Array.isArray(images)||!images.length||images.length>3)throw Error('请上传 1 至 3 张同一件商品的图片。')
+  return images.map((s,i)=>{
+   if(typeof s!=='string'||!/^data:image\/(png|webp|jpeg);base64,/.test(s))throw Error('请使用 JPG、PNG 或 WebP。')
+   const b=Buffer.from(s.slice(s.indexOf(',')+1),'base64'),ext=fileType(b)
+   if(!ext||b.length>12*1024*1024)throw Error('图片无法识别或超过 12 MB。')
+   return {b,name:'ref-'+(i+1)+'.'+ext}
+  })
+ }
+ function history(){
+  return fs.readdirSync(dir,{withFileTypes:true}).filter(f=>f.isDirectory()&&validId(f.name)).map(f=>{
+    try{const j=load(f.name);return {id:j.id,when:j.when,name:j.cfg.name,platform:j.cfg.platform,mode:j.cfg.mode,ratio:j.cfg.ratio,state:j.state,total:j.items.length,done:j.items.filter(i=>i.file).length,cover:j.items.find(i=>i.file)?.file||j.refs[0]}}catch{return null}
+  }).filter(Boolean).sort((a,b)=>b.when-a.when)
+ }
+ async function processJob(work){
+  const {job,controller}=work,{id,cfg,items}=job
+  const base=location(id),signal=controller.signal,plan=shots(cfg)
+  try{
+   for(let i=0;i<items.length;i++){
+    const it=items[i];if(it.file||(job.redo!=null&&i!==job.redo))continue
+    if(signal.aborted)break
+    const silent=noCopy(cfg,plan[i])
+    const ref=items.findIndex((r,j)=>r.file&&j!==i&&!plan[j].white&&noCopy(cfg,plan[j])===silent&&!r.problems?.length&&!/需重做|需要重做/.test(r.review||''))
+    const hasStyle=ref>=0&&!plan[i].white
+    const previous=items.flatMap((r,j)=>j!==i&&r.file&&r.frame&&!r.problems?.length&&!/需重做|需要重做/.test(r.review||'')?
+      [{图:j+1,画面:r.frame,...(silent?{}:{文字:r.copy})}]:[])
+    const files=job.refs.map(f=>path.join(base,f))
+    if(hasStyle)files.push(path.join(base,items[ref].file))
+    let fix=''
+    for(let round=0;round<(cfg.checks[2]?2:1);round++){
+     job.step=i;job.note=(round?'正在返工':'正在制作')+'第 '+(i+1)+' 张 · '+it.title;keep(job)
+     const prior=it.file?path.join(base,it.file):it.priorId&&!job.refs.includes(it.priorFile)?path.join(location(it.priorId),it.priorFile):null
+     const attached=prior&&fs.existsSync(prior)?[...files.slice(0,job.refs.length),prior]:files
+     let prompt=promptFor(cfg,'generate',plan,i,attached===files&&hasStyle,fix,job.revision,previous)
+     if(attached!==files)prompt=prompt.replace('所有附件为当前款商品原图。','最后一张是此图上版，仅作为改版基础。之前的附件是实物原图。保留上版中无须修改的构图和风格，商品外观与印刷严格以实物原图为准。')
+     const result=await run({cwd:base,files:attached,prompt,signal})
+     if(signal.aborted)break
+     const file=String(i+1).padStart(2,'0')+'-'+(round?'v2':'v1')+'.png'
+     const dest=path.join(base,file)
+     fs.copyFileSync(result.image,dest,fs.constants.COPYFILE_EXCL)
+     const report=check(dest,cfg,plan[i].white)
+     const {review,copy,frame}=cfg.mode==='main'?readReview(result.answer):{review:(result.answer||'').slice(0,500)}
+     if(it.file)it.previous=it.file
+     Object.assign(it,{file,review,copy,frame,...report,unknown:!!report.unknown||!review||(cfg.mode==='main'&&!frame)||/待核/.test((copy||'')+(frame||''))})
+     keep(job)
+     fix=[...report.problems,...(/需重做|需要重做/.test(review)?[review]:[])].join('，')
+     if(!fix||signal.aborted)break
+    }
+   }
+   job.state=signal.aborted||items.some(i=>!i.file)?'stopped':'done'
+   const flagged=items.filter(i=>i.problems?.length||i.unknown||/待核|需重做|需要重做/.test(i.review||'')).length
+   job.note=signal.aborted?'已停止，保留已完成图片。':flagged?'生成结束，有 '+flagged+' 张需复核。':'生成结束，请核对商品细节后再使用。'
+   const conflicts=copyConflicts(cfg,items)
+   if(conflicts.length)job.note+=' 请对照原资料核实。'+conflicts.join('，')+'。'
+  }catch(err){job.state=signal.aborted?'stopped':'error';job.note=signal.aborted?'已停止，保留已完成图片。':String(err.message).slice(0,600)}
+  finally{active=null;keep(job)}
+ }
+ function create(data){
+  const parent=data.parent?load(data.parent):null
+  const cfg=validate(parent?parent.cfg:data.cfg)
+  const files=parent?null:inputs(data.images)
+  // 仅本次明确选用的主参考可以直接交付。该选择不进入模板或换款设置。
+  let sourceReport
+  if(data.preserveWhite===true){
+   if(cfg.mode!=='main'||!shots(cfg)[0]?.white||(parent&&data.index!==0))throw Error('仅白底首图可直接用原图 1。')
+   if(parent)sourceReport=check(path.join(location(parent.id),parent.refs[0]),cfg,true)
+   else{
+    const tmp=fs.mkdtempSync(path.join(dir,'.white-')),candidate=path.join(tmp,files[0].name)
+    try{
+     fs.writeFileSync(candidate,files[0].b)
+     sourceReport=check(candidate,cfg,true)
+    }finally{fs.rmSync(candidate,{force:true});fs.rmdirSync(tmp)}
+   }
+   if(!sourceReport?.size||sourceReport.unknown||sourceReport.problems.length){
+    const reason=sourceReport?.problems?.join('，')||'无法确认比例与纯白外圈'
+    throw Error('原图 1 未通过检查，'+reason+'。未发起生图。请更换主参考或取消沿用。')
+   }
+  }
+  const id=makeId(),base=location(id)
+  let job={id,cfg,when:Date.now(),state:'running',note:'任务准备中',refs:[],step:0,items:shots(cfg).map(({title})=>({title}))}
+  if(parent){
+   const idx=data.index
+   if(idx!==-1&&(!Number.isInteger(idx)||!job.items[idx]))throw Error('请指定要重做的图位')
+   if(idx===-1&&!parent.items.some(r=>!r.file))throw Error('这个版本已经全部生成。')
+   job.parent=parent.id;job.revision=String(data.revision||'').slice(0,500)
+   if(idx>=0){
+    job.redo=idx
+    if(parent.items[idx].file)Object.assign(job.items[idx],{priorId:parent.id,priorFile:parent.items[idx].file})
+   }
+   job.refs=parent.refs.slice()
+   const prev=location(parent.id)
+   fs.mkdirSync(base)
+   for(const name of job.refs)fs.copyFileSync(path.join(prev,name),path.join(base,name))
+   parent.items.forEach((r,i)=>{
+    if(i===idx||!r.file)return
+    job.items[i]={...r,from:parent.id}
+    if(cfg.mode==='main'&&!r.original&&!r.frame){
+     const {review}=readReview(r.review||'')
+     if(review!==r.review)Object.assign(job.items[i],{review,unknown:true})
+    }
+    for(const f of [r.file,r.previous].filter(Boolean))if(!job.refs.includes(f))fs.copyFileSync(path.join(prev,f),path.join(base,f))
+   })
+  }else{
+   fs.mkdirSync(base)
+   for(const {b,name} of files){fs.writeFileSync(path.join(base,name),b);job.refs.push(name)}
+  }
+  if(sourceReport){
+   Object.assign(job.items[0],sourceReport,{file:job.refs[0],original:true,review:'直接沿用原图 1，未重绘。比例、外圈纯白与不透明检查通过，请核对内部背景、原标和销售单位。'})
+  }
+  keep(job);active={job,controller:new AbortController()}
+  void processJob(active).catch(()=>{active=null})
+  return job
+ }
+ const server=http.createServer(async(req,res)=>{
+  const host='127.0.0.1:'+server.address().port
+  const origin='http://'+host
+  res.setHeader('X-Content-Type-Options','nosniff')
+  res.setHeader('Cache-Control','no-store')
+  res.setHeader('Cross-Origin-Resource-Policy','same-origin')
+  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'none'")
+  if(req.headers.host!==host||(req.headers.origin&&req.headers.origin!==origin))return send(res,{error:'仅接受本机请求'},403)
+  try{
+   const u=new URL(req.url,origin),p=u.pathname
+   if(req.method==='GET'){
+    if(p==='/api/info')return send(res,{...health,csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
+    if(p==='/api/history')return send(res,history())
+    if(p==='/api/templates')return send(res,templates())
+    if(p==='/api/job')return send(res,load(u.searchParams.get('id')))
+    if(p==='/api/file'){
+     const id=u.searchParams.get('id'),file=u.searchParams.get('name')
+     if(!/^(ref-[123]\.(jpg|png|webp)|\d\d-v[12]\.png|制作记录\.md)$/.test(file))throw Error('无效文件')
+     return serve(res,path.join(location(id),file))
+    }
+    if(/^\/examples\/(0[1-9]|10)\.webp$/.test(p))return serve(res,path.join(project,'十款实测','原始样本',path.basename(p)))
+    if(/^\/examples\/((0[1-9]|10)[ab]|03_(2|3b|4|5))\.png$/.test(p))return serve(res,path.join(project,'十款实测','生成测试',path.basename(p)))
+    if(['/','/app.mjs','/model.mjs','/style.css','/icons.svg','/logo.svg'].includes(p))return serve(res,path.join(here,'public',p==='/'?'index.html':path.basename(p)))
+    return send(res,{error:'页面不存在'},404)
+   }
+   if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-studio']!==csrf||req.headers['content-type']!=='application/json')return send(res,{error:'请刷新面板再试'},403)
+   const data=await body(req)
+   if(p==='/api/templates')return send(res,updateTemplates(data))
+   if(p==='/api/stop'){
+    if(active&&((active.job&&active.job.id===data.id)||(!active.job&&data.id==='write')))active.controller.abort()
+    return send(res,{ok:true})
+   }
+   if(p==='/api/open'){
+    const target=data.id?location(data.id):dir
+    if(!fs.existsSync(target))throw Error('文件夹不存在')
+    openWindows(target);return send(res,{ok:true})
+   }
+   if(p==='/api/status'){health=getStatus();return send(res,health)}
+   if(p==='/api/close'){
+    if(active)throw Error('仍有任务运行，请先在工坊停止任务或等待完成。')
+    send(res,{ok:true});server.close();return
+   }
+   if(active)throw Error('当前有任务正在处理，请稍后再试。')
+   if(!health.ready)throw Error(health.note)
+   if(p==='/api/generate')return send(res,create(data))
+   if(p==='/api/write'){
+    const cfg=validate(data.cfg),files=inputs(data.images)
+    const cwd=fs.mkdtempSync(path.join(dir,'.writing-'))
+    const controller=new AbortController();active={controller}
+    res.once('close',()=>{if(!res.writableEnded)controller.abort()})
+    try{
+     const sources=files.map(x=>{const file=path.join(cwd,x.name);fs.writeFileSync(file,x.b);return file})
+     const {answer}=await run({copy:true,signal:controller.signal,cwd,files:sources,prompt:promptFor(cfg,'copy')})
+     return send(res,{answer:answer.trim().slice(0,2500)})
+    }finally{
+     active=null
+     for(const f of files)fs.rmSync(path.join(cwd,f.name),{force:true})
+     try{fs.rmdirSync(cwd)}catch{}
+    }
+   }
+   send(res,{error:'未知操作'},404)
+  }catch(err){if(!res.headersSent)send(res,{error:err.code?'本地文件访问失败，请检查路径和磁盘空间。':err.message},400)}
+ })
+ server.on('close',()=>active?.controller.abort())
+ server.requestTimeout=90000
+ return server
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const app=studio()
+ app.on('error',e=>{console.error(e.message);process.exitCode=1})
+ app.listen(5771,'127.0.0.1',()=>console.log('http://127.0.0.1:5771/'))
+}

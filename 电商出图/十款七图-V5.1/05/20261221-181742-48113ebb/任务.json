@@ -1,0 +1,69 @@
+{
+  "id": "20261221-181742-48113ebb",
+  "cfg": {
+    "mode": "main",
+    "platform": "抖音电商",
+    "language": "简体中文",
+    "ratio": "1:1",
+    "style": "智能匹配",
+    "name": "拼色运动鞋",
+    "brief": "一双，保留鞋舌字标、白鞋带黄边与蓝色鞋头。街头上脚和系带动作，近拍鞋面拼接、交叉鞋带和双鞋配色。不展示未拍摄的鞋底与侧标。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+    "smart": true,
+    "sequence": "pixpix",
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "counts": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    "checks": [
+      true,
+      true,
+      true
+    ]
+  },
+  "when": 1797848262344,
+  "state": "error",
+  "note": "未取得本次生成的 PNG。You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 10:24 PM.",
+  "refs": [
+    "ref-1.webp"
+  ],
+  "step": 0,
+  "items": [
+    {
+      "title": "白底全貌"
+    },
+    {
+      "title": "日常场景"
+    },
+    {
+      "title": "操作场景"
+    },
+    {
+      "title": "材质细节"
+    },
+    {
+      "title": "功能演示"
+    },
+    {
+      "title": "使用方法"
+    },
+    {
+      "title": "选购说明"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>套图工坊 · 电商视觉工作台</title>
+<link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+<div class="top">
+<div class="logo"><img src="logo.svg" width="34" height="34" alt="">套图工坊</div>
+<nav id="nav">
+<button data-tab="main" class="on"><i data-icon="Images"></i>商品套图</button>
+<button data-tab="detail"><i data-icon="LayoutTemplate"></i>详情页</button>
+<button data-tab="history"><i data-icon="History"></i>生成记录<span id="busyDot" hidden></span></button>
+</nav>
+<div class="rightHead"><button id="health" title="点击检查本机连接"><span></span>检测连接</button><button id="help"><i data-icon="CircleHelp"></i><span>使用说明</span></button></div>
+</div>
+</header>
+<main>
+<section id="tool">
+<aside class="panel" id="form">
+<div class="inner">
+<div class="line"><h2>商品原图 <span class="count" id="picCount">0 / 3</span></h2><div class="tools"><button class="quiet" id="swap" hidden><i data-icon="ImageUp"></i>换款</button><button class="quiet" id="reset"><i data-icon="RotateCcw"></i>重置</button></div></div>
+<input type="file" id="files" accept="image/png,image/jpeg,image/webp" multiple hidden>
+<div id="drop"></div>
+<div class="two settings"></div>
+<div class="line info"><label for="name">商品信息 <small>选填</small></label><button id="write" class="link"><i data-icon="WandSparkles"></i>AI 帮写</button></div>
+<div class="textwrap"><input id="name" maxlength="80" placeholder="商品名称，留空自动识别" autocomplete="off"><textarea id="brief" maxlength="2500" placeholder="填写核心卖点、适用人群、已确认的规格或画面要求…"></textarea></div>
+<div class="line spec"><h2 id="configTitle">套图结构</h2><span id="total"></span><button class="link" id="presets"><i data-icon="Folder"></i>我的模板</button></div>
+<div class="switch"><button id="smart"><i data-icon="Sparkles"></i>智能匹配</button><button id="xiaoxiao" title="先看使用场景，再看细节和购买依据"><i data-icon="Layers"></i>小晓五图</button><button id="pixpix" title="白底全貌、两张无字场景和四张说明图">PixPix 七图</button><button id="custom" title="自定义配置"><i data-icon="SlidersHorizontal"></i>自定义</button></div>
+<p class="sceneHint" id="sceneHint" hidden>先展示怎么用，再给出可核对的依据。没有优惠或保障资料时，第 5 张讲选款。</p>
+<p class="sceneHint" id="sevenHint" hidden></p>
+<div id="plan"></div>
+<div class="line" id="planTools" hidden><span id="planCount"></span><button id="story" class="link"><i data-icon="LayoutGrid"></i>逐图方案</button></div>
+<p id="conflict" class="warnText" role="status" hidden></p>
+<div id="sourceOption" hidden><label><input type="checkbox" id="preserveWhite">白底首图直接用原图 1</label><p>确认原图已是单品白底。通过比例、外圈和透明度检查后，保留原文件，首图不再生图。</p></div>
+<div id="options"><button id="more" aria-expanded="false"><i data-icon="ShieldCheck"></i>质检与返工 <small id="numcheck"></small><i data-icon="ChevronDown"></i></button><div id="checks" hidden></div></div>
+</div>
+<div id="actions">
+<button id="generate" class="primary"></button><button id="copy" class="copy" title="复制出图指令" aria-label="复制出图指令"><i data-icon="Copy"></i></button>
+<p id="localNote">选图仅在本机预览，点击帮写或生成时发送至 Codex</p>
+</div>
+</aside>
+<section id="right"></section>
+</section>
+<section id="archive" hidden></section>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="modal"></dialog>
+<script type="module" src="app.mjs"></script>
+</body></html>

@@ -1,0 +1,130 @@
+{
+  "images": [
+    {
+      "file": "生成测试\\01a.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\02a.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\03_2.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\03_3.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\03_3b.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\03_4.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\03_5.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\03a.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\04a.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\05a.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\05b.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\06a.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\07a.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\08a.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\08b.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\09a.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "file": "生成测试\\10a.png",
+      "issues": [],
+      "width": 1254,
+      "height": 1254
+    }
+  ],
+  "white": [
+    {
+      "file": "生成测试\\05a.png",
+      "issues": [
+        "edge_not_pure_white"
+      ],
+      "width": 1254,
+      "height": 1254,
+      "edge_pixels": 5012,
+      "edge_pure_white": 420,
+      "edge_white_pct": 8.38
+    },
+    {
+      "file": "生成测试\\05b.png",
+      "issues": [
+        "edge_not_pure_white"
+      ],
+      "width": 1254,
+      "height": 1254,
+      "edge_pixels": 5012,
+      "edge_pure_white": 906,
+      "edge_white_pct": 18.077
+    }
+  ]
+}

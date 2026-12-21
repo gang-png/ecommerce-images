@@ -1,0 +1,100 @@
+{
+  "id": "20261221-180610-00ff1c14",
+  "cfg": {
+    "mode": "main",
+    "platform": "抖音电商",
+    "language": "简体中文",
+    "ratio": "1:1",
+    "style": "智能匹配",
+    "name": "棕榈树台灯",
+    "brief": "琥珀色灯罩、树形支柱及装饰底座。床头阅读与手扶底座摆放。看灯罩纹理、照明位置和底座造型，不画开关和电线，不推断光效。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+    "smart": true,
+    "sequence": "pixpix",
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "counts": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    "checks": [
+      true,
+      true,
+      true
+    ]
+  },
+  "when": 1797847570642,
+  "state": "error",
+  "note": "未取得本次生成的 PNG。You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 10:24 PM.",
+  "refs": [
+    "ref-1.webp"
+  ],
+  "step": 4,
+  "items": [
+    {
+      "title": "白底全貌",
+      "file": "01-v2.png",
+      "review": "需重做，树干纹理仍偏粗，底座猴雕细节与实物有偏差，背景纯白值待核。",
+      "copy": "无字",
+      "frame": "全景，台灯正面居中直立，完整展示灯罩、树干及猴雕底座。",
+      "size": "1254 × 1254",
+      "problems": [
+        "外圈非全白，纯白占比 0.2%"
+      ],
+      "unknown": false,
+      "previous": "01-v1.png"
+    },
+    {
+      "title": "日常场景",
+      "file": "02-v1.png",
+      "review": "待核，灯罩轮廓和双猴朝向基本一致，底座雕刻细节与原图略有差异。",
+      "copy": "无字",
+      "frame": "自然光中景，台灯完整摆放于床头柜，人物倚床持书阅读。",
+      "size": "1254 × 1254",
+      "problems": [],
+      "unknown": false
+    },
+    {
+      "title": "操作场景",
+      "file": "03-v1.png",
+      "review": "待核，双猴位置与手扶动作清晰，雕刻细节及底座纹样需对照实物复核。",
+      "copy": "无字",
+      "frame": "近景，台灯置于木桌上，右手轻扶圆形底座边缘。",
+      "size": "1254 × 1254",
+      "problems": [],
+      "unknown": false
+    },
+    {
+      "title": "材质细节",
+      "file": "04-v1.png",
+      "review": "灯罩纹理与弧形包边清晰，标题完整易读，未遮挡主体。",
+      "copy": "琥珀色灯罩，纹理有层次",
+      "frame": "局部特写，侧光呈现琥珀色灯罩纹理、纵向接缝及下缘包边，底部露出部分棕榈叶装饰。",
+      "size": "1254 × 1254",
+      "problems": [],
+      "unknown": false
+    },
+    {
+      "title": "功能演示"
+    },
+    {
+      "title": "使用方法"
+    },
+    {
+      "title": "选购说明"
+    }
+  ]
+}

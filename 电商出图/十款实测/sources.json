@@ -1,0 +1,62 @@
+[
+  {
+    "key": "01",
+    "name": "Table Lamp",
+    "id": 47,
+    "url": "https://cdn.dummyjson.com/product-images/home-decoration/table-lamp/1.webp"
+  },
+  {
+    "key": "02",
+    "name": "Citrus Squeezer Yellow",
+    "id": 54,
+    "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/citrus-squeezer-yellow/1.webp"
+  },
+  {
+    "key": "03",
+    "name": "Lunch Box",
+    "id": 65,
+    "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/lunch-box/1.webp"
+  },
+  {
+    "key": "04",
+    "name": "Blue & Black Check Shirt",
+    "id": 83,
+    "url": "https://cdn.dummyjson.com/product-images/mens-shirts/blue-&-black-check-shirt/1.webp"
+  },
+  {
+    "key": "05",
+    "name": "Puma Future Rider Trainers",
+    "id": 90,
+    "url": "https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/1.webp"
+  },
+  {
+    "key": "06",
+    "name": "Apple AirPods Max Silver",
+    "id": 101,
+    "url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods-max-silver/1.webp"
+  },
+  {
+    "key": "07",
+    "name": "Nescafe Coffee",
+    "id": 34,
+    "url": "https://cdn.dummyjson.com/product-images/groceries/nescafe-coffee/1.webp"
+  },
+  {
+    "key": "08",
+    "name": "Attitude Super Leaves Hand Soap",
+    "id": 118,
+    "url": "https://cdn.dummyjson.com/product-images/skin-care/attitude-super-leaves-hand-soap/1.webp"
+  },
+  {
+    "key": "09",
+    "name": "Blue Women's Handbag",
+    "id": 172,
+    "url": "https://cdn.dummyjson.com/product-images/womens-bags/blue-women's-handbag/1.webp"
+  },
+  {
+    "key": "10",
+    "name": "Knoll Saarinen Executive Conference Chair",
+    "id": 14,
+    "url": "https://cdn.dummyjson.com/product-images/furniture/knoll-saarinen-executive-conference-chair/1.webp"
+  }
+]

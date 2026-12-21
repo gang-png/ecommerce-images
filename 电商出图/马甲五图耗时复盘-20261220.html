@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>马甲五图 · 生成耗时与实物对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.65 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;background:#f4f6fa;color:#172338}main{width:min(1100px,94%);margin:30px auto 60px}header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;color:#596b83;font-size:13px}h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,36px);margin:13px 0 5px;line-height:1.4}h2{font-size:18px;margin-bottom:12px}.intro{color:#52637d;font-size:14px}section{background:white;border:1px solid #e0e5ed;border-radius:18px;padding:22px 26px;margin-top:18px}.blue,.orange{background:#345bf5}.orange{background:#eeaa3d}.legend{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#52637d;font-size:13px;margin-bottom:14px}.legend i{height:10px;width:10px;border-radius:3px}.legend i.orange{margin-left:18px}.row{width:100%;border:0;display:grid;grid-template-columns:112px 1fr repeat(3,88px);align-items:center;gap:10px;text-align:right;color:inherit;font:inherit;font-variant-numeric:tabular-nums;background:transparent;border-radius:8px;padding:11px 13px}.row span:first-child{text-align:left}.row b{font-weight:650}.row.head{font-size:12px;color:#63748b;padding-top:5px;padding-bottom:7px}.row[aria-pressed=true]{background:#edf2ff;color:#2148ca}button{cursor:pointer}button.row:hover{background:#f2f5fd}.track{display:flex;overflow:hidden;background:#f0f3f8;border-radius:4px;height:15px}.row.sum{border-top:1px solid #e5ebf1;margin-top:6px;border-radius:0;font-weight:bold}.small{font-size:13px;color:#64748b;margin-top:12px}.photos{display:grid;grid-template-columns:1fr 1fr;gap:16px}.photos a{display:block;text-decoration:none;color:#4b5d76;font-size:13px}.photos img{display:block;object-fit:contain;background:#f7f8fa;border-radius:12px;width:100%;max-height:410px;aspect-ratio:1;margin:5px 0}#finding{margin-top:12px;padding:13px 16px;background:#f0f5ff;border-radius:10px;color:#243e74}.strip{display:flex;gap:9px;margin-bottom:16px}.strip button{border:1px solid #e1e7ed;border-radius:8px;overflow:hidden;padding:2px;background:white;width:66px}.strip img{width:100%;display:block;border-radius:6px}.strip button[aria-pressed=true]{border-color:#345bf5;box-shadow:0 0 0 1px #345bf5}details{font-size:13px;color:#53667d;padding:15px 3px}summary{cursor:pointer}li{margin-bottom:6px}
+@media(max-width:760px){section{padding:16px 12px}.row{padding:10px 3px;grid-template-columns:1fr repeat(3,54px);gap:6px;font-size:13px}.track{grid-column:1/-1;grid-row:2;height:9px}.head span:nth-child(2),.sum span:nth-child(2){display:none}.photos{gap:7px}.legend{gap:6px}.legend i.orange{margin-left:0}.legend span{width:calc(100% - 20px)}}
+</style>
+<main>
+<header><b>套图工坊　/　抖音电商</b><span>2026 年 12 月 20 日 23:48:44 至次日 00:21:07</span></header>
+<h1>马甲五图共用 32 分 23 秒</h1>
+<p class="intro">五张图顺序制作，均为 1254 × 1254 像素。没有触发工坊自动返工。细节特写和使用场景合计用时 17 分 56 秒，约占全程 55%。</p>
+<section>
+<h2>每张图的时间花在哪里</h2>
+<div class="legend"><i class="blue"></i><span>等待 PNG 文件生成　27 分 58 秒</span><i class="orange"></i><span>已有 PNG，等待工坊收录　4 分 25 秒</span></div>
+<div class="row head"><span>点击查看对照</span><span>同一时间尺度</span><span>出图前</span><span>出图后</span><span>合计</span></div>
+<div id="rows"></div>
+<div class="row sum"><span>本次总计</span><span></span><span>27:58</span><span>04:25</span><span>32:23</span></div>
+<p class="small">按分、秒显示，各列独立四舍五入。每张都会等到 Codex 返回并退出，工坊才复制生成文件、执行本地检查并开始下一张。现有记录无法拆分网络等待、服务排队、模型处理或内部重试。</p>
+</section>
+<section>
+<h2>逐张等待的影响</h2>
+<p>本地回放确认，后四张各自都使用同样的三张原图和第一张成品。第 3 张可以独立于第 2 张制图。下面按本次单张时长推算，保留首图先做的步骤。</p>
+<div class="small" style="margin-bottom:6px">实际逐张制作　<strong>32 分 23 秒</strong></div>
+<div class="track" aria-hidden="true"><i style="width:6.35%;background:#172338"></i><i class="blue" style="width:93.65%"></i></div>
+<div class="small" style="margin-bottom:6px">假设首图后同时处理两张　<strong>约 17 分 38 秒</strong></div>
+<div class="track" aria-hidden="true"><i style="width:6.35%;background:#172338"></i><i style="width:48.13%;background:#299276"></i></div>
+<p class="small">深色部分为首图。模拟将第 2、4 张放在一组，第 3、5 张放在另一组，两组同时开始，各组内逐张完成。假设服务允许并行，且单张耗时不变。实际并发可能遇到排队、限速或资源竞争，未提交新的生图任务验证。面板仍按原设置运行。</p>
+</section>
+<section>
+<h2 id="selected">成品与原图对照</h2>
+<div class="strip" id="strip"></div>
+<div class="photos"><a id="original" target="_blank" rel="noopener">参考图 · 点击放大<img alt="本次提供的商品图"></a><a id="render" target="_blank" rel="noopener">生成图 · 点击放大<img alt="对应位置的生成图"></a></div>
+<p id="finding"></p>
+</section>
+<details open><summary>核算依据与限制</summary><ul>
+<li>按任务开始时间、Codex 原始 PNG 的写入时间、工作台副本的创建时间和任务完成时间还原。五个副本均与对应的生成文件逐字节相同。第 2 至 5 张以上一张写入作品目录的时刻作为分界，误差包含上张本地检查与下张启动。浏览器实际显示时刻没有单独记录。</li>
+<li>根据本机五个会话编号中的时间估算，从任务起点或上张收录到新会话建立，共约 1.5 秒。这部分已计入出图前耗时。模型读取资料和处理附件的时间无法单列。</li>
+<li>复测本地尺寸检查单张用时 109 至 115 毫秒。本机读取成品接口单张用时 5 至 29 毫秒。这是完成后的复测，不代表生成期间的网络响应速度。</li>
+<li>五张均只有第一版。自动检查把第 1、2、3、5 张标为待核，待核标记本身不会触发返工。本页的商品核对意见基于照片，无法证明实物规格。</li>
+</ul></details>
+</main>
+<script>
+const base='./工作台作品/20261220-234844-64dff4d8/'
+const data=[
+ ['营销主图',83.857,39.566,'ref-3.png','正面六处口袋和五对前襟按扣与参考图整体相符。领标上的小字不能靠生成图确认，发布前应以实物为准。'],
+ ['核心卖点',324.811,29.354,'ref-1.jpg','打开前襟的构图交代了白色绒里和按扣。与第 5 张构图重复，且两张的领标小字都需要复核。'],
+ ['细节特写',457.678,87.627,'ref-3.png','这张总耗时最长。拉链和按扣的位置有原图依据，放大后按扣表面的放射状纹路没有清晰的实拍特写支持。'],
+ ['使用场景',461.169,69.238,'ref-2.png','从上张收录到这张 PNG 写入的时间最长。口袋位置与取物动作相符。模特与手机为使用示意，不能据此承诺口袋适配某一手机尺寸。'],
+ ['规格选购',350.376,39.32,'ref-1.jpg','这张与第 2 张都展示了同一侧翻开的衣襟，右下衣角几乎贴边。现有资料没有尺码数据，使用已有正背面对照能补充更多选款信息。']
+]
+const pad=v=>String(v).padStart(2,'0')
+const time=v=>pad(Math.floor(Math.round(v)/60))+':'+pad(Math.round(v)%60)
+const el=id=>document.getElementById(id)
+function select(i){
+ const [name,a,b,ref,txt]=data[i]
+ for(const btn of document.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(Number(btn.dataset.i)===i))
+ el('selected').textContent=pad(i+1)+'　'+name+' · 原图对照'
+ el('finding').textContent=txt
+ for(const [id,file] of [['original',ref],['render',pad(i+1)+'-v1.png']]){
+  el(id).href=base+file;el(id).querySelector('img').src=base+file
+ }
+}
+data.forEach(([name,a,b],i)=>{
+ const row=document.createElement('button'),pic=document.createElement('button')
+ row.dataset.i=pic.dataset.i=i
+ row.className='row'
+ row.innerHTML='<span>'+pad(i+1)+'　'+name+'</span><span class="track"><i class="blue" style="width:'+a/5.46+'%"></i><i class="orange" style="width:'+b/5.46+'%"></i></span><span>'+time(a)+'</span><span>'+time(b)+'</span><b>'+time(a+b)+'</b>'
+ pic.innerHTML='<img src="'+base+pad(i+1)+'-v1.png" alt="'+name+'">'
+ row.onclick=pic.onclick=()=>select(i)
+ el('rows').append(row);el('strip').append(pic)
+})
+select(2)
+</script>
+</html>
