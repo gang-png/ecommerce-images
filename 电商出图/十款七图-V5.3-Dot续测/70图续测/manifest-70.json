@@ -1,0 +1,988 @@
+{
+  "01": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "棕榈树台灯",
+      "brief": "琥珀色灯罩、树形支柱及装饰底座。床头阅读与手扶底座摆放。看灯罩纹理、照明位置和底座造型，不画开关和电线，不推断光效。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "0867beea2c2781b480f05f7b171912fa8588a877eccc6190a6a5cc37fdf44b52",
+    "items": [
+      {
+        "title": "白底全貌",
+        "size": "1080 × 1080",
+        "problems": [],
+        "file": "images/01-01.png",
+        "layout": true,
+        "frame": "透明原图原尺寸居中，白色画布",
+        "copy": "无字",
+        "review": "透明原图铺白底，未重绘。原有阴影保留，请核对商品内部空隙和边缘。",
+        "source": "V5.3 original layout",
+        "sha256": "9fc605368077bc99d02fd3a95c7d5a2509ccfc893bc889510951156a24c78963",
+        "origin": "V5.3 透明原图铺白底",
+        "status": "白边与不透明像素通过"
+      },
+      {
+        "title": "日常场景",
+        "file": "images/01-02.png",
+        "review": "待核：台灯主体完整，底座双猴雕饰及棕榈叶细节与原图略有差异。",
+        "copy": "无字",
+        "frame": "自然光中景，台灯完整置于床头柜，女子倚床双手持书阅读。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": false,
+        "source": "V5.3 Codex existing",
+        "sha256": "aef9ac68c0d365733e2a8d2aaef03fdf8d5ac4b8636c3a3607fd66ff972e08f8",
+        "origin": "V5.3 Codex 既有成图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "操作场景",
+        "file": "images/01-03.png",
+        "review": "待核，图像已保存，仅收到制作计划，未收到成图检查结果。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": true,
+        "previous": "03-v1.png",
+        "source": "V5.3 Codex existing",
+        "sha256": "c58c7e8dee8314b0950a46cffbe82b04503df207fb26c49cc64514e1001f485f",
+        "origin": "V5.3 Codex 既有成图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "材质细节",
+        "file": "images/01-04.png",
+        "sha256": "418596267d35ea119d8efbbc696f7e096f13f71f3cfc4871bf36d8085adc6ca7",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "功能演示",
+        "file": "images/01-05.png",
+        "sha256": "83369d0281d9b7cf1ef331793e2baa65db1fc2054f4f33fb00f06f5abec091c4",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "使用方法",
+        "file": "images/01-06.png",
+        "sha256": "59a45714967c8ee39225d4ecd0149442fb8d2c57732418b4fb1d8e69f2baebdb",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "选购说明",
+        "file": "images/01-07.png",
+        "sha256": "7bd416afb8b4d9d99e79c818ae3ce023fe22955fd41da4abae6dd636eabec31a",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      }
+    ]
+  },
+  "02": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "手动柑橘榨汁器",
+      "brief": "黄色锥头与滤盘、透明接汁碗及右侧倒口。早餐台与半橙接触锥头。看锥面棱纹、滤盘孔和倒口，操作展示手转橙子，不添手柄。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "61f76c926de8bec97952733fa174bc06d4409a95873e56bdf0d0a3d0945e3d89",
+    "items": [
+      {
+        "title": "白底全貌",
+        "size": "1080 × 1080",
+        "problems": [],
+        "file": "images/02-01.png",
+        "layout": true,
+        "frame": "透明原图原尺寸居中，白色画布",
+        "copy": "无字",
+        "review": "透明原图铺白底，未重绘。原有阴影保留，请核对商品内部空隙和边缘。",
+        "source": "V5.3 original layout",
+        "sha256": "2da8c9be02cc4d16e2854ef6dba10e6a6c2e9cbca0163f6ee210c03a1caeb6d4",
+        "origin": "V5.3 透明原图铺白底",
+        "status": "白边与不透明像素通过"
+      },
+      {
+        "title": "日常场景",
+        "file": "images/02-02.png",
+        "review": "待核：主体完整，右侧倒口位置一致，无新增文字，滤孔数量及锥面棱纹细节待核。",
+        "copy": "无字",
+        "frame": "自然光中景，榨汁器静置早餐桌前景，米白衣人物手握橙汁杯。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": false,
+        "source": "V5.3 Codex existing",
+        "sha256": "6b35e5e501f18c1ce1ba956683dda49abfca511b43a2092e184c7458f75cdcd4",
+        "origin": "V5.3 Codex 既有成图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "操作场景",
+        "file": "images/02-03.png",
+        "review": "待核：半橙切面与锥头接触自然，右侧倒口保留，滤盘孔位总数因遮挡无法核实。",
+        "copy": "无字",
+        "frame": "近景，米白衣人物手握半橙压榨，果汁沿黄色锥面流入透明接汁碗。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": false,
+        "source": "V5.3 Codex existing",
+        "sha256": "33caf631e738c0169b58dd38df762645425e43b650308629e4d8b8f0f91af7d6",
+        "origin": "V5.3 Codex 既有成图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "材质细节",
+        "file": "images/02-04.png",
+        "review": "待核，图像已保存，仅收到制作计划，未收到成图检查结果。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": true,
+        "source": "V5.3 Codex existing",
+        "sha256": "c276a4902a56e1ceb20b8073ece11c68cf07a0a8443a1a15387ce6c049efeb56",
+        "origin": "V5.3 Codex 既有成图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "功能演示",
+        "file": "images/02-05.png",
+        "sha256": "7b5e0595e3a52c51d577b71755f8fd9fa8112f6206cf0aabe686bf841d4afd5a",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "使用方法",
+        "file": "images/02-06.png",
+        "sha256": "78c9078b7ea5bb43c1b4c1011ef918ebaaf5c7d1f93d18e609a6e633f6169c57",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "选购说明",
+        "file": "images/02-07.png",
+        "sha256": "73e04ef4b0676f34dfc4ea3d908a7b765979ae75895275063a7ce0ee8e523a36",
+        "origin": "Dot 直接生成",
+        "status": "建议重做"
+      }
+    ]
+  },
+  "03": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "银色提梁饭盒",
+      "brief": "保留原叠层数、方形提梁、侧压条和连接点。午餐桌与提起动作。看接缝、侧扣和提梁，展示放稳，始终盖好，不画内部分格，不承诺密封或保温。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "e7cb3516f994d1584826de96a8e6bf59407ec2e3330ca379cecc74a4ecd4a6a8",
+    "items": [
+      {
+        "title": "白底全貌",
+        "size": "1080 × 1080",
+        "problems": [],
+        "file": "images/03-01.png",
+        "layout": true,
+        "frame": "透明原图原尺寸居中，白色画布",
+        "copy": "无字",
+        "review": "透明原图铺白底，未重绘。原有阴影保留，请核对商品内部空隙和边缘。",
+        "source": "V5.3 original layout",
+        "sha256": "6e9328750af6e49a894f8fb8af2742201549233d610cd23d6426b308953b2acf",
+        "origin": "V5.3 透明原图铺白底",
+        "status": "白边与不透明像素通过"
+      },
+      {
+        "title": "日常场景",
+        "file": "images/03-02.png",
+        "review": "质检通过，叠层数量、方形提梁、右侧压条及连接点与原图基本一致。",
+        "copy": "无字",
+        "frame": "自然光中景，饭盒盖好静放于木质午餐桌，左后方人物手扶水杯。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": false,
+        "source": "V5.3 Codex existing",
+        "sha256": "acc81268056fd960e79e298b3bcf3b9074c3872d2dfe3276c6b025a143329712",
+        "origin": "V5.3 Codex 既有成图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "操作场景",
+        "file": "images/03-03.png",
+        "review": "质检通过，叠层、方形提梁、右侧压条及连接点与原图基本一致，手部接触自然。",
+        "copy": "无字",
+        "frame": "近景，饭盒盖好直立于浅灰台面，浅蓝衬衫人物单手扶住盒身下部放稳。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": false,
+        "source": "V5.3 Codex existing",
+        "sha256": "a009b55bce1a651de9414555f10859c237acd785ea7b0053f6412c73eecb762d",
+        "origin": "V5.3 Codex 既有成图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "材质细节",
+        "file": "images/03-04.png",
+        "review": "待核，图像已保存，仅收到制作计划，未收到成图检查结果。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": true,
+        "source": "V5.3 Codex existing",
+        "sha256": "4e4083470afa6fcaf8ef84aa855aacb4e07093a0fc247589e3a1a2d1a6adfafa",
+        "origin": "V5.3 Codex 既有成图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "功能演示",
+        "file": "images/03-05.png",
+        "sha256": "3adeb19af9ebed10d92b30e43e18eeabe77d7f85153b87a59f1e38281636ae6c",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "使用方法",
+        "file": "images/03-06.png",
+        "sha256": "53861cfc71769b287774f51273ed43f58c466bb7cdcee429ab496f28f716a027",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "选购说明",
+        "file": "images/03-07.png",
+        "sha256": "1e49cf4f788b1b68fc7a3358856401296f6afd3f7d8aca45f361bb21a10731a9",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      }
+    ]
+  },
+  "04": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "蓝黑格纹衬衫",
+      "brief": "蓝黑白格纹，领口、长袖及门襟按原图，勿加胸袋。通勤与整理衣领。看格纹交点、门襟扣和袖口，演示理平袖口，无尺码面料承诺。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "c6c356d6b07ba4c777c28cf74be8170594733ea88ef9de133fc2b9c0f1771a4f",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true,
+        "file": "images/04-01.png",
+        "sha256": "13623ec3314a355a9996850c62c21a73a0402e21d520ffa61bcc6c5e330f5b11",
+        "origin": "V5.3 透明原图铺白底",
+        "status": "白边与不透明像素通过"
+      },
+      {
+        "title": "日常场景",
+        "file": "images/04-02.png",
+        "sha256": "d1285b1beb4b1906a83c71ca9278e0bff74ea24e87b1089381e78a7b24df69c0",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "操作场景",
+        "file": "images/04-03.png",
+        "sha256": "21276204139e45cd299cdd02b319aef3bcde7e0c7263a51d6fdc8145e1eb6a83",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "材质细节",
+        "file": "images/04-04.png",
+        "sha256": "c41e13f44c7fbc481d80c502c4eb58133c35fca8865beb9ce3df647ff9517b8e",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "功能演示",
+        "file": "images/04-05.png",
+        "sha256": "cf04963e3730d6e7d89e6d47d23a4d1755a168ba2450594fb83f2c952e90dedc",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "使用方法",
+        "file": "images/04-06.png",
+        "sha256": "d3ff51838b60e56808b308292bd427da12df7c54bc3b4bc1cd441fada844c4b0",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "选购说明",
+        "file": "images/04-07.png",
+        "sha256": "788ac137eb8f40b2f9228c7c3487576340277d387adde32604c7cf52c9854717",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      }
+    ]
+  },
+  "05": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "拼色运动鞋",
+      "brief": "一双，保留鞋舌字标、白鞋带黄边与蓝色鞋头。街头上脚和系带动作，近拍鞋面拼接、交叉鞋带和双鞋配色。不展示未拍摄的鞋底与侧标。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "468185649cb628ee028c8a94a15489a75feef04c0b4380db975b45265a37b53d",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true,
+        "file": "images/05-01.png",
+        "sha256": "00aef2d9dcb58cdc93a74f6f4455d8774aa4985533cfd5bf8c2cdeca47b2465d",
+        "origin": "V5.3 透明原图铺白底",
+        "status": "白边与不透明像素通过"
+      },
+      {
+        "title": "日常场景",
+        "file": "images/05-02.png",
+        "sha256": "7b464c82b6c899757f166e2425b248a5ecb6b120fc3651c545685bac892e2f16",
+        "origin": "Dot 直接生成",
+        "status": "建议重做"
+      },
+      {
+        "title": "操作场景",
+        "file": "images/05-03.png",
+        "sha256": "45412f2ecce502fc2ebe1f464e27ce83b5a50f53db224e61d6eb1152c5d89e74",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "材质细节",
+        "file": "images/05-04.png",
+        "sha256": "7a460b91e85d4cad3458dd7239ea188beba70d9c30cf7d033d02c8cb0c50193e",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "功能演示",
+        "file": "images/05-05.png",
+        "sha256": "031baa613e301dddada06e574d261ad5f533513c476c8790a9651637d2a72fbe",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "使用方法",
+        "file": "images/05-06.png",
+        "sha256": "21c55d858a1db0f1cffda99418b0b9050bba66e79336e7add1e075b7f5f31086",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "选购说明",
+        "file": "images/05-07.png",
+        "sha256": "3d002a33d1fdf0c09c7606ecdb31be3fa9b1b3d4c8993df313de7147a540bd2b",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      }
+    ]
+  },
+  "06": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "银灰头戴式耳机",
+      "brief": "网状头梁、银色双耳罩和侧杆按原图，勿补接口。桌边听歌与拿起耳机。看头梁网面、耳垫及双侧连接，演示双手戴好，不写降噪和续航。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "2a0219919fd758a1d466c18d138549aca34f000bb6850875d7d7956fea22b0da",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true,
+        "file": "images/06-01.png",
+        "sha256": "5f40dff799d48fb6a9640dcc3a7c43b452527100a5b35000d7a98600666ce9d1",
+        "origin": "V5.3 透明原图铺白底",
+        "status": "白边与不透明像素通过"
+      },
+      {
+        "title": "日常场景",
+        "file": "images/06-02.png",
+        "sha256": "cd14c4168e97592cffda570c260873d47ae4581b145d76b46a091b4e659ca4ec",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "操作场景",
+        "file": "images/06-03.png",
+        "sha256": "2ed476e01006f6ef88dffc24b8c650d60a904f5dc09e1cc1323b51fe8ccc063a",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "材质细节",
+        "file": "images/06-04.png",
+        "sha256": "7471c36abc711945a441dbdd7ec2ec21c9793c09c6c47cb44f8326eaf0466af0",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "功能演示",
+        "file": "images/06-05.png",
+        "sha256": "63b265ab384b68f6ada255b455ef191123d062ac13c621fc526b777dab769b0d",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "使用方法",
+        "file": "images/06-06.png",
+        "sha256": "8e83c5f186aea7b77e3aa0118fa1224e41ba4c45c147107f8cf5f08aaa581042",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "选购说明",
+        "file": "images/06-07.png",
+        "sha256": "ec945abebf4190183e00f5a8f41a46575a220878287afbd562fdde3ee1f38e42",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      }
+    ]
+  },
+  "07": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "瓶装咖啡",
+      "brief": "金盖、棕瓶、原标和杯图不变。早餐咖啡角与拿取瓶子。局部看瓶盖、收腰握持及包装识别。手握瓶身放回桌面，不补重量数字、不写剂量、配方、产地。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "41aedacbc8a1dfc48caebf20d4df13fadd6d440831279135799b0ab811605eee",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true,
+        "file": "images/07-01.png",
+        "sha256": "cc4da62240e660ef46a5c1998512dbed4968a57fff32d2d6d2e06867447ad157",
+        "origin": "V5.3 透明原图铺白底",
+        "status": "白边与不透明像素通过"
+      },
+      {
+        "title": "日常场景",
+        "file": "images/07-02.png",
+        "sha256": "b48a5c16132ed7709ec28b4c4249c5c9f27f7009f8c7962010202bf86c4b251f",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "操作场景",
+        "file": "images/07-03.png",
+        "sha256": "cc5ac679a8691f691d19ac1c5a7863e5ea86eaa9f07446e9545a825882f23dea",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "材质细节",
+        "file": "images/07-04.png",
+        "sha256": "b04c7e8d86be968a9c21dcac00e701aeb45d80bc4a1e3b3b43f85447722d9e0b",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "功能演示",
+        "file": "images/07-05.png",
+        "sha256": "70555562a59f5f5d94f0aedd7f9731db877ec0124f2c535be56a65d6a3d38dd6",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "使用方法",
+        "file": "images/07-06.png",
+        "sha256": "3e26c9e83ad0b2e8c99a4b55fc1afa708907a7e4f4d82a7063ec52bcd1038e88",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "选购说明",
+        "file": "images/07-07.png",
+        "sha256": "9ee3c72306e9d7a5b15595cd5c4e85771d1f92627a96b63480608373b77c4509",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      }
+    ]
+  },
+  "08": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "泵装洗手液",
+      "brief": "白瓶、黑泵嘴向画面右侧、绿叶柠檬原标。洗手台与按泵接取。聚焦泵头、按压及瓶身识别。不得补标签文字或容量，不承诺功效成分。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "c5a206936392b935b51fa070efbf3c735e42633497f206cd15032454e9c8f7ce",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true,
+        "file": "images/08-01.png",
+        "sha256": "69ca3b564b8950ad43bed20f4fcc1843b77ccb1f8a14242aa1cac0a058c7d4e8",
+        "origin": "V5.3 透明原图铺白底",
+        "status": "白边与不透明像素通过"
+      },
+      {
+        "title": "日常场景",
+        "file": "images/08-02.png",
+        "sha256": "32c58102b8e0dea29f7004b2ccc359b10253acb3c883f2753196119f4dbe5897",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "操作场景",
+        "file": "images/08-03.png",
+        "sha256": "c2228db282b278950e5530673c2ec28bc765efd52f5084f99f77aed967a5f492",
+        "origin": "Dot 直接生成",
+        "status": "建议重做"
+      },
+      {
+        "title": "材质细节",
+        "file": "images/08-04.png",
+        "sha256": "3ca9e35bd8904f65f66840822dc95b36efc8c57eb120f5f7a7fc3ebf444c64ae",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "功能演示",
+        "file": "images/08-05.png",
+        "sha256": "8e2e4042e0f86b26d8f4c71e18a7502d2c68768b0abeaf0bb0e50d449053a167",
+        "origin": "Dot 直接生成",
+        "status": "待人工复核"
+      },
+      {
+        "title": "使用方法",
+        "file": "images/08-06.png",
+        "sha256": "07bfa9a2e880c43a38911251e0f26fc53b136cb180da2a280d620338050240c3",
+        "origin": "Codex 续测补图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "选购说明",
+        "file": "images/08-07.png",
+        "sha256": "ba6965032d56ef86d0aab679b86bfcf4428eff7eb166375e6e59595b37fbf882",
+        "origin": "Codex 续测补图",
+        "status": "待人工复核"
+      }
+    ]
+  },
+  "09": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "深蓝手提包",
+      "brief": "拱形提把、两条纵向包带、深蓝色。通勤手提与从桌面提起。看包带连接、提把和包形，展示拎放，不添肩带、金属件、拉链和内部结构。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "d835f10e79651a29ebebebb69c456714ed0d3adc7efe30ccff04b78a9be7d24f",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true,
+        "file": "images/09-01.png",
+        "sha256": "60b79f5f7b5117186d3fedcc99a9ef738bcac70e43c62121cfda9310b88b6e9b",
+        "origin": "V5.3 透明原图铺白底",
+        "status": "白边与不透明像素通过"
+      },
+      {
+        "title": "日常场景",
+        "file": "images/09-02.png",
+        "sha256": "96aefa7015c14db337940a7d0a46835d0208931c3f29fbba6e5e5e8cfd395e79",
+        "origin": "Codex 续测补图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "操作场景",
+        "file": "images/09-03.png",
+        "sha256": "3d8c4a4b81d47d3f534ddc3dac2d4a2c4947f1d90a76ab7ffcff2cf57c4b2514",
+        "origin": "Codex 续测补图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "材质细节",
+        "file": "images/09-04.png",
+        "sha256": "b4ec405c50126f262a1b452c77e5737f39ab34a9ab3cbbe839c427109f08c030",
+        "origin": "Codex 续测补图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "功能演示",
+        "file": "images/09-05.png",
+        "sha256": "c23be3da3b47ad52432fec81dfae1f42bd8adc92597301f0ec0e348bf9224b24",
+        "origin": "Codex 续测补图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "使用方法",
+        "file": "images/09-06.png",
+        "sha256": "a9015e4080eb3e8ac81e11ec29be91c0d554b88e9ed6fd331a66a5f55547ed85",
+        "origin": "Codex 续测补图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "选购说明",
+        "file": "images/09-07.png",
+        "sha256": "93cffd6d3f1fc955c1ecbc29daa1db01ea099f1f387262f8404191be2792f372",
+        "origin": "Codex 续测补图",
+        "status": "待人工复核"
+      }
+    ]
+  },
+  "10": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "红色会议椅",
+      "brief": "红色弧形靠背、透空腰部、五爪脚轮。会议室与手扶椅背移位。看弧面边缘、脚轮、靠背开口，展示推入桌侧。不要添加调节杆或宣称人体工学。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "90e040a47e3f8148686ab20b89a079a9282bd44477d830402b5d1b51b82e1b4a",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true,
+        "file": "images/10-01.png",
+        "sha256": "c2f2c4a961598a198f72759c922eeff8bcf6b38ad4536d7c836ce905846e8359",
+        "origin": "V5.3 透明原图铺白底",
+        "status": "白边与不透明像素通过"
+      },
+      {
+        "title": "日常场景",
+        "file": "images/10-02.png",
+        "sha256": "e954d00edb534b4e8ef1a8beef6e6fbb45606e54cbe40d4ffec3c7a7081ad3e9",
+        "origin": "Codex 续测补图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "操作场景",
+        "file": "images/10-03.png",
+        "sha256": "8eba680b2e69eb90fe831c78742f4e102b23d8e7e0df45b5474e4debd1a7f7bb",
+        "origin": "Codex 续测补图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "材质细节",
+        "file": "images/10-04.png",
+        "sha256": "9420002d91bc5c570c228bdca1a50f8eee6cdee0661c1db6d79996c273b421de",
+        "origin": "Codex 续测补图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "功能演示",
+        "file": "images/10-05.png",
+        "sha256": "9bb0961549732db10c60d3437a631ae397647d6566b74c38456c78f449e64acb",
+        "origin": "Codex 续测补图",
+        "status": "待人工复核"
+      },
+      {
+        "title": "使用方法",
+        "file": "images/10-06.png",
+        "sha256": "e96cb86c60ce28cada84bae2231e683967a8803d3e2534ff85bc82921ee6335d",
+        "origin": "Codex 续测补图",
+        "status": "建议重做"
+      },
+      {
+        "title": "选购说明",
+        "file": "images/10-07.png",
+        "sha256": "eb1b12e31d51c16166b14d5be30b087f3d25a3ad857718312c3c895774fac482",
+        "origin": "Codex 续测补图",
+        "status": "建议重做"
+      }
+    ]
+  }
+}

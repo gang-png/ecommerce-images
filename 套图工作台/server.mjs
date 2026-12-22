@@ -3,8 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {randomBytes} from 'node:crypto'
-import {spawn} from 'node:child_process'
-import {validate,shots,summary,noCopy,copyConflicts} from './public/model.mjs'
+import {spawn,spawnSync} from 'node:child_process'
+import {validate,shots,summary,noCopy,copyConflicts,frameIssues} from './public/model.mjs'
 import {cliRun,checkFile,status,promptFor,readReview} from './codex.mjs'
 
 const here=path.dirname(fileURLToPath(import.meta.url)),project=path.join(here,'..','电商出图')
@@ -109,7 +109,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
     if(signal.aborted)break
     const silent=noCopy(cfg,plan[i])
     const ref=items.findIndex((r,j)=>r.file&&j!==i&&!plan[j].white&&noCopy(cfg,plan[j])===silent&&!r.problems?.length&&!/需重做|需要重做/.test(r.review||''))
-    const hasStyle=ref>=0&&!plan[i].white
+    const hasStyle=ref>=0&&!plan[i].white&&!(cfg.sequence==='pixpix'&&[3,6].includes(i)&&/手|人物|模特|佩戴|系带/.test(items[ref].frame||''))
     const previous=items.flatMap((r,j)=>j!==i&&r.file&&r.frame&&!r.problems?.length&&!/需重做|需要重做/.test(r.review||'')?
       [{图:j+1,画面:r.frame,...(silent?{}:{文字:r.copy})}]:[])
     const files=job.refs.map(f=>path.join(base,f))
@@ -128,6 +128,8 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
      fs.copyFileSync(result.image,dest,fs.constants.COPYFILE_EXCL)
      const report=check(dest,cfg,plan[i].white)
      const {review,copy,frame}=cfg.mode==='main'?readReview(result.answer):{review:(result.answer||'').slice(0,500)}
+     const flags=frameIssues(cfg,plan,items,i,frame,copy)
+     if(flags.length)report.problems=[...report.problems,...flags]
      if(it.file)it.previous=it.file
      Object.assign(it,{file,review,copy,frame,...report,unknown:!!report.unknown||!review||(cfg.mode==='main'&&!frame)||/待核/.test((copy||'')+(frame||''))})
      keep(job)
@@ -148,10 +150,21 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
   const cfg=validate(parent?parent.cfg:data.cfg)
   const files=parent?null:inputs(data.images)
   // 仅本次明确选用的主参考可以直接交付。该选择不进入模板或换款设置。
-  let sourceReport
-  if(data.preserveWhite===true){
+  let sourceReport,whiteBuffer
+  if(data.preserveWhite===true||data.whiteLayout===true){
    if(cfg.mode!=='main'||!shots(cfg)[0]?.white||(parent&&data.index!==0))throw Error('仅白底首图可直接用原图 1。')
-   if(parent)sourceReport=check(path.join(location(parent.id),parent.refs[0]),cfg,true)
+   if(data.whiteLayout===true){
+    if(data.preserveWhite)throw Error('只能选择一种首图方式。')
+    const input=parent?fs.readFileSync(path.join(location(parent.id),parent.refs[0])):files[0].b
+    const tmp=fs.mkdtempSync(path.join(dir,'.layout-')),output=path.join(tmp,'01-v1.png')
+    try{
+     const r=spawnSync(process.execPath,[path.join(here,'white-layout.cjs'),output,cfg.ratio],{input,windowsHide:true,timeout:25000})
+     if(r.status!==0)throw Error(r.stderr?.toString().trim().split('\n')[0]||'白底排版失败。')
+     sourceReport=check(output,cfg,true)
+     whiteBuffer=fs.readFileSync(output)
+    }finally{fs.rmSync(output,{force:true});fs.rmdirSync(tmp)}
+   }
+   else if(parent)sourceReport=check(path.join(location(parent.id),parent.refs[0]),cfg,true)
    else{
     const tmp=fs.mkdtempSync(path.join(dir,'.white-')),candidate=path.join(tmp,files[0].name)
     try{
@@ -179,20 +192,28 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
    const prev=location(parent.id)
    fs.mkdirSync(base)
    for(const name of job.refs)fs.copyFileSync(path.join(prev,name),path.join(base,name))
+   const recordPath=path.join(prev,'复核.json')
+   const inherited=fs.existsSync(recordPath)?JSON.parse(fs.readFileSync(recordPath,'utf8')):{}
+   const saved={}
    parent.items.forEach((r,i)=>{
     if(i===idx||!r.file)return
     job.items[i]={...r,from:parent.id}
+    if(inherited[i]?.file===r.file)saved[i]=inherited[i]
     if(cfg.mode==='main'&&!r.original&&!r.frame){
      const {review}=readReview(r.review||'')
      if(review!==r.review)Object.assign(job.items[i],{review,unknown:true})
     }
     for(const f of [r.file,r.previous].filter(Boolean))if(!job.refs.includes(f))fs.copyFileSync(path.join(prev,f),path.join(base,f))
    })
+   if(Object.keys(saved).length)fs.writeFileSync(path.join(base,'复核.json'),JSON.stringify(saved,null,2))
   }else{
    fs.mkdirSync(base)
    for(const {b,name} of files){fs.writeFileSync(path.join(base,name),b);job.refs.push(name)}
   }
-  if(sourceReport){
+  if(whiteBuffer){
+   fs.writeFileSync(path.join(base,'01-v1.png'),whiteBuffer)
+   Object.assign(job.items[0],sourceReport,{file:'01-v1.png',layout:true,frame:'透明原图原尺寸居中，白色画布',copy:'无字',review:'透明原图铺白底，未重绘。原有阴影保留，请核对商品内部空隙和边缘。'})
+  }else if(sourceReport){
    Object.assign(job.items[0],sourceReport,{file:job.refs[0],original:true,review:'直接沿用原图 1，未重绘。比例、外圈纯白与不透明检查通过，请核对内部背景、原标和销售单位。'})
   }
   keep(job);active={job,controller:new AbortController()}
@@ -210,10 +231,18 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
   try{
    const u=new URL(req.url,origin),p=u.pathname
    if(req.method==='GET'){
-    if(p==='/api/info')return send(res,{...health,csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
+    if(p==='/api/info')return send(res,{...health,version:'5.4',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
     if(p==='/api/history')return send(res,history())
+    if(p==='/layers.mjs')return serve(res,path.join(here,'public','layers.mjs'))
+    const suite=path.join(project,'十款七图-V5.4','Dot基准复核')
+    if(p==='/v54/')return serve(res,path.join(suite,'index.html'))
+    if(/^\/v54\/(?:refs\/(?:0[1-9]|10)\.webp|(?:images|before)\/(?:0[1-9]|10)-0[1-7]\.png)$/.test(p))return serve(res,path.join(suite,p.slice(5)))
+    if(p==='/label-card.mjs')return serve(res,path.join(here,'public','label-card.mjs'))
     if(p==='/api/templates')return send(res,templates())
-    if(p==='/api/job')return send(res,load(u.searchParams.get('id')))
+    if(p==='/api/job'){
+     const j=load(u.searchParams.get('id')),f=path.join(location(j.id),'复核.json')
+     return send(res,{...j,decisions:fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{}})
+    }
     if(p==='/api/file'){
      const id=u.searchParams.get('id'),file=u.searchParams.get('name')
      if(!/^(ref-[123]\.(jpg|png|webp)|\d\d-v[12]\.png|制作记录\.md)$/.test(file))throw Error('无效文件')
@@ -226,6 +255,17 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
    }
    if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-studio']!==csrf||req.headers['content-type']!=='application/json')return send(res,{error:'请刷新面板再试'},403)
    const data=await body(req)
+   if(p==='/api/review'){
+    const j=load(data.id),i=data.index
+    if(j.state==='running'||!Number.isInteger(i)||!j.items[i]?.file||j.items[i].file!==data.file)throw Error('请打开已保存的成图再复核。')
+    if(!['保留','仅示意','待补证','重做','清除'].includes(data.result)||typeof data.note!=='string'||data.note.length>500)throw Error('复核记录无效')
+    const f=path.join(location(j.id),'复核.json'),records=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):{}
+    if(data.result==='清除')delete records[i]
+    else records[i]={file:data.file,refIndex:Number.isInteger(data.refIndex)&&j.refs[data.refIndex]?data.refIndex:0,result:data.result,note:data.note.trim(),time:Date.now()}
+    fs.writeFileSync(f+'.tmp',JSON.stringify(records,null,2))
+    fs.renameSync(f+'.tmp',f)
+    return send(res,records)
+   }
    if(p==='/api/templates')return send(res,updateTemplates(data))
    if(p==='/api/stop'){
     if(active&&((active.job&&active.job.id===data.id)||(!active.job&&data.id==='write')))active.controller.abort()

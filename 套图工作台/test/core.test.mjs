@@ -11,6 +11,18 @@ import {promptFor,checkFile,readReview} from '../codex.mjs'
 const sample=fileURLToPath(new URL('../../电商出图/十款实测',import.meta.url))
 const fixture=path.join(sample,'生成测试','02a.png')
 const ref='data:image/webp;base64,'+fs.readFileSync(path.join(sample,'原始样本','02.webp')).toString('base64')
+test('按品类分配七图镜头，包装提醒不污染五图',async()=>{
+ const {sevenCue,packagingRisk}=await import('../public/model.mjs')
+ const cfg={...defaultState(),sequence:'pixpix'}
+ for(const name of ['台灯','榨汁器','提梁饭盒','格纹衬衫','运动鞋','头戴式耳机','瓶装咖啡','泵装洗手液','手提包','会议椅']){
+  const c={...cfg,name}
+  const cues=shots(c).map(s=>sevenCue(c,s))
+  assert.equal(cues[0],'')
+  assert.equal(new Set(cues).size,7)
+  assert.equal(packagingRisk(c),/瓶装|泵装/.test(name))
+  assert.equal(sevenCue({...c,sequence:'standard'},shots(c)[1]),'')
+ }
+})
 test('七图单独启用，白底、两张场景和四张说明各有用途',()=>{
  const base=validate({...defaultState(),name:'多口袋加绒马甲',sequence:'pixpix'})
  assert.throws(()=>validate({...defaultState('detail'),sequence:'pixpix'}))
@@ -263,4 +275,13 @@ test('本机请求限制、失败保留、部分改版、断点续做',async()=>
   s.close()
   if(path.dirname(dir)===os.tmpdir()&&path.basename(dir).startsWith('studio-core-'))fs.rmSync(dir,{recursive:true,force:true})
  }
+})
+
+test('V5.4 七图只对明确重复记录和无字违规报警',async()=>{
+ const {frameIssues}=await import('../public/model.mjs')
+ const c={...defaultState(),sequence:'pixpix'},plan=shots(c)
+ const items=[{}, {file:'02.png',frame:'近景，双手拉紧鞋带'}]
+ assert.equal(frameIssues(c,plan,items,2,'近景双手拉紧鞋带','新增标题').length,2)
+ assert.deepEqual(frameIssues(c,plan,items,2,'待核','无字'),[])
+ assert.deepEqual(frameIssues({...c,sequence:'standard'},plan,items,2,'近景双手拉紧鞋带','新增标题'),[])
 })

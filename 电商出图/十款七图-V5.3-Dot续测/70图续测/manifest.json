@@ -1,0 +1,719 @@
+{
+  "01": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "棕榈树台灯",
+      "brief": "琥珀色灯罩、树形支柱及装饰底座。床头阅读与手扶底座摆放。看灯罩纹理、照明位置和底座造型，不画开关和电线，不推断光效。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "0867beea2c2781b480f05f7b171912fa8588a877eccc6190a6a5cc37fdf44b52",
+    "items": [
+      {
+        "title": "白底全貌",
+        "size": "1080 × 1080",
+        "problems": [],
+        "file": "01-v1.png",
+        "layout": true,
+        "frame": "透明原图原尺寸居中，白色画布",
+        "copy": "无字",
+        "review": "透明原图铺白底，未重绘。原有阴影保留，请核对商品内部空隙和边缘。",
+        "source": "V5.3 original layout"
+      },
+      {
+        "title": "日常场景",
+        "file": "02-v1.png",
+        "review": "待核：台灯主体完整，底座双猴雕饰及棕榈叶细节与原图略有差异。",
+        "copy": "无字",
+        "frame": "自然光中景，台灯完整置于床头柜，女子倚床双手持书阅读。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": false,
+        "source": "V5.3 Codex existing"
+      },
+      {
+        "title": "操作场景",
+        "file": "03-v2.png",
+        "review": "待核，图像已保存，仅收到制作计划，未收到成图检查结果。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": true,
+        "previous": "03-v1.png",
+        "source": "V5.3 Codex existing"
+      },
+      {
+        "title": "材质细节"
+      },
+      {
+        "title": "功能演示"
+      },
+      {
+        "title": "使用方法"
+      },
+      {
+        "title": "选购说明"
+      }
+    ]
+  },
+  "02": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "手动柑橘榨汁器",
+      "brief": "黄色锥头与滤盘、透明接汁碗及右侧倒口。早餐台与半橙接触锥头。看锥面棱纹、滤盘孔和倒口，操作展示手转橙子，不添手柄。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "61f76c926de8bec97952733fa174bc06d4409a95873e56bdf0d0a3d0945e3d89",
+    "items": [
+      {
+        "title": "白底全貌",
+        "size": "1080 × 1080",
+        "problems": [],
+        "file": "01-v1.png",
+        "layout": true,
+        "frame": "透明原图原尺寸居中，白色画布",
+        "copy": "无字",
+        "review": "透明原图铺白底，未重绘。原有阴影保留，请核对商品内部空隙和边缘。",
+        "source": "V5.3 original layout"
+      },
+      {
+        "title": "日常场景",
+        "file": "02-v1.png",
+        "review": "待核：主体完整，右侧倒口位置一致，无新增文字，滤孔数量及锥面棱纹细节待核。",
+        "copy": "无字",
+        "frame": "自然光中景，榨汁器静置早餐桌前景，米白衣人物手握橙汁杯。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": false,
+        "source": "V5.3 Codex existing"
+      },
+      {
+        "title": "操作场景",
+        "file": "03-v1.png",
+        "review": "待核：半橙切面与锥头接触自然，右侧倒口保留，滤盘孔位总数因遮挡无法核实。",
+        "copy": "无字",
+        "frame": "近景，米白衣人物手握半橙压榨，果汁沿黄色锥面流入透明接汁碗。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": false,
+        "source": "V5.3 Codex existing"
+      },
+      {
+        "title": "材质细节",
+        "file": "04-v1.png",
+        "review": "待核，图像已保存，仅收到制作计划，未收到成图检查结果。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": true,
+        "source": "V5.3 Codex existing"
+      },
+      {
+        "title": "功能演示"
+      },
+      {
+        "title": "使用方法"
+      },
+      {
+        "title": "选购说明"
+      }
+    ]
+  },
+  "03": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "银色提梁饭盒",
+      "brief": "保留原叠层数、方形提梁、侧压条和连接点。午餐桌与提起动作。看接缝、侧扣和提梁，展示放稳，始终盖好，不画内部分格，不承诺密封或保温。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "e7cb3516f994d1584826de96a8e6bf59407ec2e3330ca379cecc74a4ecd4a6a8",
+    "items": [
+      {
+        "title": "白底全貌",
+        "size": "1080 × 1080",
+        "problems": [],
+        "file": "01-v1.png",
+        "layout": true,
+        "frame": "透明原图原尺寸居中，白色画布",
+        "copy": "无字",
+        "review": "透明原图铺白底，未重绘。原有阴影保留，请核对商品内部空隙和边缘。",
+        "source": "V5.3 original layout"
+      },
+      {
+        "title": "日常场景",
+        "file": "02-v1.png",
+        "review": "质检通过，叠层数量、方形提梁、右侧压条及连接点与原图基本一致。",
+        "copy": "无字",
+        "frame": "自然光中景，饭盒盖好静放于木质午餐桌，左后方人物手扶水杯。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": false,
+        "source": "V5.3 Codex existing"
+      },
+      {
+        "title": "操作场景",
+        "file": "03-v1.png",
+        "review": "质检通过，叠层、方形提梁、右侧压条及连接点与原图基本一致，手部接触自然。",
+        "copy": "无字",
+        "frame": "近景，饭盒盖好直立于浅灰台面，浅蓝衬衫人物单手扶住盒身下部放稳。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": false,
+        "source": "V5.3 Codex existing"
+      },
+      {
+        "title": "材质细节",
+        "file": "04-v1.png",
+        "review": "待核，图像已保存，仅收到制作计划，未收到成图检查结果。",
+        "size": "1254 × 1254",
+        "problems": [],
+        "unknown": true,
+        "source": "V5.3 Codex existing"
+      },
+      {
+        "title": "功能演示"
+      },
+      {
+        "title": "使用方法"
+      },
+      {
+        "title": "选购说明"
+      }
+    ]
+  },
+  "04": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "蓝黑格纹衬衫",
+      "brief": "蓝黑白格纹，领口、长袖及门襟按原图，勿加胸袋。通勤与整理衣领。看格纹交点、门襟扣和袖口，演示理平袖口，无尺码面料承诺。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "c6c356d6b07ba4c777c28cf74be8170594733ea88ef9de133fc2b9c0f1771a4f",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true
+      },
+      {
+        "title": "日常场景"
+      },
+      {
+        "title": "操作场景"
+      },
+      {
+        "title": "材质细节"
+      },
+      {
+        "title": "功能演示"
+      },
+      {
+        "title": "使用方法"
+      },
+      {
+        "title": "选购说明"
+      }
+    ]
+  },
+  "05": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "拼色运动鞋",
+      "brief": "一双，保留鞋舌字标、白鞋带黄边与蓝色鞋头。街头上脚和系带动作，近拍鞋面拼接、交叉鞋带和双鞋配色。不展示未拍摄的鞋底与侧标。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "468185649cb628ee028c8a94a15489a75feef04c0b4380db975b45265a37b53d",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true
+      },
+      {
+        "title": "日常场景"
+      },
+      {
+        "title": "操作场景"
+      },
+      {
+        "title": "材质细节"
+      },
+      {
+        "title": "功能演示"
+      },
+      {
+        "title": "使用方法"
+      },
+      {
+        "title": "选购说明"
+      }
+    ]
+  },
+  "06": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "银灰头戴式耳机",
+      "brief": "网状头梁、银色双耳罩和侧杆按原图，勿补接口。桌边听歌与拿起耳机。看头梁网面、耳垫及双侧连接，演示双手戴好，不写降噪和续航。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "2a0219919fd758a1d466c18d138549aca34f000bb6850875d7d7956fea22b0da",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true
+      },
+      {
+        "title": "日常场景"
+      },
+      {
+        "title": "操作场景"
+      },
+      {
+        "title": "材质细节"
+      },
+      {
+        "title": "功能演示"
+      },
+      {
+        "title": "使用方法"
+      },
+      {
+        "title": "选购说明"
+      }
+    ]
+  },
+  "07": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "瓶装咖啡",
+      "brief": "金盖、棕瓶、原标和杯图不变。早餐咖啡角与拿取瓶子。局部看瓶盖、收腰握持及包装识别。手握瓶身放回桌面，不补重量数字、不写剂量、配方、产地。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "41aedacbc8a1dfc48caebf20d4df13fadd6d440831279135799b0ab811605eee",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true
+      },
+      {
+        "title": "日常场景"
+      },
+      {
+        "title": "操作场景"
+      },
+      {
+        "title": "材质细节"
+      },
+      {
+        "title": "功能演示"
+      },
+      {
+        "title": "使用方法"
+      },
+      {
+        "title": "选购说明"
+      }
+    ]
+  },
+  "08": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "泵装洗手液",
+      "brief": "白瓶、黑泵嘴向画面右侧、绿叶柠檬原标。洗手台与按泵接取。聚焦泵头、按压及瓶身识别。不得补标签文字或容量，不承诺功效成分。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "c5a206936392b935b51fa070efbf3c735e42633497f206cd15032454e9c8f7ce",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true
+      },
+      {
+        "title": "日常场景"
+      },
+      {
+        "title": "操作场景"
+      },
+      {
+        "title": "材质细节"
+      },
+      {
+        "title": "功能演示"
+      },
+      {
+        "title": "使用方法"
+      },
+      {
+        "title": "选购说明"
+      }
+    ]
+  },
+  "09": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "深蓝手提包",
+      "brief": "拱形提把、两条纵向包带、深蓝色。通勤手提与从桌面提起。看包带连接、提把和包形，展示拎放，不添肩带、金属件、拉链和内部结构。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "d835f10e79651a29ebebebb69c456714ed0d3adc7efe30ccff04b78a9be7d24f",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true
+      },
+      {
+        "title": "日常场景"
+      },
+      {
+        "title": "操作场景"
+      },
+      {
+        "title": "材质细节"
+      },
+      {
+        "title": "功能演示"
+      },
+      {
+        "title": "使用方法"
+      },
+      {
+        "title": "选购说明"
+      }
+    ]
+  },
+  "10": {
+    "cfg": {
+      "mode": "main",
+      "platform": "抖音电商",
+      "language": "简体中文",
+      "ratio": "1:1",
+      "style": "智能匹配",
+      "name": "红色会议椅",
+      "brief": "红色弧形靠背、透空腰部、五爪脚轮。会议室与手扶椅背移位。看弧面边缘、脚轮、靠背开口，展示推入桌侧。不要添加调节杆或宣称人体工学。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+      "smart": true,
+      "sequence": "pixpix",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checks": [
+        true,
+        true,
+        true
+      ]
+    },
+    "reference_sha256": "90e040a47e3f8148686ab20b89a079a9282bd44477d830402b5d1b51b82e1b4a",
+    "items": [
+      {
+        "title": "白底全貌",
+        "source": "V5.3 original layout",
+        "layout": true
+      },
+      {
+        "title": "日常场景"
+      },
+      {
+        "title": "操作场景"
+      },
+      {
+        "title": "材质细节"
+      },
+      {
+        "title": "功能演示"
+      },
+      {
+        "title": "使用方法"
+      },
+      {
+        "title": "选购说明"
+      }
+    ]
+  }
+}

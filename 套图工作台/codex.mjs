@@ -54,6 +54,7 @@ export function promptFor(c,task,all,idx,hasStyle,fix='',revision='',previous=[]
  '【本次任务优先】用内置 image_gen 工具，根据附带的当前商品照片只生成一张独立成图。不得输出拼图、网页、代码或纯策划。仅调用一次生图工具。若工具不可用，直说原因。',
  '资料 '+data,hasStyle?'最后一张附件是视觉风格参考，只取光向、色调与字形。商品的形状、印刷、颜色和零件均以之前的原图为准。':'所有附件为当前款商品原图。',
  silent?'':sceneOverview(c),
+ usesSeven(c)&&!shot.white?'先对照已成图的动作。保持同一人物和服饰，若用户未另指定，场景、功能和步骤不要重复同一动作。动作说明须与实际接触位置相符，避免空泛的摆放步骤。':'',
  '此次画幅 '+c.ratio+'。'+mode,
  layout,
  shot.variant>1&&!usesSeven(c)?'同类图的第 '+shot.variant+' 个变体，选择不同的镜头或可证实的侧重点。':'',

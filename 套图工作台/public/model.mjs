@@ -96,10 +96,47 @@ function categoryCue(c,s){
  }
  return ''
 }
+// 按产品类型分配镜头，提议只在原始资料有依据时使用。
+export function sevenCue(c,s){
+ if(!usesSeven(c)||s.white)return ''
+ const item=c.name||c.brief.slice(0,48)
+ const guard=packagingRisk(c)?'对照原片检查标签底部数字、单位和第二语言，未知小字不可补写。整瓶场景用原图层配空景，操作镜头可让标签完全出画。':''
+ const cues=[
+ [/台灯|床头灯/,'看灯与周围物品的比例','扶住底座，检查手腕衔接','灯罩边缘','阅读区摆位，避免未核实的光照承诺','展示扶稳底座，不再拍阅读者','用全貌辨认装饰，别推测微小雕纹'],
+ [/榨汁|压汁/,'用餐桌展示成品和静置器具，不压水果','切面与工作面接触','工作面棱纹','仅拍透明碗内液面，不压果。平放不能越过倒口流汁','示范水果放置方向','核对透明容器、倒口方向，遮挡处不数孔'],
+ [/饭盒|便当盒/,'就餐环境中静放，不握提梁','手扶盒身放稳','观察边缘接缝','有提梁时展示悬空提起','接触桌面后松手','核对各层、压条及连接点，不猜内部和密封性'],
+ [/衬衫|格纹上衣/,'自然穿搭，取全头或颈下，避开眼部裁切','展示领口整理','核对格纹交点和排列周期','门襟扣合','袖口整理','展示前胸剪裁，核对口袋有无'],
+ [/运动鞋|休闲鞋|跑鞋/,'双脚前后迈步，无手，不系带，保持左右区分','理顺鞋舌','核对拼色边界','两端拉紧鞋带','呈现系结的完成状态','同角度双鞋识别，避免补侧标'],
+ [/头戴.*耳机|头戴耳麦/,'桌旁取用','握住两侧，耳垫朝内，尚未佩戴','无人，头梁弧面近景，耳罩主体出画','耳垫与耳部贴合','双手托住两侧戴好','检查左右连接与旋钮，不补接口或参数'],
+ [/咖啡|瓶装食品/,'就餐环境中保留正标','可拍手持勺搅拌杯中咖啡，瓶标需保真','看瓶盖，不放大模糊标签','展示瓶身握持区的轮廓','直立收纳，不给剂量','优先原图排版，按原包装认款，不补数字、重音或口味'],
+ [/洗手液|泵装/,'洗手台环境中静放','看手指与泵头接触，标签出画','避开小字看泵颈','喷嘴方向与承接位置一致','双手揉搓，区别于按压特写','对照瓶型和原标，不推断成分与功效'],
+ [/手提包|手拎包/,'出行携带展示比例','从桌面提起','提把连接处','无人，取完整提把弧线，下半包身出画','展示直立收纳时的包形，避免把松手当成独立卖点','正面包形与纵向接缝，不添肩带和隔层'],
+ [/会议椅|办公椅/,'会议桌边完整展示','扶靠背移位','弧面拼接','展示靠背开口','无人，展示推入桌侧后的摆位','核对各支脚和脚轮连接，不虚构调节机构']
+ ]
+ const row=cues.find(([re])=>re.test(item))
+ const i=seven.findIndex(([title])=>title===s.title)
+ const boundary=['','','只拍接触动作，人物取颈下或完整头部。','无人静物特写，主体全貌出画，不凭空细化针脚或纹理。','单独展示结构或结果，不复用第3张动作。','展示动作之前或完成之后，和第3张明显不同。','优先无人无手，用原片可见的另一部位认款。'][i]||''
+ return 'V5.4。'+guard+boundary+(row&&i>0?'仅在原图支持且符合本次要求时采用以下建议。'+row[i]+'。':'')
+}
+export function frameIssues(cfg,plan,items,index,frame,copy){
+ if(!usesSeven(cfg)||plan[index].white)return []
+ const issues=[]
+ const normal=s=>(s||'').replace(/[\s，、。,.！!]/g,'')
+ if(noCopy(cfg,plan[index])&&copy&&!/^(无字|无新增文字|无新增文案|无|待核)$/.test(normal(copy)))issues.push('无字图出现新增文案，请移除并保留原标')
+ const f=normal(frame)
+ if(f.length>=5&&!f.includes('待核')){
+  const k=items.findIndex((r,n)=>n!==index&&r.file&&normal(r.frame)===f)
+  if(k>=0)issues.push('画面记录与第'+(k+1)+'张一致，请更换动作和景别')
+ }
+ return issues
+}
+export function packagingRisk(c){
+ return usesSeven(c)&&/瓶装|泵装|罐装|盒装|包装食品|洗手液|洗发水|咖啡粉|速溶咖啡/.test(c.name+' '+c.brief.slice(0,60))
+}
 export function shotDesign(c,s){
  if(c.mode!=='main')return {label:'',body:s.purpose}
  const silent=noCopy(c,s)
- const cue=categoryCue(c,s)
+ const cue=categoryCue(c,s)+sevenCue(c,s)
  const guide=s.white?direction[5]:usesSeven(c)?'':s.group===0&&silent?'完整轮廓配干净背景，构图突出主要用途。':direction[s.group]
  const label=s.white?'纯白无字':silent?'无新增文字':s.group===3?'场景优先无字':s.group===2?'局部短标':s.group===4?'选款要点':s.title==='使用方法'?'动作短句':s.group===0?'利益标题':'单一主题'
  return {label,body:s.purpose+guide+cue}

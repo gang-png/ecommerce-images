@@ -1,0 +1,69 @@
+{
+  "id": "20261222-002223-bbe1e9b8",
+  "cfg": {
+    "mode": "main",
+    "platform": "抖音电商",
+    "language": "简体中文",
+    "ratio": "1:1",
+    "style": "智能匹配",
+    "name": "手动柑橘榨汁器",
+    "brief": "黄色锥头与滤盘、透明接汁碗及右侧倒口。早餐台与半橙接触锥头。看锥面棱纹、滤盘孔和倒口，操作展示手转橙子，不添手柄。 前三张无新增文字。后四张各一句具体简体中文短标题，必要时只加一个部位标注。用同一黑体字族，四边留足空白。仅参考本款原图，未知信息不承诺。",
+    "smart": true,
+    "sequence": "pixpix",
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "counts": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    "checks": [
+      true,
+      true,
+      true
+    ]
+  },
+  "when": 1797870143006,
+  "state": "error",
+  "note": "未取得本次生成的 PNG。You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 3:45 AM.",
+  "refs": [
+    "ref-1.webp"
+  ],
+  "step": 0,
+  "items": [
+    {
+      "title": "白底全貌"
+    },
+    {
+      "title": "日常场景"
+    },
+    {
+      "title": "操作场景"
+    },
+    {
+      "title": "材质细节"
+    },
+    {
+      "title": "功能演示"
+    },
+    {
+      "title": "使用方法"
+    },
+    {
+      "title": "选购说明"
+    }
+  ]
+}

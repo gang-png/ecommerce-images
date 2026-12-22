@@ -1,0 +1,43 @@
+{
+  "state": "blocked",
+  "started": "2026-12-22T06:39:02.656Z",
+  "checked": "2026-12-22T06:42:40.227Z",
+  "pid": 26152,
+  "V52": {
+    "成图": 70,
+    "复核": 42,
+    "明确重做": 1,
+    "首图白边通过": 0
+  },
+  "V53": {
+    "成图": 11,
+    "复核": 6,
+    "明确重做": 0,
+    "首图白边通过": 3
+  },
+  "已生成首图": 3,
+  "active": {},
+  "failures": [
+    {
+      "样本": "03",
+      "原因": "未取得本次生成的 PNG。You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 5:16 PM."
+    },
+    {
+      "样本": "02",
+      "原因": "未取得本次生成的 PNG。You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 5:16 PM."
+    },
+    {
+      "样本": "01",
+      "原因": "未取得本次生成的 PNG。You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 5:16 PM."
+    }
+  ],
+  "未启动": [
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10"
+  ]
+}

@@ -1,0 +1,12 @@
+*.log
+/还原交付包-*/
+__pycache__/
+node_modules/
+/output/yaml54/
+/output/tests54.txt
+.env
+.env.*
+# 批量导出包，原始文件按目录存档
+/电商出图/十款七图-*/**/*.zip
+!/电商出图/十款七图-V5.3-Dot续测/Dot-inputs.zip
+!/电商出图/十款七图-V5.4/Dot基准复核/升级前备份.zip

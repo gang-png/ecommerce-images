@@ -1,4 +1,5 @@
 import {validate,defaultState,groups,ratios,styles,languages,platforms,shots,summary,checks,usesSceneFive,usesSeven,noCopy,shotDesign,shotNotes,copyConflicts} from './model.mjs'
+import {packagingRisk} from './model.mjs'
 const $=id=>document.getElementById(id)
 const safe=v=>String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))
 const icon=(key,cls='')=>'<svg aria-hidden="true" class="ic '+cls+'"><use href="./icons.svg#'+key+'"/></svg>'
@@ -76,15 +77,20 @@ $('smart').onclick=()=>{cfg.smart=true;cfg.sequence='standard';change()}
 $('xiaoxiao').onclick=()=>{if(cfg.mode==='main'){cfg.smart=true;cfg.sequence='xiaoxiao';change()}}
 $('pixpix').onclick=()=>{if(cfg.mode==='main'){cfg.smart=true;cfg.sequence='pixpix';change()}}
 let whiteSelection=null
-$('preserveWhite').onchange=()=>{whiteSelection=$('preserveWhite').checked?pics[0]:null;change()}
+let layoutMode=false
+for(const key of ['preserveWhite','whiteLayout'])$(key).onchange=()=>{
+ whiteSelection=$(key).checked?pics[0]:null
+ layoutMode=!!whiteSelection&&key==='whiteLayout'
+ change()
+}
 function planSummary(){
- return summary(cfg)+(whiteSelection?'\n首图直接沿用原图 1，保留原文件及原标，不重绘。':'')
+ return summary(cfg)+(layoutMode?'\n透明原图铺白底，保留原标，另存 PNG。':whiteSelection?'\n首图直接沿用原图 1，保留原文件及原标，不重绘。':'')
 }
 $('story').onclick=()=>{
  const plan=shots(cfg)
  const list=plan.map((s,i)=>{
   const {label,body}=shotDesign(cfg,s)
-  const note=i===0&&whiteSelection?'直接使用原图 1，保留原标和原文件。请先确认商品、背景和数量。':body
+  const note=i===0&&whiteSelection?(layoutMode?'透明原图铺白底，保留原标，另存 PNG。':'直接使用原图 1，保留原标和原文件。请先确认商品、背景和数量。'):body
   return '<li><span>'+String(i+1).padStart(2,'0')+'</span><b>'+safe(s.title)+'<small>'+safe(label)+'</small></b><p>'+safe(note)+'</p></li>'
  }).join('')
  const name=cfg.name||'当前商品'
@@ -111,12 +117,23 @@ function structure(){
  const canKeep=info.preserveWhite&&cfg.mode==='main'&&plan[0]?.white&&pics.length&&!showing
  if(!canKeep||pics[0]!==whiteSelection)whiteSelection=null
  $('sourceOption').hidden=!canKeep
- $('preserveWhite').checked=!!whiteSelection
+ let alertLabel=$('packagingRisk')
+ if(!alertLabel){
+  alertLabel=document.createElement('p')
+  alertLabel.id='packagingRisk'
+  alertLabel.className='warnText'
+  alertLabel.textContent='包装图请核对原标、容量、单位和双语小字。生成图可能重绘标签，数字未核实前仅供排版参考。'
+  $('sourceOption').after(alertLabel)
+ }
+ alertLabel.hidden=!packagingRisk(cfg)||!!showing
+ if(!whiteSelection)layoutMode=false
+ $('preserveWhite').checked=!!whiteSelection&&!layoutMode
+ $('whiteLayout').checked=layoutMode
  $('xiaoxiao').hidden=cfg.mode!=='main'
  $('pixpix').hidden=cfg.mode!=='main'
  $('sceneHint').hidden=!scene
  $('sevenHint').hidden=!seven
- $('sevenHint').textContent=cfg.language==='无新增文字'?'7 张都不加字。后四张只用实物与动作说明。':'1 张白底、2 张无字场景、4 张图文说明。按顺序生成，比五图多 2 张。'
+ $('sevenHint').textContent=cfg.language==='无新增文字'?'7 张都不加字。后四张只用实物与动作说明。':'1 张白底、2 张无字场景、4 张图文说明。V5.4 对照动作与文案，出图后可用原图局部排版。'
  $('planTools').hidden=cfg.mode!=='main'||!plan.length
  const plain=plan.filter(s=>noCopy(cfg,s)).length
  $('planCount').textContent=plain?'指定无字 '+plain+' 张 · 保留原标':'按图位安排文字与背景'
@@ -143,6 +160,7 @@ function structure(){
  $('write').innerHTML=working==='copy'?icon('CircleStop')+'停止帮写':icon('WandSparkles')+'AI 帮写'
  $('generate').innerHTML=working?icon('LoaderCircle','spin')+(working==='copy'?'正在帮写':'正在提交'):active?icon('LoaderCircle','spin')+'查看正在生成的任务':icon('Sparkles')+'生成 '+plan.length+(cfg.mode==='detail'?' 屏详情页':' 张主图')
  if(whiteSelection&&!working&&!active)$('generate').innerHTML=icon('Images')+(plan.length===1?'检查并沿用原图 1':'沿用 1 张，生成 '+(plan.length-1)+' 张')
+ if(layoutMode&&!working&&!active)$('generate').innerHTML=icon('Images')+'铺白底'+(plan.length>1?'，生成 '+(plan.length-1)+' 张':'')
 }
 function drawDrop(){
  const box=$('drop');$('picCount').textContent=pics.length+' / 3'
@@ -220,8 +238,12 @@ function jobView(){
  if(running)body+=btn('stop','CircleStop','停止任务')
  else{
   if(done<j.items.length)body+=btn('resume','Play','继续未完成','primary')
+  if(it.file&&j.cfg.mode==='main'&&j.cfg.ratio==='1:1'&&!shots(j.cfg)[focus].white)body+=btn('layers','Image','局部与场景排版')
+  if(it.file)body+=btn('reviewPair','Images','原图对照复核')
+  if(it.file&&j.cfg.mode==='main'&&j.cfg.ratio==='1:1'&&!noCopy(j.cfg,shots(j.cfg)[focus]))body+=btn('labelCard','Image','原图选款排版')
   if(it.file)body+=btn('redo','RefreshCw','重做此图')
   if(info.preserveWhite&&focus===0&&it.file&&!it.original&&shots(j.cfg)[0]?.white)body+=btn('originalWhite','Image','首图换回原片')
+  if(info.preserveWhite&&focus===0&&it.file&&!it.layout&&shots(j.cfg)[0]?.white)body+=btn('layoutWhite','Image','透明原图铺白底')
   body+=btn('reuse','Copy','换款沿用配置')+btn('fresh','Plus','新建')
  }
  body+='</div></div>'
@@ -230,6 +252,10 @@ function jobView(){
  }
  const scroll=$('right').querySelector('.result .reviewList')?.scrollTop||0
  $('right').innerHTML=body
+ for(const b of $('right').querySelectorAll('[data-item]')){
+  const r=j.decisions?.[b.dataset.item]
+  if(r&&r.file===j.items[b.dataset.item].file)b.querySelector('span').textContent=r.result
+ }
  $('right').querySelector('.reviewList').scrollTop=scroll
 }
 function inspectThumbnails(){
@@ -277,7 +303,93 @@ async function copyText(){
 }
 $('copy').onclick=copyText
 async function jobAction(act){
+ if(act==='layers'){
+  const j=showing,i=focus,silent=noCopy(j.cfg,shots(j.cfg)[i])
+  const ranges=[['lx','水平',0,1000,500],['ly','垂直',0,1000,500],['lz','缩放',25,500,100]]
+  modal('原图排版 · V5.4','<div class="pairView"><div><select id="lsrc">'+j.refs.map((_,n)=>'<option value="'+n+'">原图 '+(n+1)+'</option>').join('')+'</select><select id="lt"><option value="ink">雾蓝</option><option value="coffee">暖米</option><option value="sage">浅绿</option></select><p>可选方形场景底图，搭配透明商品原图</p><input id="lbg" type="file" accept="image/png,image/jpeg,image/webp">'+ranges.map(([id,label,min,max,n])=>'<p>'+label+' <input type="range" id="'+id+'" min="'+min+'" max="'+max+'" value="'+n+'"></p>').join('')+(silent?'<p>本图位禁止新增文字。</p>':'<input id="lh" maxlength="12" placeholder="一句短标题，可选">')+'<p id="ltip"></p></div><canvas id="lc" style="width:100%;max-width:42vh"></canvas></div><p>检查裁切、文字和落点。仅在本机另存 PNG，不会覆盖任务。</p>',btn('layersSave','Download','另存 PNG','primary'),true)
+  const save=$('modal').querySelector('[data-act=layersSave]'),dialog=$('lc').parentElement
+  save.disabled=true
+  const {compose}=await import('./layers.mjs')
+  let seq=0
+  async function redraw(){
+   const token=++seq,plate=$('lbg')?.files[0],bg=plate?URL.createObjectURL(plate):''
+   save.disabled=true
+   try{
+    const target=document.createElement('canvas'),x=+$('lx').value,y=+$('ly').value,zoom=+$('lz').value/100
+    await compose(target,file(j,j.refs[+$('lsrc').value]),{title:$('lh')?.value.trim()||'',theme:$('lt').value,x,y,zoom,bg,position:[1254*x/1000,1254*y/1000,1000*zoom]})
+    if(token!==seq||!dialog.isConnected)return
+    const c=$('lc');c.width=c.height=1254;c.getContext('2d').drawImage(target,0,0)
+    $('ltip').textContent='取景 '+x+' / '+y+' · '+Math.round(zoom*100)+'%　'+(zoom>1?'放大不会增加原片细节。':'')
+    save.disabled=false
+   }catch(e){if(token===seq&&dialog.isConnected)$('ltip').textContent=e.message}
+   finally{if(bg)URL.revokeObjectURL(bg)}
+  }
+  dialog.oninput=redraw
+  if(dialog.isConnected)return redraw()
+  return
+ }
+ if(act==='layersSave'){
+  const a=document.createElement('a');a.download='原图排版-'+(focus+1)+'.png';a.href=$('lc').toDataURL();a.click();return
+ }
+ if(act==='labelCard'){
+  const j=showing
+  modal('原图选款排版','<p>将原图 1 排入方图。适用于透明底商品，先核对留白和原标再下载。独立导出，不改动历史成图。</p><select id="cardTheme"><option value="sage">浅绿 · 左侧标题</option><option value="ink">雾蓝 · 顶部标题</option><option value="coffee">暖米 · 左侧标题</option></select><input id="cardTitle" maxlength="14" placeholder="款式短标题"><input id="cardSub" maxlength="24" placeholder="可见细节"><p id="cardTip"></p><canvas id="labelCanvas" style="display:block;width:min(100%,46vh);margin:auto"></canvas>',btn('cardExport','Download','另存 PNG','primary'))
+  const {labelCard}=await import('./label-card.mjs')
+  const exportBtn=$('modal').querySelector('[data-act=cardExport]')
+  let current=0
+  async function update(){
+   const id=++current,target=document.createElement('canvas')
+   exportBtn.disabled=true
+   try{
+    const title=$('cardTitle').value.trim()
+    await labelCard(target,file(j,j.refs[0]),title,$('cardSub').value.trim(),$('cardTheme').value)
+    if(id!==current||!$('labelCanvas'))return
+    target.id='labelCanvas';target.style.cssText=$('labelCanvas').style.cssText
+    $('labelCanvas').replaceWith(target)
+    $('cardTip').textContent=title?'':'请输入标题'
+    exportBtn.disabled=!title
+   }catch(e){if(id===current&&$('cardTip'))$('cardTip').textContent=e.message}
+  }
+  for(const k of ['cardTitle','cardSub','cardTheme'])$(k).oninput=update
+  return update()
+ }
+ if(act==='cardExport'){
+  const a=document.createElement('a');a.download='原图选款.png';a.href=$('labelCanvas').toDataURL();a.click();return
+ }
+ if(act==='reviewPair'){
+  const j=showing,i=focus,it=j.items[i],r=j.decisions?.[i]
+  const ref=j.refs.map((_,k)=>'<option value="'+k+'">原图 '+(k+1)+'</option>').join('')
+  const choices=['保留','仅示意','待补证','重做','清除'].map(s=>'<option>'+s+'</option>').join('')
+  modal('原图对照 · '+(i+1)+' '+it.title,
+   '<div class="pairView"><div><select id="pairRef">'+ref+'</select><a id="pairLink" target="_blank" rel="noopener"><img alt="商品参考"></a></div><div><strong>当前成图</strong><a target="_blank" rel="noopener" href="'+file(j,it.file)+'"><img alt="成图" src="'+file(j,it.file)+'"></a></div></div><p>点击图片放大。先核对原标、数量与连接，再核对动作、文字和引线。看不清的细节保留疑问。</p><p class="descr">'+safe([it.review,...it.problems].filter(Boolean).join('　'))+'</p><label>本版结论　<select id="pairResult">'+choices+'</select></label><textarea maxlength="500" id="pairNote" class="redo" placeholder="写下差异或重做要求"></textarea>',
+   btn('savePair','Copy','保存结论','primary')+btn('nextPair','Images','保存并看下一张')+btn('redoPair','RefreshCw','带入重做'))
+  $('modal').classList.add('inspect')
+  const strip=document.createElement('div')
+  strip.style.cssText='display:flex;gap:6px;overflow:auto;padding:6px 0'
+  strip.innerHTML=j.items.map((row,k)=>row.file?'<a target="_blank" rel="noopener" href="'+file(j,row.file)+'"><img style="width:66px;height:66px;object-fit:contain;border:2px solid '+(k===i?'#267564':'transparent')+'" alt="'+(k+1)+'" src="'+file(j,row.file)+'"></a>':'').join('')
+  $('pairNote').before(strip)
+  $('pairRef').value=String(r?.refIndex||0)
+  $('pairRef').onchange=()=>{const a=$('pairLink');a.href=a.firstChild.src=file(j,j.refs[Number($('pairRef').value)])}
+  $('pairRef').onchange()
+  $('pairResult').value=r?.result||'待补证'
+  $('pairNote').value=r?.note||''
+  return
+ }
+ if(['savePair','nextPair','redoPair'].includes(act)){
+  const j=showing,i=focus,note=$('pairNote').value
+  const result=act==='redoPair'?'重做':$('pairResult').value
+  const refIndex=Number($('pairRef').value)
+  j.decisions=await api('review',{id:j.id,index:i,file:j.items[i].file,result,refIndex,note})
+  if(act==='redoPair'){askRedo();$('rev').value=note;return}
+  $('modal').close()
+  if(act==='nextPair'){
+   const n=j.items.findIndex((x,k)=>k>i&&x.file)
+   if(n>=0){focus=n;jobView();return jobAction('reviewPair')}
+  }
+  jobView();toast('已保存本版复核结论');return
+ }
  if(act==='inspect')return inspectThumbnails()
+ if(act==='layoutWhite')return submit({parent:showing.id,index:0,whiteLayout:true,revision:'透明原图铺白底，保留其他图。'})
  if(act==='originalWhite'){
   modal('首图换回原片','<img style="width:100%;max-height:50vh;object-fit:contain" alt="原图 1" src="'+file(showing,showing.refs[0])+'"><p>请确认这是本款单品白底图。检查通过后在新版本中直接使用原文件，其他图和历史版本保留，不发起生图。</p>',btn('useWhite','Image','检查并沿用原片','primary'))
   return
@@ -410,7 +522,7 @@ $('generate').onclick=async()=>{
  try{
   if(active)return await openJob(active)
   if(!pics.length)return $('files').click()
-  await submit({cfg,images:pics,preserveWhite:!!whiteSelection})
+  await submit({cfg,images:pics,preserveWhite:!!whiteSelection&&!layoutMode,whiteLayout:layoutMode})
  }catch(e){alertError(e)}
 }
 $('write').onclick=async()=>{

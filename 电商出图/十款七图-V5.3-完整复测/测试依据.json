@@ -1,0 +1,66 @@
+{
+  "started": "2026-12-22T06:39:02.656Z",
+  "并行": 3,
+  "样本": {
+    "10": {
+      "name": "红色会议椅",
+      "baseline": "20261222-125255-91c29a9e",
+      "referenceSHA256": "90e040a47e3f8148686ab20b89a079a9282bd44477d830402b5d1b51b82e1b4a"
+    },
+    "01": {
+      "name": "棕榈树台灯",
+      "baseline": "20261222-122904-df87ecf7",
+      "referenceSHA256": "0867beea2c2781b480f05f7b171912fa8588a877eccc6190a6a5cc37fdf44b52"
+    },
+    "02": {
+      "name": "手动柑橘榨汁器",
+      "baseline": "20261222-122904-eee19ec3",
+      "referenceSHA256": "61f76c926de8bec97952733fa174bc06d4409a95873e56bdf0d0a3d0945e3d89"
+    },
+    "03": {
+      "name": "银色提梁饭盒",
+      "baseline": "20261222-122904-f9081879",
+      "referenceSHA256": "e7cb3516f994d1584826de96a8e6bf59407ec2e3330ca379cecc74a4ecd4a6a8"
+    },
+    "04": {
+      "name": "蓝黑格纹衬衫",
+      "baseline": "20261222-123653-ab62d499",
+      "referenceSHA256": "c6c356d6b07ba4c777c28cf74be8170594733ea88ef9de133fc2b9c0f1771a4f"
+    },
+    "05": {
+      "name": "拼色运动鞋",
+      "baseline": "20261222-123717-07658667",
+      "referenceSHA256": "468185649cb628ee028c8a94a15489a75feef04c0b4380db975b45265a37b53d"
+    },
+    "06": {
+      "name": "银灰头戴式耳机",
+      "baseline": "20261222-123754-ddb1dd00",
+      "referenceSHA256": "2a0219919fd758a1d466c18d138549aca34f000bb6850875d7d7956fea22b0da"
+    },
+    "07": {
+      "name": "瓶装咖啡",
+      "baseline": "20261222-124455-8e3eddb1",
+      "referenceSHA256": "41aedacbc8a1dfc48caebf20d4df13fadd6d440831279135799b0ab811605eee"
+    },
+    "08": {
+      "name": "泵装洗手液",
+      "baseline": "20261222-124455-b19e57a5",
+      "referenceSHA256": "c5a206936392b935b51fa070efbf3c735e42633497f206cd15032454e9c8f7ce"
+    },
+    "09": {
+      "name": "深蓝手提包",
+      "baseline": "20261222-124519-b81a4cbe",
+      "referenceSHA256": "d835f10e79651a29ebebebb69c456714ed0d3adc7efe30ccff04b78a9be7d24f"
+    }
+  },
+  "版本指纹": {
+    "工作台/server.mjs": "0f2010fbe7b0f0cbc9172f038c3b315cc36489741a1389315ec6024380d9da5c",
+    "工作台/codex.mjs": "d0a1aad646c3949bcc80e226f1b376de4e5982295738eddb922773caad8a810b",
+    "工作台/public/model.mjs": "802d688be9e237f924edeba96771656011b09b85360e133b85a4d7f3f40d3c0c",
+    "工作台/white-layout.cjs": "ebdf108eb664980cb45862cac4cec120a449cda4a8ab315cfb635f9dbe86684b",
+    "技能/SKILL.md": "30155e8dc9b2675a6a0fdf9fc0f6669d99c00c738c04f2b37469e9ca55b6ee07",
+    "技能/references/pixpix.md": "43dfabedf87568f557d91d9b4999aad0825ad71e5dc107ab29b8e8b18619fbb9",
+    "技能/references/review.md": "81e7f01bb55ffd76e34ac357d933eff02db8741f3de174da9e144f50ee3c3bb6",
+    "技能/scripts/check_image.py": "849fa5927903f9c6d8f87fb0458d97f8d4747d6b8bfd7eb5a8a470f19472025e"
+  }
+}

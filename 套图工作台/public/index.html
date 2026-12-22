@@ -2,13 +2,13 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>套图工坊 · 电商视觉工作台</title>
+<title>套图工坊 V5.4 · 电商视觉工作台</title>
 <link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <header>
 <div class="top">
-<div class="logo"><img src="logo.svg" width="34" height="34" alt="">套图工坊</div>
+<div class="logo"><img src="logo.svg" width="34" height="34" alt="">套图工坊 <a style="font-size:12px;color:inherit" href="/v54/" target="_blank" rel="noopener">V5.4 对照库 ↗</a></div>
 <nav id="nav">
 <button data-tab="main" class="on"><i data-icon="Images"></i>商品套图</button>
 <button data-tab="detail"><i data-icon="LayoutTemplate"></i>详情页</button>
@@ -34,7 +34,7 @@
 <div id="plan"></div>
 <div class="line" id="planTools" hidden><span id="planCount"></span><button id="story" class="link"><i data-icon="LayoutGrid"></i>逐图方案</button></div>
 <p id="conflict" class="warnText" role="status" hidden></p>
-<div id="sourceOption" hidden><label><input type="checkbox" id="preserveWhite">白底首图直接用原图 1</label><p>确认原图已是单品白底。通过比例、外圈和透明度检查后，保留原文件，首图不再生图。</p></div>
+<div id="sourceOption" hidden><label><input type="checkbox" id="preserveWhite">白底首图直接用原图 1</label><p>已有白底时保留原文件，首图不再生图。</p><label><input type="checkbox" id="whiteLayout">透明原图铺白底</label><p>透明 PNG 或 WebP 居中放入纯白画布，保留原标与阴影，另存 PNG。</p></div>
 <div id="options"><button id="more" aria-expanded="false"><i data-icon="ShieldCheck"></i>质检与返工 <small id="numcheck"></small><i data-icon="ChevronDown"></i></button><div id="checks" hidden></div></div>
 </div>
 <div id="actions">

@@ -43,6 +43,7 @@ input::placeholder,textarea::placeholder{color:#939db0}#name,#brief{font-size:13
 .switch{background:#f1f3f8;border-radius:10px;display:flex;padding:4px}
 .switch button{height:33px;color:#646f85;font-size:13px;flex:1;font-weight:500}
 .switch button.on{background:white;color:var(--blue);box-shadow:0 1px 4px #2b416d1a;font-weight:600}
+.pairView{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}.pairView img{display:block;width:100%;height:min(43vh,43vw);object-fit:contain;background:#f4f6f8;border-radius:9px;cursor:zoom-in}.pairView strong,.pairView select{display:block;height:36px;line-height:36px;margin-bottom:6px}#pairNote{height:65px;min-height:55px;margin-top:10px}
 dialog.inspect{width:min(97vw,988px);padding:24px}
 .inspect .bar{margin-bottom:6px}.inspect p{margin:0 0 18px;font-size:13px}
 .inspectGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,174px));gap:14px;justify-content:center}
