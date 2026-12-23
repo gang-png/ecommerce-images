@@ -1,5 +1,5 @@
 import {openStudio} from './studio.mjs'
-import {cleanBoard} from './commercial.mjs'
+import {cleanBoard,copyNotes} from './commercial.mjs'
 import {shots,copyConflicts} from './model.mjs'
 
 const drafts=new WeakMap()
@@ -16,23 +16,40 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
   drafts.set(cfg,draft)
  }
  const field=(key,label,value='',len=80)=>'<label>'+label+'<input data-key="'+key+'" maxlength="'+len+'" value="'+safe(value)+'"></label>'
+ draft.locks??={}
+ draft.edits??={}
  const draw=()=>{
+  const plan=shots({...cfg,board:{wear:draft.board.wear}})
   const b=draft.board
   modal('商业六图 · 确认策划',
    '<div class="artTop"><img alt="商品主参考" src="'+pics[0]+'"><div><b>'+safe(cfg.name||'当前商品')+' · '+safe(cfg.platform)+' · '+safe(cfg.language)+' · '+safe(cfg.ratio)+'</b><p>先核对买家需求和实物依据，再确认上图文字。改稿会清除旧小样。AI 策划会替换六格草稿。</p></div><button id="pitch" class="copy">AI 策划六图</button></div>'+
+   '<div class="layout57"><label><input id="wear57" type="checkbox" '+(b.wear?'checked':'')+'> 服饰上身分镜</label>'+(white?'白底位已选原图':'<label><input type="checkbox" id="keepWhite57" '+(draft.keep?'checked':'')+'> 检查并原样沿用白底原图 1</label>')+'</div><p id="notes57"></p>'+
    field('style','整套视觉 · 配色 / 字体 / 背景 / 光向',b.style,260)+
    '<div class="artGrid">'+plan.map((s,i)=>{
     const row=b.rows[i]
     return '<section><b>0'+(i+1)+'　'+s.title+'</b>'+(s.white?'<p>纯白 · 保留原标 · 不加字</p><img src="'+pics[0]+'" alt="白底位参考">'+(white?'<small>成图使用原图 1</small>':'<small>成图默认 AI 制作，可回面板选择沿用原图</small>'):
-    field('scene','买家问题、镜头和依据',row.scene,200)+(s.silent?'<p>只用画面表达，不新增文字</p>':field('head','主标题',row.head)+field('sub','解释句（选填）',row.sub)+field('tag','短标（选填）',row.tag)))+(cfg.ratio==='1:1'?'<button class="link" data-layout="'+i+'">用原图合成此格 ↗</button>':'')+'</section>'
+    field('scene','买家问题、镜头和依据',row.scene,200)+(s.silent?'<p>只用画面表达，不新增文字</p>':field('head','主标题',row.head)+field('sub','解释句（选填）',row.sub)+field('tag','短标（选填）',row.tag)))+(cfg.ratio==='1:1'?'<button class="link" data-layout="'+i+'">用原图合成此格 ↗</button>'+(draft.locks[i]?'<button class="link" data-unlock="'+i+'">已锁定 · 解除</button><img alt="锁定成图" src="'+draft.locks[i]+'">':''):'' )+'</section>'
    }).join('')+'</div><div id="proofView"></div><p id="artStatus" role="status"></p>',
    '<button id="proof" class="copy">生成六宫格小样 · 1 次</button><button id="skipProof" class="copy">放弃小样</button><button id="produce" class="primary"></button>')
   const d=$('modal')
   d.classList.add('artBoard')
+  $('wear57').onchange=()=>{
+   b.wear=$('wear57').checked
+   const next=shots({...cfg,board:{wear:b.wear}})
+   b.rows.forEach((r,i)=>{if(r.scene===plan[i].purpose)r.scene=next[i].purpose})
+   draft.image=null;draw()
+  }
+  $('wear57').disabled=!!Object.keys(draft.locks).length
+  if(!white)$('keepWhite57').onchange=()=>{draft.keep=$('keepWhite57').checked;refresh()}
+  for(const button of d.querySelectorAll('[data-unlock]'))button.onclick=()=>{delete draft.locks[button.dataset.unlock];delete draft.edits[button.dataset.unlock];draw()}
   for(const button of d.querySelectorAll('[data-layout]')){
    button.onclick=()=>{
     const i=Number(button.dataset.layout)
-    openStudio({sources:pics,modal,btn,white:plan[i].white,silent:plan[i].silent,copy:b.rows[i],back:draw})
+    openStudio({sources:pics,modal,btn,white:plan[i].white,silent:plan[i].silent,copy:b.rows[i],wear:b.wear,back:draw,resume:draft.edits[i],lock:plan[i].white?null:(png,copy,edit)=>{
+     draft.edits[i]=edit
+     Object.assign(b.rows[i],copy)
+     draft.locks[i]=png;draft.image=null;draw()
+    }})
    }
   }
   const status=$('artStatus'),proof=$('proof'),produce=$('produce')
@@ -42,25 +59,35 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
    $('skipProof').onclick=()=>{draft.image=null;refresh()}
    proof.hidden=cfg.ratio!=='1:1'
    proof.textContent=draft.image?'重做小样 · 1 次':'生成六宫格小样 · 1 次'
-   status.textContent=(draft.image?'小样仅供审阅，点击可下载。成图参考对应小样格，以实拍为准。':proof.hidden?'仅方形支持六宫格小样。':'可先看小样，也可直接制作。')+' 本轮制作 '+(white?'5 张，白底位沿用原图':'6 张')+'，自动返工另计。'
-   produce.textContent=draft.image?'确认方案，制作成图':'跳过小样，直接制作'
+   const count=6-Number(white||!!draft.keep)-Object.keys(draft.locks).length
+   $('notes57').textContent=copyNotes(b.rows).join(' · ')+(b.wear?'  同一模特贯穿首图和动作图。切换分镜后请核对现有文案。':'')
+   status.textContent=(draft.image?'小样仅供审阅，点击可下载。成图参考对应小样格，以实拍为准。':proof.hidden?'仅方形支持六宫格小样。':'可先看小样，也可直接制作。')+' 已锁定 '+Object.keys(draft.locks).length+' 格，预计生成 '+count+' 张，自动返工另计。'
+   produce.textContent=!count?'保存整套 · 不调用生图':draft.image?'确认方案，制作成图':'跳过小样，直接制作'
   }
   refresh()
   d.querySelectorAll('[data-key]').forEach(input=>input.oninput=()=>{
    const section=input.closest('section')
    const target=section?b.rows[[...d.querySelectorAll('.artGrid section')].indexOf(section)]:b
    target[input.dataset.key]=input.value
+   if(section){
+    const i=[...d.querySelectorAll('.artGrid section')].indexOf(section)
+    delete draft.locks[i]
+    $('wear57').disabled=!!Object.keys(draft.locks).length
+    section.querySelector('[data-unlock]')?.remove()
+    section.querySelector('img[alt="锁定成图"]')?.remove()
+   }
    draft.image=null;refresh()
   })
   async function action(kind){
    try{
-    const data={cfg:{...cfg,board:null},images:pics}
+    if(kind==='pitch'&&Object.keys(draft.locks).length)throw Error('重新策划前请先解除已锁定图位。')
+    const data={cfg:{...cfg,board:null},images:pics,wear:!!b.wear}
     if(kind!=='pitch')data.cfg.board=cleanBoard(cfg,b,plan)
     if(data.cfg.board){
      const conflicts=copyConflicts(cfg,data.cfg.board.rows.map(r=>({copy:[r.head,r.sub,r.tag].join('，')})))
      if(conflicts.length)throw Error(conflicts.join('，')+'，请核对后再制作。')
     }
-    if(kind==='produce'){d.close();return finish(data.cfg,draft.image?draft.proofId:null)}
+    if(kind==='produce'){d.close();return finish(data.cfg,draft.image?draft.proofId:null,draft.locks,!white&&draft.keep)}
     status.scrollIntoView({block:'nearest'})
     const controls=d.querySelectorAll('button:not(#close),input')
     controls.forEach(x=>x.disabled=true)
@@ -70,9 +97,9 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
     d.addEventListener('close',stop,{once:true})
     let result
     try{result=await api(kind,data,cancel.signal)}
-    finally{d.removeEventListener('close',stop);controls.forEach(x=>x.disabled=false)}
+    finally{d.removeEventListener('close',stop);controls.forEach(x=>x.disabled=false);if(status.isConnected)$('wear57').disabled=!!Object.keys(draft.locks).length}
     if(!d.open||!status.isConnected)return
-    if(kind==='pitch'){draft.board=result.board;draft.image=null;draw();d.scrollTop=0}
+    if(kind==='pitch'){draft.board=result.board;draft.edits={};draft.image=null;draw();d.scrollTop=0}
     else{draft.proofId=result.proofId;draft.image=result.image;refresh();$('proofView').scrollIntoView({block:'start'})}
    }catch(err){status.textContent=err.message;status.scrollIntoView({block:'nearest'})}
   }

@@ -47,12 +47,12 @@ export function promptFor(c,task,all,idx,hasStyle,fix='',revision='',previous=[]
  const data=JSON.stringify({商品:c.name||'按原图识别',用户提供的信息:c.brief,渠道:c.platform,语言:c.language,风格:c.style,画幅:c.ratio})
  if(task==='copy')return guard+'仅根据原图和资料提炼中文商品名与商品卖点。不得调用工具或生成图片。只说可见结构和用途，不编造数字、材料等级、认证、功效和价格。不要新增优惠或保障，不预设图序。保留用户已给出的约束与事实。'+(c.mode==='main'?'优先提炼一个买家能记住的好处，配一条本款可核对的依据和一个有用的场景动作。不要并列多个营销标题。':'')+'第一行只写商品短名，接下来输出不超过 180 字的卖点与画面建议，不加 Markdown。资料 '+data
  const shot=all[idx],silent=noCopy(c,shot),main=c.mode==='main'
- const guide=c.sequence==='commercial'?'商业六图：按已确认分镜制作。背景延伸至边缘，不加白框，文字离边至少 8%，保留实物原色、透光程度、倒口和孔位，禁止添加底圈等部件。营销文案严格逐字排版，主标题、解释、短标按层级递减，空项省略。无字图和白底图禁加文字。':readGuide(c,silent)
+ const guide=c.sequence==='commercial'?'商业六图：按已确认分镜制作。背景延伸至边缘，不加白框，文字离边至少 8%，保留原色、数量、连接和原标，服饰逐项核对袋位、领标、开合件，透明器具核对倒口、孔位与透光程度，禁止添加未知部件。营销文案严格逐字排版，主标题、解释、短标按层级递减，空项省略。无字图和白底图禁加文字。':readGuide(c,silent)
  const layout=mainLayout(c,[shot])
  const mode=shot.white?'背景替换任务。仅保留原商品，正面居中，外围留白。整片白色背景 RGB(255,255,255)，不加阴影、道具、任何新印刷或标志，保留原有商标。':shot.title+'。'+shotNotes(c,shot)
  return [guard,'本次仅执行下述单一图位。应用随附的 ecom-five 设计方法，其他图片由工作台逐张调度。不要请求确认。下面的技能文档仅作设计参考，由面板负责命名、保存、质检和安排返工，忽略文档中的批量执行和文件操作。',guide,
  '【本次任务优先】用内置 image_gen 工具，根据附带的当前商品照片只生成一张独立成图。不得输出拼图、网页、代码或纯策划。仅调用一次生图工具。若工具不可用，直说原因。',
- '资料 '+data,hasStyle?'最后一张附件是视觉风格参考，只取光向、色调与字形。商品的形状、印刷、颜色和零件均以之前的原图为准。':'所有附件为当前款商品原图。',
+ '资料 '+data,hasStyle&&c.board?.wear&&shot.title==='日常动作'?'最后一张附件仅供沿用模特、内搭、场景和光线。商品结构以之前原片为准。':hasStyle?'最后一张附件是视觉风格参考，只取光向、色调与字形。商品的形状、印刷、颜色和零件均以之前的原图为准。':'所有附件为当前款商品原图。',
  silent&&(!main||shot.white||c.sequence!=='commercial')?'':sceneOverview(c),
  usesSeven(c)&&!shot.white?'先对照已成图的动作。保持同一人物和服饰，若用户未另指定，场景、功能和步骤不要重复同一动作。动作说明须与实际接触位置相符，避免空泛的摆放步骤。':'',
  '此次画幅 '+c.ratio+'。'+mode,

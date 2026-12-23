@@ -1,4 +1,4 @@
-import {commercial,six,cleanBoard,art} from './commercial.mjs'
+import {commercial,six,cleanBoard,art,wearGuide} from './commercial.mjs'
 export const platforms = '淘宝天猫 拼多多 抖音电商 京东 1688 亚马逊 Temu TikTok_Shop 独立站 Shopee 阿里国际站 速卖通 SHEIN OZON 美客多 Coupang Wayfair Lazada eBay 其他平台'.split(' ').map(x=>x.replace('_',' '))
 export const languages = ['简体中文','繁體中文','英文','日文','韩文','西班牙文','俄语','泰语','马来语','无新增文字']
 export const ratios = ['1:1','3:4','4:3','2:3','9:16','16:9']
@@ -149,7 +149,8 @@ export function shotNotes(c,s){
  return (label?'【'+label+'】':'')+body
 }
 export function sceneOverview(c){
- if(commercial(c))return art+' 整套视觉：'+(c.board?.style||c.style)
+ if(commercial(c)&&c.language==='无新增文字')return '统一光向和色调，不加文字、装饰线或标贴。'+(c.board?.wear?'模特主图和动作图用同一人同一套衣服，细节依据原图。':'')+' 整套视觉：'+(c.board?.style||c.style)
+ if(commercial(c))return art+(c.board?.wear?wearGuide:'')+' 整套视觉：'+(c.board?.style||c.style)
  if(usesSeven(c))return 'PixPix 七图。白底全貌和两张场景不加字，后四张分别说明材质、功能、用法和选购。'+(c.language==='无新增文字'?'整套只靠实物和动作表达。':'')
  if(!usesSceneFive(c))return ''
  return '小晓五图。全套围绕同一个有依据的好处。首图完整展示，第二张借使用动作说明用途，第三张只看局部，第四张回到实物核验主张，第五张解决选款或交易疑问。每张改变景别、动作或展示部位，避开同一全景只换标题。'

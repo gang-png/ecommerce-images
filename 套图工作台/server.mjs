@@ -37,7 +37,7 @@ async function body(req){
  let chunks=[],len=0
  for await(const c of req){
   len+=c.length
-  if(len>52*1024*1024)throw Error('请选择最多 3 张图片，每张不超过 12 MB。')
+  if(len>92*1024*1024)throw Error('原片与锁定成图总大小超限，请压缩原片。')
   chunks.push(c)
  }
  return JSON.parse(Buffer.concat(chunks).toString())
@@ -153,12 +153,13 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
     const it=items[i];if(it.file||(job.redo!=null&&i!==job.redo))continue
     if(signal.aborted)break
     const silent=noCopy(cfg,plan[i])
-    const ref=items.findIndex((r,j)=>r.file&&j!==i&&!plan[j].white&&noCopy(cfg,plan[j])===silent&&!r.problems?.length&&!/需重做|需要重做/.test(r.review||''))
+    const samePerson=cfg.board?.wear&&plan[i].title==='日常动作'
+    const ref=items.findIndex((r,j)=>r.file&&j!==i&&(!samePerson||plan[j].title==='上身主图')&&!plan[j].white&&noCopy(cfg,plan[j])===silent&&!r.problems?.length&&!/需重做|需要重做/.test(r.review||''))
     const hasStyle=ref>=0&&!plan[i].white&&!(cfg.sequence==='pixpix'&&[3,6].includes(i)&&/手|人物|模特|佩戴|系带/.test(items[ref].frame||''))
     const previous=items.flatMap((r,j)=>j!==i&&r.file&&r.frame&&!r.problems?.length&&!/需重做|需要重做/.test(r.review||'')?
       [{图:j+1,画面:r.frame,...(silent?{}:{文字:r.copy})}]:[])
     const files=job.refs.map(f=>path.join(base,f))
-    const crop=job.proof&&!plan[i].white
+    const crop=job.proof&&!plan[i].white&&!(samePerson&&hasStyle)
     if(crop)files.push(path.join(base,'proof-'+(i+1)+'.png'))
     else if(hasStyle)files.push(path.join(base,items[ref].file))
     let fix=''
@@ -167,7 +168,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
      const prior=it.file?path.join(base,it.file):it.priorId&&!job.refs.includes(it.priorFile)?path.join(location(it.priorId),it.priorFile):null
      const attached=prior&&fs.existsSync(prior)?[...files.slice(0,job.refs.length),prior]:files
      let prompt=promptFor(cfg,'generate',plan,i,attached===files&&(hasStyle||crop),fix,job.revision,previous)
-     if(crop&&attached===files)prompt=prompt.replace('最后一张附件是视觉风格参考，只取光向、色调与字形。','最后一张是已审小样的当前格，只取镜头、布局、光向、配色与字形。小样中错误的字、变形和分隔线不复刻。')
+     if(crop&&attached===files)prompt=prompt.replace('最后一张附件仅供沿用模特、内搭、场景和光线。商品结构以之前原片为准。','最后一张附件是视觉风格参考，只取光向、色调与字形。').replace('最后一张附件是视觉风格参考，只取光向、色调与字形。','最后一张是已审小样的当前格，只取镜头、布局、光向、配色与字形。小样中错误的字、变形和分隔线不复刻。')
      if(attached!==files)prompt=prompt.replace('所有附件为当前款商品原图。','最后一张是此图上版，仅作为改版基础。之前的附件是实物原图。保留上版中无须修改的构图和风格，商品外观与印刷严格以实物原图为准。')
      const result=await run({cwd:base,files:attached,prompt,signal})
      if(signal.aborted)break
@@ -230,6 +231,21 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
     throw Error('原图 1 未通过检查，'+reason+'。未发起生图。请更换主参考或取消沿用。')
    }
   }
+  const locked=[]
+  for(const [index,src] of Object.entries(data.locked||{})){
+   const i=Number(index),slot=shots(cfg)[i]
+   if(parent||!commercial(cfg)||cfg.ratio!=='1:1'||!/^[0-5]$/.test(index)||!slot||slot.white||
+      typeof src!=='string'||!src.startsWith('data:image/png;base64,')||src.length>9*1024*1024)throw Error('锁定图位或文件无效')
+   const bytes=Buffer.from(src.slice(22),'base64')
+   if(fileType(bytes)!=='png'||bytes.length<24||bytes.readUInt32BE(16)!==1254||bytes.readUInt32BE(20)!==1254)throw Error('锁定图需要工坊导出的 1254 方形 PNG')
+   const tmp=fs.mkdtempSync(path.join(dir,'.locked-')),candidate=path.join(tmp,'locked.png')
+   try{
+    fs.writeFileSync(candidate,bytes)
+    const report=check(candidate,cfg,false)
+    if(report.unknown||report.problems.length||!report.size)throw Error('锁定图未通过文件检查')
+    locked.push({i,bytes,report})
+   }finally{fs.rmSync(candidate,{force:true});fs.rmdirSync(tmp)}
+  }
   const id=makeId(),base=location(id)
   let job={id,cfg,when:Date.now(),state:'running',note:'任务准备中',refs:[],step:0,items:shots(cfg).map(({title})=>({title}))}
   if(parent){
@@ -271,6 +287,11 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
    }
    job.proof=true
   }
+  for(const {i,bytes,report} of locked){
+   const file=String(i+1).padStart(2,'0')+'-v1.png',row=cfg.board.rows[i]
+   fs.writeFileSync(path.join(base,file),bytes,{flag:'wx'})
+   Object.assign(job.items[i],report,{file,layout:true,locked:true,frame:'本机排版锁定 '+(i+1),copy:[row.head,row.sub,row.tag].filter(Boolean).join('／')||'无字',review:'已锁定合成图，未调用生成。请核对原标和文字。'})
+  }
   if(whiteBuffer){
    fs.writeFileSync(path.join(base,whiteName),whiteBuffer)
    Object.assign(job.items[whiteIndex],sourceReport,{file:whiteName,layout:true,frame:'透明原图原尺寸居中，白色画布',copy:'无字',review:'透明原图铺白底，未重绘。原有阴影保留，请核对商品内部空隙和边缘。'})
@@ -292,7 +313,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
   try{
    const u=new URL(req.url,origin),p=u.pathname
    if(req.method==='GET'){
-    if(p==='/api/info')return send(res,{...health,version:'5.6',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
+    if(p==='/api/info')return send(res,{...health,version:'5.7',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
     if(p==='/api/history')return send(res,history())
     if(['/layers.mjs','/recipes.mjs','/studio.mjs'].includes(p))return serve(res,path.join(here,'public',path.basename(p)))
     if(/^\/materials\/(hand|juice)\.png$/.test(p))return serve(res,path.join(project,'榨汁器-B版保真六图','assets',path.basename(p)))
@@ -358,9 +379,10 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
       if(!commercial(cfg))throw Error('请先选择商业六图。')
       if(p==='/api/pitch'){
        const clean={...cfg,board:null},plan=shots(clean)
-       const {answer}=await run({copy:true,signal:controller.signal,cwd,files:sources,prompt:guard+pitch(clean,plan)})
+       const {answer}=await run({copy:true,signal:controller.signal,cwd,files:sources,prompt:guard+pitch(clean,plan,data.wear===true)})
        let raw
        try{raw=JSON.parse(answer.slice(answer.indexOf('{'),answer.lastIndexOf('}')+1))}catch{throw Error('未获得完整六图方案，请重试或手动填写。')}
+       if(data.wear===true)raw.wear=true
        return send(res,{board:cleanBoard(clean,raw,plan)})
       }
       if(!cfg.board||cfg.ratio!=='1:1')throw Error('六宫格小样需要完整方案和 1:1 画幅。')

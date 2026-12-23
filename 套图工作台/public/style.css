@@ -194,3 +194,9 @@ dialog.gallery{width:min(94vw,1250px);padding:22px}
 #settings56 details{border-top:1px solid #dee5e2;padding:10px 0;cursor:pointer;font-size:13px}
 #edit56 small,#ltip{font-size:12px;color:#596d68}
 @media(max-width:760px){#edit56{grid-template-columns:100%;width:84vw;gap:8px}#edit56 canvas{width:min(100%,32vh)}#settings56{max-height:32vh}}
+
+.layout57{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}
+.layout57 label{display:flex;align-items:center;gap:6px}
+.layout57 input[type=checkbox]{width:16px;height:16px;accent-color:#197c62}
+#notes57{color:#96551c;font-size:13px}
+.artGrid img[alt="锁定成图"]{max-height:105px;width:auto}

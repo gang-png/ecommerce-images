@@ -30,7 +30,7 @@ export function inspect(image){
 export function preset(product,mode='hero'){
  const {l,r,t,b}=product,white=mode==='white',detail=mode==='detail'
  const z=Math.min(4,(white?1020:detail?1760:845)/Math.max(r-l,b-t))
- return {mode,x:627,y:white?627:detail?855:739,z:+z.toFixed(3),ax:(l+r)/2,ay:(t+b)/2,
+ return {accent:false,mode,x:627,y:white?627:detail?855:739,z:+z.toFixed(3),ax:(l+r)/2,ay:(t+b)/2,
   title:'',sub:'',tx:627,ty:166,size:94,small:46,align:'center',ink:'#352116',paper:'#f6ede1',
   fade:0,shadow:mode==='scene'?30:0,pin:false,px:(l+r)/2,py:(t+b)/2,
   effect:'none',ex:(l+r)/2,ey:(t+b)/2,ew:(r-l)*.6,eh:(b-t)*.25,alpha:85}
@@ -80,11 +80,26 @@ function lettering(c,o,notes,occupied){
   const pos=o.tx+(bold?0:o.subShift||0),width=c.measureText(str).width
   const left=pos-(o.align==='left'?0:o.align==='right'?width:width/2)
   if(occupied(left,y-size,width,size))notes.push(bold?'标题可能压住商品':'副句可能压住商品')
+  // Sample the actual background under the text, even on opaque JPGs.
+  const zone=c.getImageData(left,y-size,Math.ceil(width),size).data
+  const rgb=o.ink.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16))
+  const light=(r,g,b)=>.2126*r+.7152*g+.0722*b
+  let low=0,total=0
+  for(let i=0;i<zone.length;i+=52){
+   if(Math.abs(light(...rgb)-light(zone[i],zone[i+1],zone[i+2]))<78)low++
+   total++
+  }
+  if(low>total*.12)notes.push(bold?'标题与背景对比偏低':'副句与背景对比偏低')
   c.fillStyle=o.ink;c.textAlign=o.align;c.fillText(str,pos,y)
  }
  const gap=o.gap||Math.round(o.size*1.17)
  lines.forEach((s,i)=>draw(s,o.ty+i*gap,o.size,true))
- draw(o.sub.trim(),o.ty+Math.max(0,lines.length-1)*gap+(lines.length?o.offset||o.small*1.8:0),o.small,false)
+ const last=o.ty+Math.max(0,lines.length-1)*gap
+ if(o.accent&&lines.length){
+  const w=Math.min(114,o.size)
+  c.fillStyle='#cf6b24';c.fillRect(o.tx-(o.align==='center'?w/2:o.align==='right'?w:0),last+28,w,10)
+ }
+ draw(o.sub.trim(),last+(lines.length?o.accent?o.small+78:o.offset||o.small*1.8:0),o.small,false)
 }
 export function render(canvas,product,o,{background,foreground,silent=false}={}){
  const {image,w,h,l,r,t,b,scale,transparent}=product

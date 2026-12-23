@@ -10,21 +10,22 @@ const fields=[
 const sliders=(from,to)=>fields.slice(from,to).map(([key,label,min,max,step=1])=>
  '<label>'+label+'<input data-key="'+key+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'"><output></output></label>').join('')
 const input=(id,label)=>'<label>'+label+'<input type="file" id="'+id+'" accept="image/png,image/webp,image/jpeg"></label>'
-const styleKeys=['tx','ty','size','small','align','ink','paper','fade','shadow']
+const styleKeys=['accent','tx','ty','size','small','align','ink','paper','fade','shadow']
 const key='studio.layout.style.v56'
 function saveAs(url,name){
  const a=document.createElement('a');a.href=url;a.download=name;a.click()
 }
 
-export function openStudio({sources,silent=false,white=false,modal,btn,standalone=false,copy={},back}){
+export function openStudio({sources,silent=false,white=false,modal,btn,standalone=false,copy={},back,wear=false,lock,resume}){
  const $=id=>document.getElementById(id)
  const samples=standalone?examples.map(([id,title],i)=>'<option value="e'+i+'">'+id+' · '+title+'</option>').join(''):''
  const options=sources.map((_,i)=>'<option value="'+i+'">商品原图 '+(i+1)+'</option>').join('')
- modal('保真合成 · V5.6',`<div id="edit56">
+ modal('保真合成 · V5.7',`<div id="edit56">
  <section><canvas id="lc" width="1254" height="1254" aria-label="合成预览"></canvas>
  <p id="ltip" role="status"></p><small>拖动商品调位置 · 开启标注后点选部件 · 1254 × 1254 PNG</small></section>
  <div id="settings56">
  <label>商品 / 示例<select id="lsrc">${options+samples}</select></label>
+ ${lock?input('base57','无字成片') : ''}
  <label>构图<select id="mode56"><option value="hero">全貌排版</option><option value="scene">场景与投影</option><option value="detail">局部放大</option><option value="white">白底居中</option></select></label>
  <div id="plates"><label>内置空景<select id="stock56"><option value="">默认</option><option value="plain">纯色</option><option value="bg13">床头柜</option><option value="bg36">午餐桌</option><option value="bg72">早餐桌</option><option value="bg86">洗手台</option></select></label>${input('lbg','场景底图')}<label>纯色底<input type="color" data-key="paper"></label></div>
  ${sliders(0,3)}
@@ -34,14 +35,20 @@ export function openStudio({sources,silent=false,white=false,modal,btn,standalon
  <div id="type56"><textarea id="lh" data-key="title" rows="2" maxlength="80" placeholder="主标题 · 最多两行"></textarea>
  <input data-key="sub" maxlength="80" placeholder="补充说明"><input data-key="tag" maxlength="80" placeholder="短标（选填）">
  <label>文字<select data-key="align"><option value="center">居中</option><option value="left">左对齐</option><option value="right">右对齐</option></select><input type="color" data-key="ink"></label>
- <label>点选标注<input data-key="pin" type="checkbox"></label>
+ <label>暖色短线<input data-key="accent" type="checkbox"></label><label>点选标注<input data-key="pin" type="checkbox"></label>
  <details><summary>文字位置与字号</summary>${sliders(5,9)}</details>
  <button id="store56" class="quiet">保存样式</button><button id="apply56" class="quiet">套用样式</button></div>
  <p><small>样式仅保存颜色、投影和文字布局。换原图会清空文案与素材。使用透明原图，导出前核对原标与遮罩。</small></p>
- </div></div>`, (back?'<button class="ghost" id="back56">返回六图策划</button>':'')+'<button id="reset56" class="ghost">恢复构图</button>'+btn('layersSave','Download','导出 PNG','primary'),true)
+ </div></div>`, (back?'<button class="ghost" id="back56">返回六图策划</button>':'')+'<button id="reset56" class="ghost">恢复构图</button>'+(lock?'<button class="copy" id="lock57" disabled>锁定此格并返回</button>':'')+btn('layersSave','Download','导出 PNG','primary'),true)
  const root=$('edit56'),canvas=$('lc'),tip=$('ltip'),save=$('modal').querySelector('[data-act=layersSave]')
  const src=$('lsrc'),mode=$('mode56'),keys=[...root.querySelectorAll('[data-key]')]
  let state,product,layers={},ticket=0,drag
+ const keep=$('lock57')
+ if(keep)keep.onclick=()=>{
+  const files=['lbg','lfront','base57'].map(k=>[k,$(k).files[0]]).filter(([,f])=>f)
+  lock(canvas.toDataURL(),silent?{}:{head:state.title,sub:state.sub,tag:state.tag},
+   {state:{...state},source:src.value,stock:$('stock56').value,files})
+ }
  if(back)$('back56').onclick=back
  mode.disabled=white
  save.onclick=e=>{e.stopPropagation();saveAs(canvas.toDataURL(),'保真合成-'+(src.value.startsWith('e')?examples[+src.value.slice(1)][0]:'原图'+(+src.value+1))+'-'+state.mode+'.png')}
@@ -60,16 +67,16 @@ export function openStudio({sources,silent=false,white=false,modal,btn,standalon
  }
  function paint(){
   if(!product)return
-  save.disabled=true
+  save.disabled=true;if(keep)keep.disabled=true
   try{
    const warnings=render(canvas,product,state,{...layers,silent})
-   tip.textContent=[src.selectedOptions[0].textContent,...warnings].join(' · ')
-   save.disabled=false
+   tip.textContent=[lock&&$('base57').files.length?'自选无字成片':src.selectedOptions[0].textContent,...warnings].join(' · ')
+   save.disabled=false;if(keep)keep.disabled=state.mode==='white'||(!silent&&!state.title.trim())
   }catch(e){tip.textContent=e.message}
  }
  async function load(){
   const n=++ticket;product=null;drag=null;canvas.width=side
-  save.disabled=true;tip.textContent='正在读取原图…'
+  save.disabled=true;if(keep)keep.disabled=true;tip.textContent='正在读取原图…'
   const sample=src.value.startsWith('e')?examples[+src.value.slice(1)]:null
   const productURL=sample?'/v54/refs/'+sample[0]+'.webp':sources[+src.value]
   const urls=[]
@@ -81,13 +88,18 @@ export function openStudio({sources,silent=false,white=false,modal,btn,standalon
   const stock=$('stock56').value
   const bg=asset('lbg',stock==='plain'?'':stock||sample?.[2]),fg=asset('lfront',sample?.[3].juice?'juice':'')
   try{
-   const [im,background,foreground]=await Promise.all([productURL,bg,fg].map(s=>s?decode(s):null))
+   const custom=lock&&$('base57').files.length
+   const [im,background,foreground]=await Promise.all([custom?asset('base57'):productURL,bg,fg].map(s=>s?decode(s):null))
    if(n!==ticket||!root.isConnected)return
+   if(custom&&im.width!==im.height)throw Error('无字成片请用方图')
    product=inspect(im);layers={background,foreground}
    if(!state){
     const item=sample?.[3]
     const modeName=white?'white':item?.mode||(sample?.[2]&&!item?.stone?'scene':item?.z>1.8?'detail':'hero')
-    state={...preset(product,modeName),tag:'',...(sample?{shadow:0,...item}:{title:copy.head||'',sub:copy.sub||'',tag:copy.tag||''})}
+    state={...preset(product,modeName),tag:'',...(wear?{accent:true,ink:'#251a14',align:'left',tx:100,ty:180,size:104,small:50}:{}),...(sample?{shadow:0,...item}:{title:copy.head||'',sub:copy.sub||'',tag:copy.tag||''})}
+   }
+   if(custom&&state.mode==='photo'){
+    Object.assign(state,{mode:'hero',x:627,y:627,z:1.254,ax:500,ay:500})
    }
    state.stone=!!sample?.[3].stone&&!stock&&!$('lbg').files.length
    if($('lfront').files.length){
@@ -100,10 +112,17 @@ export function openStudio({sources,silent=false,white=false,modal,btn,standalon
  }
  function reset(){
   product=state=null;drag=null
+  if(lock)$('base57').value=''
   $('stock56').value=$('lbg').value=$('lfront').value=''
   return load()
  }
  src.onchange=$('reset56').onclick=reset
+ if(lock)$('base57').onchange=()=>{
+  if(!state)state={...preset({l:0,r:1000,t:0,b:1000}),title:copy.head||'',sub:copy.sub||'',tag:copy.tag||''}
+  if(!$('base57').files.length)return reset()
+  state={...state,mode:'photo',effect:'none',pin:false}
+  load()
+ }
  $('stock56').onchange=()=>{$('lbg').value='';load()}
  $('lbg').onchange=$('lfront').onchange=load
  mode.onchange=()=>{
@@ -149,5 +168,13 @@ export function openStudio({sources,silent=false,white=false,modal,btn,standalon
   state.x=Math.round(x-drag[0]);state.y=Math.round(y-drag[1]);sync();paint()
  }
  canvas.onlostpointercapture=()=>{drag=null}
+ if(lock&&resume){
+  state={...resume.state,title:copy.head||'',sub:copy.sub||'',tag:copy.tag||''}
+  src.value=resume.source;$('stock56').value=resume.stock
+  for(const [id,f] of resume.files){
+   const dt=new DataTransfer();dt.items.add(f);$(id).files=dt.files
+  }
+  return load()
+ }
  return reset()
 }

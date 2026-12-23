@@ -314,7 +314,7 @@ $('compose56').onclick=()=>openStudio({modal,btn,sources:pics.slice(),standalone
 async function jobAction(act){
  if(act==='layers'){
   const j=showing,shot=shots(j.cfg)[focus]
-  return openStudio({modal,btn,sources:j.refs.map(f=>file(j,f)),silent:noCopy(j.cfg,shot),white:shot.white,copy:j.cfg.board?.rows[focus]})
+  return openStudio({modal,btn,sources:j.refs.map(f=>file(j,f)),silent:noCopy(j.cfg,shot),white:shot.white,copy:j.cfg.board?.rows[focus],wear:j.cfg.board?.wear})
  }
  if(act==='labelCard'){
   const j=showing
@@ -507,7 +507,7 @@ $('generate').onclick=async()=>{
  try{
   if(active)return await openJob(active)
   if(!pics.length)return $('files').click()
-  const finish=(next,proofId)=>submit({cfg:next,proofId,images:pics,preserveWhite:!!whiteSelection&&!layoutMode,whiteLayout:layoutMode})
+  const finish=(next,proofId,locked,keepWhite)=>submit({cfg:next,proofId,locked,images:pics,preserveWhite:!!keepWhite||!!whiteSelection&&!layoutMode,whiteLayout:layoutMode})
   if(commercial(cfg))return openBoard({cfg,pics,modal,btn,api,safe,finish,white:!!whiteSelection})
   await finish(cfg)
  }catch(e){alertError(e)}
