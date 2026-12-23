@@ -1,3 +1,4 @@
+import {renderCovers} from './covers.mjs'
 import {autoDetails} from './auto.mjs'
 import {openStudio} from './studio.mjs'
 import {cleanBoard,copyNotes} from './commercial.mjs'
@@ -29,7 +30,7 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
    '<div class="layout57"><label><input id="wear57" type="checkbox" '+(b.wear?'checked':'')+'> 服饰上身分镜</label>'+(white?'白底位已选原图':'<label><input type="checkbox" id="keepWhite57" '+(draft.keep?'checked':'')+'> 检查并原样沿用白底原图 1</label>')+'</div><p id="notes57"></p>'+
    '<div class="layout57"><button id="auto58" class="copy">全自动策划并出六图</button><small>替换草稿并直接制作，合格白底和可定位的服饰细节优先用原片，其余调用生图。</small></div>'+
    '<label>消费场景或买家顾虑（选填，可贴匿名评价摘要，下次策划生效）<input id="voice11" maxlength="340" placeholder="例如，给办公室选外搭，担心口袋装小物不方便" value="'+safe(draft.voice)+'"></label>'+
-   '<div id="buyer11">'+buyerPanel(b,safe,true)+'</div>'+
+   '<div id="buyer11">'+buyerPanel(b,safe,true)+'</div><div id="covers12"></div>'+
    (b.identity?'<p><b>原片核对要点（不上图）</b>　'+safe(b.identity)+'</p>':'')+
    field('style','整套视觉 · 配色 / 字体 / 背景 / 光向',b.style,260)+
    '<div class="artGrid">'+plan.map((s,i)=>{
@@ -46,6 +47,27 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
    const box=$('buyer11')
    box.innerHTML=buyerPanel(b,safe,true)
    const noChange=!!Object.keys(draft.locks).length
+   const view=$('covers12')
+   view.replaceChildren()
+   if(!noChange&&cfg.ratio==='1:1'&&['简体中文','繁體中文'].includes(cfg.language)&&b.sales.alternate){
+    view.innerHTML='<button type="button" class="copy" id="make12">白底原片 · 首图 A/B</button> <small>本机排版，比较两条标题，不调用生图</small><div id="pair12"></div>'
+    $('make12').onclick=async()=>{
+     const pair=$('pair12')
+     pair.textContent='正在检查白底与商品范围…'
+     try{
+      const {images,meta}=await renderCovers(pics[0],b,cfg)
+      if(!pair.isConnected)return
+      pair.innerHTML='<p>只改标题，点击图片下载。'+(meta.needsReview?'请核对品类、分辨率和销售单位。':'')+'锁定后将沿用该图并清除旧小样。</p><div class="compare12">'+images.map((png,i)=>'<div><a download="首图-'+(i?'B':'A')+'.png" href="'+png+'"><img alt="首图 '+(i?'B':'A')+'" src="'+png+'"></a><button type="button" data-cover="'+i+'">锁定 '+(i?'B':'A')+'</button></div>').join('')+'</div>'
+      for(const el of pair.querySelectorAll('button'))el.onclick=()=>{
+       const k=Number(el.dataset.cover)
+       b.rows[meta.index].head=meta.heads[k]
+       b.sales.alternate=meta.heads[1-k]
+       draft.locks[meta.index]=images[k];delete draft.edits[meta.index]
+       draft.image=null;draw()
+      }
+     }catch(e){pair.textContent=e.message}
+    }
+   }
    const update=()=>{draft.image=null;refresh();stylePanel()}
    for(const el of box.querySelectorAll('button,input')){
     el.disabled=noChange

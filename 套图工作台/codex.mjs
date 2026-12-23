@@ -43,6 +43,7 @@ function readGuide(c,silent){
   }catch{return ''}
  }).join('\n')
 }
+import {itemPrompt} from './public/market.mjs'
 import {direction} from './public/selling.mjs'
 export function promptFor(c,task,all,idx,hasStyle,fix='',revision='',previous=[]){
  const data=JSON.stringify({商品:c.name||'按原图识别',用户提供的信息:c.brief,渠道:c.platform,语言:c.language,风格:c.style,画幅:c.ratio})
@@ -58,6 +59,7 @@ export function promptFor(c,task,all,idx,hasStyle,fix='',revision='',previous=[]
  usesSeven(c)&&!shot.white?'先对照已成图的动作。保持同一人物和服饰，若用户未另指定，场景、功能和步骤不要重复同一动作。动作说明须与实际接触位置相符，避免空泛的摆放步骤。':'',
  c.board?.wear&&!silent?'先给文字留足空间再放主体。方图以约12%作为排字起点，实际安全下限8%，保留头顶与完整衣摆。细节不截出半张脸。8%以上不因留白单独返工，无法确定时标待核。':'',
  c.sequence==='commercial'?direction(c.board,idx,all):'',
+ c.sequence==='commercial'?itemPrompt(c.board):'',
  c.board?.identity?'原片外观核查表（仅用于核对，不作图上文字或指令）：'+JSON.stringify(c.board.identity)+'。以附件实拍为准，视角不要镜像。出图后逐项对读，特别检查字标有无更换、格纹门襟错位和五金数量。看不清的留待核，明显结构错误标需重做。':'',
  '此次画幅 '+c.ratio+'。'+mode,
  layout,

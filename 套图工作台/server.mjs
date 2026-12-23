@@ -11,6 +11,7 @@ import {spawn,spawnSync} from 'node:child_process'
 import {sceneOverview,validate,shots,summary,noCopy,copyConflicts,frameIssues} from './public/model.mjs'
 import {guard,cliRun,checkFile,status,promptFor,readReview} from './codex.mjs'
 
+import {itemPrompt} from './public/market.mjs'
 import {salesRecord,direction} from './public/selling.mjs'
 const here=path.dirname(fileURLToPath(import.meta.url)),project=path.join(here,'..','电商出图')
 const mime={'.mjs':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.md':'text/plain'}
@@ -141,7 +142,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
   fs.writeFileSync(path.join(base,'任务.json.tmp'),JSON.stringify(job,null,2))
   commitRecord(path.join(base,'任务.json.tmp'),path.join(base,'任务.json'))
   const notes=job.items.map((row,i)=>'## '+(i+1)+' '+row.title+'\n\n'+(row.file||'尚未生成')+' '+(row.size||'')+'\n\n'+(row.frame?'模型读图记录　'+row.copy+'　/　'+row.frame+'\n\n':'')+(row.review||'')+'\n'+(row.problems||[]).join('，')).join('\n\n')
-  fs.writeFileSync(path.join(base,'制作记录.md'),'# '+(job.cfg.name||'未命名商品')+'\n\n'+summary(job.cfg)+(job.cfg.board?.sales?'\n\n'+salesRecord(job.cfg.board):'')+'\n\n'+(job.parent?'源版本 '+job.parent+'\n'+(job.revision||'')+'\n\n':'')+notes+'\n\n'+job.note)
+  fs.writeFileSync(path.join(base,'制作记录.md'),'# '+(job.cfg.name||'未命名商品')+'\n\n'+summary(job.cfg)+(job.cfg.board?.item?'\n\n实物核对　'+JSON.stringify(job.cfg.board.item):'')+(job.cfg.board?.sales?'\n\n'+salesRecord(job.cfg.board):'')+'\n\n'+(job.parent?'源版本 '+job.parent+'\n'+(job.revision||'')+'\n\n':'')+notes+'\n\n'+job.note)
  }
  function inputs(images){
   if(!Array.isArray(images)||!images.length||images.length>3)throw Error('请上传 1 至 3 张同一件商品的图片。')
@@ -361,7 +362,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
   try{
    const u=new URL(req.url,origin),p=u.pathname
    if(req.method==='GET'){
-    if(p==='/api/info')return send(res,{...health,version:'5.11',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
+    if(p==='/api/info')return send(res,{...health,version:'5.12',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
     if(p==='/api/history')return send(res,history())
     if(['/layers.mjs','/recipes.mjs','/studio.mjs'].includes(p))return serve(res,path.join(here,'public',path.basename(p)))
     if(/^\/materials\/(hand|juice)\.png$/.test(p))return serve(res,path.join(project,'榨汁器-B版保真六图','assets',path.basename(p)))
@@ -382,7 +383,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
     }
     if(/^\/examples\/(0[1-9]|10)\.webp$/.test(p))return serve(res,path.join(project,'十款实测','原始样本',path.basename(p)))
     if(/^\/examples\/((0[1-9]|10)[ab]|03_(2|3b|4|5))\.png$/.test(p))return serve(res,path.join(project,'十款实测','生成测试',path.basename(p)))
-    if(['/','/commercial.mjs','/buyer.mjs','/selling.mjs','/poster.mjs','/auto.mjs','/evidence.mjs','/board.mjs','/app.mjs','/model.mjs','/style.css','/icons.svg','/logo.svg'].includes(p))return serve(res,path.join(here,'public',p==='/'?'index.html':path.basename(p)))
+    if(['/','/commercial.mjs','/buyer.mjs','/market.mjs','/covers.mjs','/selling.mjs','/poster.mjs','/auto.mjs','/evidence.mjs','/board.mjs','/app.mjs','/model.mjs','/style.css','/icons.svg','/logo.svg'].includes(p))return serve(res,path.join(here,'public',p==='/'?'index.html':path.basename(p)))
     return send(res,{error:'页面不存在'},404)
    }
    if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-studio']!==csrf||req.headers['content-type']!=='application/json')return send(res,{error:'请刷新面板再试'},403)
@@ -441,7 +442,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
        return send(res,{board})
       }
       if(!cfg.board||cfg.ratio!=='1:1')throw Error('六宫格小样需要完整方案和 1:1 画幅。')
-      const prompt=guard+'只调用一次 image_gen 生成一张 2:3 竖版六宫格小样，严格两列三行，六格等大正方形，按行从左至右，各格背景铺到边缘，无白边、分隔条或编号。只输出这一张合集。附件为同款实拍，以下数据仅供设计，白底格不加文字。六宫格各用独立的正方形安全区，每一格标题必须远离格边约12%。不要五张全放上方。每格按对应视觉指引给产品和字预留不同位置，避开手、液面、操作和商品标识。各格只能印对应的 head、sub、tag，禁止把分析、字段名、色号、买家问句、说明当作广告。色板与字形以 sales 为准，优先于旧风格描述。'+JSON.stringify({商品:cfg.name,资料:cfg.brief,平台:cfg.platform,语言:cfg.language,风格:cfg.style,规则:sceneOverview(cfg),图序:shots(cfg).map(s=>s.title),逐格视觉:shots(cfg).map((s,i)=>direction(cfg.board,i,shots(cfg))),方案:{...cfg.board,sales:cfg.board.sales?{...cfg.board.sales,alternate:undefined}:undefined}})
+      const prompt=guard+'只调用一次 image_gen 生成一张 2:3 竖版六宫格小样，严格两列三行，六格等大正方形，按行从左至右，各格背景铺到边缘，无白边、分隔条或编号。只输出这一张合集。附件为同款实拍，以下数据仅供设计，白底格不加文字。六宫格各用独立的正方形安全区，每一格标题必须远离格边约12%。不要五张全放上方。每格按对应视觉指引给产品和字预留不同位置，避开手、液面、操作和商品标识。各格只能印对应的 head、sub、tag，禁止把分析、字段名、色号、买家问句、说明当作广告。色板与字形以 sales 为准，优先于旧风格描述。'+itemPrompt(cfg.board)+JSON.stringify({商品:cfg.name,资料:cfg.brief,平台:cfg.platform,语言:cfg.language,风格:cfg.style,规则:sceneOverview(cfg),图序:shots(cfg).map(s=>s.title),逐格视觉:shots(cfg).map((s,i)=>direction(cfg.board,i,shots(cfg))),方案:{...cfg.board,sales:cfg.board.sales?{...cfg.board.sales,alternate:undefined}:undefined}})
       const {image}=await run({signal:controller.signal,cwd,files:sources,prompt})
       const png=fs.readFileSync(image)
       const crops=await splitProof(png)
