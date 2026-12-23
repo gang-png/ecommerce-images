@@ -20,7 +20,7 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
  draft.locks??={}
  draft.edits??={}
  const draw=()=>{
-  const plan=shots({...cfg,board:{wear:draft.board.wear}})
+  const plan=shots({...cfg,board:{wear:draft.board.wear,neutral:draft.board.neutral}})
   const b=draft.board
   modal('商业六图 · 确认策划',
    '<div class="artTop"><img alt="商品主参考" src="'+pics[0]+'"><div><b>'+safe(cfg.name||'当前商品')+' · '+safe(cfg.platform)+' · '+safe(cfg.language)+' · '+safe(cfg.ratio)+'</b><p>先核对买家需求和实物依据，再确认上图文字。改稿会清除旧小样。AI 策划会替换六格草稿。</p></div><button id="pitch" class="copy">AI 策划六图</button></div>'+
@@ -36,7 +36,7 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
   const d=$('modal')
   d.classList.add('artBoard')
   $('wear57').onchange=()=>{
-   b.wear=$('wear57').checked
+   b.wear=$('wear57').checked;delete b.neutral
    const next=shots({...cfg,board:{wear:b.wear}})
    b.rows.forEach((r,i)=>{if(r.scene===plan[i].purpose)r.scene=next[i].purpose})
    draft.image=null;draw()
@@ -63,7 +63,7 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
    proof.hidden=cfg.ratio!=='1:1'
    proof.textContent=draft.image?'重做小样 · 1 次':'生成六宫格小样 · 1 次'
    const count=6-Number(white||!!draft.keep)-Object.keys(draft.locks).length
-   $('notes57').textContent=copyNotes(b.rows).join(' · ')+(b.wear?'  同一模特贯穿首图和动作图。切换分镜后请核对现有文案。':'')
+   $('notes57').textContent=copyNotes(b.rows).join(' · ')+(b.neutral?'  人群依据不足，使用实物和手部动作。':b.wear?'  同一模特贯穿首图和动作图。切换分镜后请核对现有文案。':'')
    status.textContent=(draft.image?'小样仅供审阅，点击可下载。成图参考对应小样格，以实拍为准。':proof.hidden?'仅方形支持六宫格小样。':'可先看小样，也可直接制作。')+' 已锁定 '+Object.keys(draft.locks).length+' 格，预计生成 '+count+' 张，自动返工另计。'
    produce.textContent=!count?'保存整套 · 不调用生图':draft.image?'确认方案，制作成图':'跳过小样，直接制作'
   }
@@ -110,7 +110,7 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
       const conflicts=copyConflicts(next,result.board.rows.map(r=>({copy:[r.head,r.sub,r.tag].join('，')})))
       if(conflicts.length)throw Error(conflicts.join('，')+'，请核对后再制作。')
       status.textContent='正在检查原片与局部取景…'
-      const {locked,regions}=await autoDetails(pics[0],shots(next),result.board,result.boxes,cfg)
+      const {locked,regions}=await autoDetails(pics[0],shots(next),result.board,result.boxes,cfg,result.face)
       if(!d.open||cancel.signal.aborted)return
       draft.board=result.board;draft.edits={};draft.image=null
       d.close()

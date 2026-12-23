@@ -24,3 +24,11 @@ test('提示说明式文案、冗长副句与重复短标，不改写提交内�
  assert.equal(rows[0].head,'展示结构')
  assert.deepEqual(copyNotes([{head:'轻便马甲',sub:'口袋分区'}]),[])
 })
+test('未指定人群的平铺成衣用实物与手部动作，不要求沿用男模或女模',()=>{
+ const cfg=validate({...base,board:{...board,neutral:true}})
+ assert.deepEqual(shots(cfg).map(s=>s.title),['实物主图','穿着细节','分区结构','手部动作','开合细节','白底全貌'])
+ assert.match(sceneOverview(cfg),/不出现模特/)
+ assert.doesNotMatch(promptFor(cfg,'generate',shots(cfg),3,true),/沿用模特|同一人同一套/)
+ assert.match(shots({...cfg,platform:'亚马逊'})[1].title,/实物主图/)
+ assert.ok(!validate({...base,board:{...board,wear:false,neutral:true}}).board.neutral)
+})

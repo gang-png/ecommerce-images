@@ -1,3 +1,4 @@
+import {cleanField} from './white-field.mjs'
 import {commercial,pitch,cleanBoard,automaticBrief} from './public/commercial.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
@@ -187,12 +188,28 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
      const file=String(i+1).padStart(2,'0')+'-'+(round?'v2':'v1')+'.png'
      const dest=path.join(base,file)
      fs.copyFileSync(result.image,dest,fs.constants.COPYFILE_EXCL)
-     const report=check(dest,cfg,plan[i].white)
+     let report=check(dest,cfg,plan[i].white)
+     // Only newly generated commercial apparel whites; never process originals or manual locks.
+     if(commercial(cfg)&&cfg.board?.wear&&plan[i].white&&report.problems.length===1&&
+        report.problems[0].startsWith('外圈非全白')){
+      const cleaned=await cleanField(dest).catch(()=>null)
+      if(cleaned){
+       const raw=file.replace('.png','-raw.png')
+       const candidate=path.join(base,file+'.white.png')
+       fs.writeFileSync(candidate,cleaned,{flag:'wx'})
+       const checked=check(candidate,cfg,true)
+       if(!checked.unknown&&checked.size&&!checked.problems.length){
+        fs.copyFileSync(dest,path.join(base,raw),fs.constants.COPYFILE_EXCL)
+        commitRecord(candidate,dest)
+        report={...checked,fieldSource:raw}
+       }else fs.unlinkSync(candidate)
+      }
+     }
      const {review,copy,frame}=cfg.mode==='main'?readReview(result.answer):{review:(result.answer||'').slice(0,500)}
      const flags=frameIssues(cfg,plan,items,i,frame,copy)
      if(flags.length)report.problems=[...report.problems,...flags]
      if(it.file)it.previous=it.file
-     Object.assign(it,{file,review,copy,frame,...report,unknown:!!report.unknown||!review||(cfg.mode==='main'&&!frame)||/待核/.test((copy||'')+(frame||''))})
+     Object.assign(it,{file,review:report.fieldSource?review+' 已对生成稿的近白背景做外圈连通区域校正，待核衣缘和颜色。':review,copy,frame,fieldSource:undefined,...report,unknown:!!report.unknown||!review||(cfg.mode==='main'&&!frame)||/待核/.test((copy||'')+(frame||''))})
      keep(job)
      fix=[...report.problems,...(/需重做|需要重做/.test(review)?[review]:[])].join('，')
      if(!fix||signal.aborted)break
@@ -201,6 +218,8 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
    job.state=signal.aborted||items.some(i=>!i.file)?'stopped':'done'
    const flagged=items.filter(i=>i.problems?.length||i.unknown||/待核|需重做|需要重做/.test(i.review||'')).length
    job.note=signal.aborted?'已停止，保留已完成图片。':flagged?'生成结束，有 '+flagged+' 张需复核。':'生成结束，请核对商品细节后再使用。'
+   const redo=items.flatMap((r,i)=>r.file&&/需重做|需要重做/.test(r.review||'')?[i+1]:[])
+   if(redo.length)job.note+=' 第 '+redo.join('、')+' 张需重做，请勿直接上架。'
    const conflicts=copyConflicts(cfg,items)
    if(conflicts.length)job.note+=' 请对照原资料核实。'+conflicts.join('，')+'。'
   }catch(err){job.state=signal.aborted?'stopped':'error';job.note=signal.aborted?'已停止，保留已完成图片。':String(err.message).slice(0,600)}
@@ -327,7 +346,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
   try{
    const u=new URL(req.url,origin),p=u.pathname
    if(req.method==='GET'){
-    if(p==='/api/info')return send(res,{...health,version:'5.8',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
+    if(p==='/api/info')return send(res,{...health,version:'5.9',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
     if(p==='/api/history')return send(res,history())
     if(['/layers.mjs','/recipes.mjs','/studio.mjs'].includes(p))return serve(res,path.join(here,'public',path.basename(p)))
     if(/^\/materials\/(hand|juice)\.png$/.test(p))return serve(res,path.join(project,'榨汁器-B版保真六图','assets',path.basename(p)))
@@ -401,7 +420,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
        if(data.automatic===true){
         const report=raw.cleanWhite===true&&check(sources[0],clean,true)
         const cleanWhite=!!report?.size&&!report.unknown&&!report.problems.length
-        return send(res,{board,cleanWhite,boxes:Array.isArray(raw.boxes)&&raw.boxes.length===6?raw.boxes:null})
+        return send(res,{board,cleanWhite,face:raw.face??null,boxes:Array.isArray(raw.boxes)&&raw.boxes.length===6?raw.boxes:null})
        }
        return send(res,{board})
       }

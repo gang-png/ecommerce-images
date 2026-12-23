@@ -40,6 +40,17 @@ export function distinctWindow(box,w,h,used){
   if(c[axis]<=lo&&c[axis]+span>=hi&&distinct(c))return c
  }
 }
+// Reserve space below a visible chin. If the collar cannot fit, do not cut through a face.
+export function avoidFace(crop,box,face,w,h){
+ if(!crop||!Array.isArray(face)||face.length!==4||!face.every(n=>Number.isFinite(n)&&n>=0&&n<=1000))return crop
+ const [l,t,r,b]=face.map((n,i)=>n*(i%2?h:w)/1000)
+ const {x,y,span,rail}=crop
+ if(l>=r||t>=b||l>=x+span||r<=x||t>=y+span||b<=y)return crop
+ const top=Math.ceil(b+span*.018)
+ if(top+span>h||top>box[1]*h/1000)return
+ if(rail||top+.32*span<=box[1]*h/1000)return {...crop,y:top}
+ if(top+.66*span>=box[3]*h/1000)return {...crop,y:top,bottom:true}
+}
 function paint(image,crop,row,silent){
  const cv=document.createElement('canvas')
  cv.width=cv.height=side
@@ -49,12 +60,13 @@ function paint(image,crop,row,silent){
  c.drawImage(image,x,y,span,span,0,0,side,side)
  if(!silent){
   // Sample the actual type area, so a light lining is not buried under a black panel.
-  const pixels=c.getImageData(right?side-430:100,100,330,240).data
+  const bottom=crop.bottom===true
+  const pixels=c.getImageData(right?side-430:100,bottom?side-340:100,330,240).data
   let light=0
   for(let n=0;n<pixels.length;n+=32)light+=pixels[n]+2*pixels[n+1]+pixels[n+2]
   const dark=light/(pixels.length/32*4)<108
   const rgb=dark?'28,26,25':'250,246,240'
-  const grad=c.createLinearGradient(right?side:0,0,right?side-545:rail?545:0,rail?0:439)
+  const grad=c.createLinearGradient(right?side:0,bottom?side:0,right?side-545:rail?545:0,rail?0:bottom?side-439:439)
   grad.addColorStop(0,'rgba('+rgb+',1)')
   grad.addColorStop(rail ? .7 : .66,'rgba('+rgb+',.96)')
   grad.addColorStop(1,'rgba('+rgb+',0)')
@@ -66,27 +78,29 @@ function paint(image,crop,row,silent){
    c.fillStyle=ink;c.font=(bold?'bold ':'')+size+'px "Microsoft YaHei",sans-serif'
    c.fillText(text,tx,y)
   }
-  const head=rail&&row.head.length>5?[row.head.slice(0,Math.ceil(row.head.length/2)),row.head.slice(Math.ceil(row.head.length/2))]:[row.head]
-  let top=101
+  const head=rail&&row.head.length>6?[row.head.slice(0,Math.ceil(row.head.length/2)),row.head.slice(Math.ceil(row.head.length/2))]:[row.head]
+  let top=bottom?side-302:101
   const size=rail?Math.min(86,Math.floor(346/Math.max(...head.map(s=>s.length)))):96
   for(const s of head){line(s,top,size,true);top+=size+17}
   c.fillStyle=dark?'#ffb977':'#b4642c';c.fillRect(right?tx-100:tx,top,100,9)
   top+=35
   const parts=rail?sideLines(row.sub):[row.sub]
   for(const s of parts){line(s,top,rail?Math.min(45,Math.floor(332/s.length)):50,false);top+=62}
+  if(row.tag)line(row.tag,top+22,39,true)
  }
  return cv.toDataURL()
 }
-export async function autoDetails(src,plan,board,boxes,cfg){
+export async function autoDetails(src,plan,board,boxes,cfg,face){
  const locked={},regions={},used=[]
  if(!board.wear||cfg.ratio!=='1:1'||!['简体中文','繁體中文','无新增文字'].includes(cfg.language)||!Array.isArray(boxes))return {locked,regions}
  const im=await decode(src)
  for(const [i,slot] of plan.entries()){
   if(!['穿着细节','分区结构','开合细节'].includes(slot.title))continue
   const row=board.rows[i]
-  if(row.tag||row.head.length>8||row.sub.length>14||/[a-zA-Z]/.test(row.head+row.sub))continue
-  const crop=distinctWindow(boxes[i],im.width,im.height,used)
-  if(!crop)continue
+  if(row.head.length>8||row.sub.length>14||row.tag?.length>7||/[a-zA-Z]/.test(row.head+row.sub+(row.tag||'')))continue
+  const box=boxes[i]
+  const crop=avoidFace(distinctWindow(box,im.width,im.height,used),box,face,im.width,im.height)
+  if(!crop||used.some(p=>nearDuplicate(p,crop))||(row.tag&&!crop.rail))continue
   const png=paint(im,crop,row,slot.silent)
   if(png.length>9*1024*1024)continue
   locked[i]=png;regions[i]=crop;used.push(crop)
