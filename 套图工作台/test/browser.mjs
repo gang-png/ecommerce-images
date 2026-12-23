@@ -16,6 +16,7 @@ let rendered=0,hold=false
 const server=studio({dir,getStatus:()=>({ready:true,note:'测试通过',skill:true}),
  run:async({copy,signal,files,prompt})=>{
    assert.ok(files.every(f=>fs.existsSync(f)))
+   if(copy&&prompt.includes('全自动制作'))return {answer:JSON.stringify({wear:true,cleanWhite:true,style:'黑白',boxes:[null,[420,300,650,580],[420,300,650,580],null,null,null],rows:Array.from({length:6},()=>({head:'黑色马甲',scene:'原图'}))})}
    if(copy&&prompt.includes('严格六项'))return {answer:JSON.stringify({style:'米白底、橙色短标、深绿标题、左侧晨光',rows:Array.from({length:6},(_,i)=>({head:['早餐，来杯鲜榨橙汁','切半，压住，转一转','滤孔围着锥头排开','榨了多少，一眼看见','顺着尖嘴倒进杯里',''][i],sub:['手动柑橘榨汁器','切面朝下，对准锥头','看清滤孔与凸棱','透过碗壁看果汁液面','扶稳碗身，轻轻倾斜',''][i],tag:['手压旋榨','半橙示意','环形滤盘','透明接汁碗','导流口',''][i],scene:['晨光餐桌，完整入镜','半橙切面对准锥头，手扶碗身','微距对准环形滤盘','侧面特写透明碗与液面','近景核对导流口位置','白底'][i]}))})}
    if(copy)return {answer:'榨汁器\n模拟文案，供流程测试。'}
    assert.ok(prompt.includes('image_gen'))
@@ -217,6 +218,19 @@ try{
  assert.equal(await page.locator('[data-key=head]').first().inputValue(),'')
  assert.equal(await page.locator('#proofView img').count(),0)
  await click('#close')
+ await page.reload();await wait('#health.ok')
+ await page.setInputFiles('#files',fixture);await wait('.raw')
+ if(await page.getAttribute('#commercial','aria-pressed')!=='true')await click('#commercial')
+ await click('#generate');await wait('#auto58')
+ const saved=page.waitForResponse(r=>r.url().endsWith('/api/generate'))
+ await click('#auto58')
+ const automatic=await (await saved).json()
+ assert.equal(automatic.automatic,true)
+ assert.ok(automatic.items[1].crop)
+ await wait('.jobtext')
+ assert.match(await page.innerText('.jobtext'),/全自动 · 原片局部 1 张/)
+ assert.ok(!automatic.items[2].locked)
+ await wait('[data-act=redo]')
  assert.deepEqual(errors,[])
  console.log('PASS  5 viewport sizes, 10 examples, gallery, reorder, template, switch product, reference upload, AI writing, 14 modules, 8 groups, auto retry, single redo, reload, stop, resume, 4 versions. Rendering simulated, local ratio checks live.')
 }finally{

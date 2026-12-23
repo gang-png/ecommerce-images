@@ -1,3 +1,4 @@
+import {autoDetails} from './auto.mjs'
 import {openStudio} from './studio.mjs'
 import {cleanBoard,copyNotes} from './commercial.mjs'
 import {shots,copyConflicts} from './model.mjs'
@@ -24,6 +25,7 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
   modal('商业六图 · 确认策划',
    '<div class="artTop"><img alt="商品主参考" src="'+pics[0]+'"><div><b>'+safe(cfg.name||'当前商品')+' · '+safe(cfg.platform)+' · '+safe(cfg.language)+' · '+safe(cfg.ratio)+'</b><p>先核对买家需求和实物依据，再确认上图文字。改稿会清除旧小样。AI 策划会替换六格草稿。</p></div><button id="pitch" class="copy">AI 策划六图</button></div>'+
    '<div class="layout57"><label><input id="wear57" type="checkbox" '+(b.wear?'checked':'')+'> 服饰上身分镜</label>'+(white?'白底位已选原图':'<label><input type="checkbox" id="keepWhite57" '+(draft.keep?'checked':'')+'> 检查并原样沿用白底原图 1</label>')+'</div><p id="notes57"></p>'+
+   '<div class="layout57"><button id="auto58" class="copy">全自动策划并出六图</button><small>替换草稿并直接制作，合格白底和可定位的服饰细节优先用原片，其余调用生图。</small></div>'+
    field('style','整套视觉 · 配色 / 字体 / 背景 / 光向',b.style,260)+
    '<div class="artGrid">'+plan.map((s,i)=>{
     const row=b.rows[i]
@@ -55,6 +57,7 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
   const status=$('artStatus'),proof=$('proof'),produce=$('produce')
   function refresh(){
    $('proofView').innerHTML=draft.image?'<a download="商业六图-小样.png" href="'+draft.image+'"><img alt="点击下载六宫格小样" src="'+draft.image+'"></a>':''
+   $('auto58').disabled=!!Object.keys(draft.locks).length||!!draft.image
    $('skipProof').hidden=!draft.image
    $('skipProof').onclick=()=>{draft.image=null;refresh()}
    proof.hidden=cfg.ratio!=='1:1'
@@ -80,8 +83,11 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
   })
   async function action(kind){
    try{
+    const automatic=kind==='auto58'
+    if(automatic&&draft.image)throw Error('请先放弃小样再重新策划。')
+    if(automatic)kind='pitch'
     if(kind==='pitch'&&Object.keys(draft.locks).length)throw Error('重新策划前请先解除已锁定图位。')
-    const data={cfg:{...cfg,board:null},images:pics,wear:!!b.wear}
+    const data={cfg:{...cfg,board:null},images:pics,wear:!!b.wear,automatic}
     if(kind!=='pitch')data.cfg.board=cleanBoard(cfg,b,plan)
     if(data.cfg.board){
      const conflicts=copyConflicts(cfg,data.cfg.board.rows.map(r=>({copy:[r.head,r.sub,r.tag].join('，')})))
@@ -96,14 +102,28 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
     const stop=()=>cancel.abort()
     d.addEventListener('close',stop,{once:true})
     let result
-    try{result=await api(kind,data,cancel.signal)}
-    finally{d.removeEventListener('close',stop);controls.forEach(x=>x.disabled=false);if(status.isConnected)$('wear57').disabled=!!Object.keys(draft.locks).length}
+    try{
+     result=await api(kind,data,cancel.signal)
+     if(automatic){
+      if(!d.open||cancel.signal.aborted)return
+      const next={...cfg,board:result.board}
+      const conflicts=copyConflicts(next,result.board.rows.map(r=>({copy:[r.head,r.sub,r.tag].join('，')})))
+      if(conflicts.length)throw Error(conflicts.join('，')+'，请核对后再制作。')
+      status.textContent='正在检查原片与局部取景…'
+      const {locked,regions}=await autoDetails(pics[0],shots(next),result.board,result.boxes,cfg)
+      if(!d.open||cancel.signal.aborted)return
+      draft.board=result.board;draft.edits={};draft.image=null
+      d.close()
+      return finish(next,null,locked,!white&&(draft.keep||result.cleanWhite),{automatic:true,regions})
+     }
+    }
+    finally{d.removeEventListener('close',stop);controls.forEach(x=>x.disabled=false);if(status.isConnected){$('wear57').disabled=!!Object.keys(draft.locks).length;$('auto58').disabled=!!Object.keys(draft.locks).length||!!draft.image}}
     if(!d.open||!status.isConnected)return
     if(kind==='pitch'){draft.board=result.board;draft.edits={};draft.image=null;draw();d.scrollTop=0}
     else{draft.proofId=result.proofId;draft.image=result.image;refresh();$('proofView').scrollIntoView({block:'start'})}
    }catch(err){status.textContent=err.message;status.scrollIntoView({block:'nearest'})}
   }
-  for(const id of ['pitch','proof','produce'])$(id).onclick=()=>action(id)
+  for(const id of ['pitch','proof','produce','auto58'])$(id).onclick=()=>action(id)
  }
  draw()
 }

@@ -1,4 +1,4 @@
-import {commercial,pitch,cleanBoard} from './public/commercial.mjs'
+import {commercial,pitch,cleanBoard,automaticBrief} from './public/commercial.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -88,6 +88,16 @@ export async function splitProof(image){
   return sharp(image).extract({left,top,width:w,height:h}).png().toBuffer()
  }))
 }
+// Windows 上索引程序可能暂时占用刚写入的文件。保留原记录直到原子替换成功。
+export function commitRecord(tmp,dest,rename=fs.renameSync){
+ for(let n=0;;n++){
+  try{return rename(tmp,dest)}
+  catch(e){
+   if(!['EPERM','EBUSY','EACCES'].includes(e.code)||n>=6)throw e
+   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10*2**n)
+  }
+ }
+}
 export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getStatus=status,check=checkFile}={}){
  fs.mkdirSync(dir,{recursive:true})
  const csrf=randomBytes(24).toString('hex')
@@ -111,7 +121,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
    presets.unshift({id:makeId(),title,cfg})
   }
   fs.writeFileSync(library+'.tmp',JSON.stringify(presets,null,2))
-  fs.renameSync(library+'.tmp',library)
+  commitRecord(library+'.tmp',library)
   return presets
  }
  function location(id){
@@ -127,7 +137,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
  function keep(job){
   const base=location(job.id)
   fs.writeFileSync(path.join(base,'任务.json.tmp'),JSON.stringify(job,null,2))
-  fs.renameSync(path.join(base,'任务.json.tmp'),path.join(base,'任务.json'))
+  commitRecord(path.join(base,'任务.json.tmp'),path.join(base,'任务.json'))
   const notes=job.items.map((row,i)=>'## '+(i+1)+' '+row.title+'\n\n'+(row.file||'尚未生成')+' '+(row.size||'')+'\n\n'+(row.frame?'模型读图记录　'+row.copy+'　/　'+row.frame+'\n\n':'')+(row.review||'')+'\n'+(row.problems||[]).join('，')).join('\n\n')
   fs.writeFileSync(path.join(base,'制作记录.md'),'# '+(job.cfg.name||'未命名商品')+'\n\n'+summary(job.cfg)+'\n\n'+(job.parent?'源版本 '+job.parent+'\n'+(job.revision||'')+'\n\n':'')+notes+'\n\n'+job.note)
  }
@@ -166,10 +176,12 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
     for(let round=0;round<(cfg.checks[2]?2:1);round++){
      job.step=i;job.note=(round?'正在返工':'正在制作')+'第 '+(i+1)+' 张 · '+it.title;keep(job)
      const prior=it.file?path.join(base,it.file):it.priorId&&!job.refs.includes(it.priorFile)?path.join(location(it.priorId),it.priorFile):null
-     const attached=prior&&fs.existsSync(prior)?[...files.slice(0,job.refs.length),prior]:files
+     const keepModel=samePerson&&hasStyle&&prior&&fs.existsSync(prior)
+     const attached=prior&&fs.existsSync(prior)?[...(keepModel?files:files.slice(0,job.refs.length)),prior]:files
      let prompt=promptFor(cfg,'generate',plan,i,attached===files&&(hasStyle||crop),fix,job.revision,previous)
      if(crop&&attached===files)prompt=prompt.replace('最后一张附件仅供沿用模特、内搭、场景和光线。商品结构以之前原片为准。','最后一张附件是视觉风格参考，只取光向、色调与字形。').replace('最后一张附件是视觉风格参考，只取光向、色调与字形。','最后一张是已审小样的当前格，只取镜头、布局、光向、配色与字形。小样中错误的字、变形和分隔线不复刻。')
      if(attached!==files)prompt=prompt.replace('所有附件为当前款商品原图。','最后一张是此图上版，仅作为改版基础。之前的附件是实物原图。保留上版中无须修改的构图和风格，商品外观与印刷严格以实物原图为准。')
+     if(keepModel)prompt=prompt.replace('之前的附件是实物原图。','倒数第二张是上身主图，只沿用模特、内搭、场景和光线。更前面的附件才是实物原图。')
      const result=await run({cwd:base,files:attached,prompt,signal})
      if(signal.aborted)break
      const file=String(i+1).padStart(2,'0')+'-'+(round?'v2':'v1')+'.png'
@@ -247,7 +259,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
    }finally{fs.rmSync(candidate,{force:true});fs.rmdirSync(tmp)}
   }
   const id=makeId(),base=location(id)
-  let job={id,cfg,when:Date.now(),state:'running',note:'任务准备中',refs:[],step:0,items:shots(cfg).map(({title})=>({title}))}
+  let job={id,cfg,...(data.automatic===true?{automatic:true}:{}),when:Date.now(),state:'running',note:'任务准备中',refs:[],step:0,items:shots(cfg).map(({title})=>({title}))}
   if(parent){
    const idx=data.index
    if(idx!==-1&&(!Number.isInteger(idx)||!job.items[idx]))throw Error('请指定要重做的图位')
@@ -290,7 +302,9 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
   for(const {i,bytes,report} of locked){
    const file=String(i+1).padStart(2,'0')+'-v1.png',row=cfg.board.rows[i]
    fs.writeFileSync(path.join(base,file),bytes,{flag:'wx'})
-   Object.assign(job.items[i],report,{file,layout:true,locked:true,frame:'本机排版锁定 '+(i+1),copy:[row.head,row.sub,row.tag].filter(Boolean).join('／')||'无字',review:'已锁定合成图，未调用生成。请核对原标和文字。'})
+   const region=data.automatic===true&&data.regions?.[i]
+   const crop=region&&[region.x,region.y,region.span].every(n=>Number.isSafeInteger(n)&&n>=0)&&region.span>0?{x:region.x,y:region.y,span:region.span}:null
+   Object.assign(job.items[i],report,{file,layout:true,locked:true,...(crop?{crop}:{}),frame:crop?'原图局部 '+JSON.stringify(crop):'本机排版锁定 '+(i+1),copy:[row.head,row.sub,row.tag].filter(Boolean).join('／')||'无字',review:crop?'自动取自原图 1，待核取景、字色与清晰度。':'已锁定合成图，未调用生成。请核对原标和文字。'})
   }
   if(whiteBuffer){
    fs.writeFileSync(path.join(base,whiteName),whiteBuffer)
@@ -313,7 +327,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
   try{
    const u=new URL(req.url,origin),p=u.pathname
    if(req.method==='GET'){
-    if(p==='/api/info')return send(res,{...health,version:'5.7',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
+    if(p==='/api/info')return send(res,{...health,version:'5.8',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
     if(p==='/api/history')return send(res,history())
     if(['/layers.mjs','/recipes.mjs','/studio.mjs'].includes(p))return serve(res,path.join(here,'public',path.basename(p)))
     if(/^\/materials\/(hand|juice)\.png$/.test(p))return serve(res,path.join(project,'榨汁器-B版保真六图','assets',path.basename(p)))
@@ -334,7 +348,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
     }
     if(/^\/examples\/(0[1-9]|10)\.webp$/.test(p))return serve(res,path.join(project,'十款实测','原始样本',path.basename(p)))
     if(/^\/examples\/((0[1-9]|10)[ab]|03_(2|3b|4|5))\.png$/.test(p))return serve(res,path.join(project,'十款实测','生成测试',path.basename(p)))
-    if(['/','/commercial.mjs','/board.mjs','/app.mjs','/model.mjs','/style.css','/icons.svg','/logo.svg'].includes(p))return serve(res,path.join(here,'public',p==='/'?'index.html':path.basename(p)))
+    if(['/','/commercial.mjs','/auto.mjs','/board.mjs','/app.mjs','/model.mjs','/style.css','/icons.svg','/logo.svg'].includes(p))return serve(res,path.join(here,'public',p==='/'?'index.html':path.basename(p)))
     return send(res,{error:'页面不存在'},404)
    }
    if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-studio']!==csrf||req.headers['content-type']!=='application/json')return send(res,{error:'请刷新面板再试'},403)
@@ -347,7 +361,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
     if(data.result==='清除')delete records[i]
     else records[i]={file:data.file,refIndex:Number.isInteger(data.refIndex)&&j.refs[data.refIndex]?data.refIndex:0,result:data.result,note:data.note.trim(),time:Date.now()}
     fs.writeFileSync(f+'.tmp',JSON.stringify(records,null,2))
-    fs.renameSync(f+'.tmp',f)
+    commitRecord(f+'.tmp',f)
     return send(res,records)
    }
    if(p==='/api/templates')return send(res,updateTemplates(data))
@@ -379,11 +393,17 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
       if(!commercial(cfg))throw Error('请先选择商业六图。')
       if(p==='/api/pitch'){
        const clean={...cfg,board:null},plan=shots(clean)
-       const {answer}=await run({copy:true,signal:controller.signal,cwd,files:sources,prompt:guard+pitch(clean,plan,data.wear===true)})
+       const {answer}=await run({copy:true,signal:controller.signal,cwd,files:sources,prompt:guard+pitch(clean,plan,data.wear===true)+(data.automatic===true?automaticBrief:'')})
        let raw
        try{raw=JSON.parse(answer.slice(answer.indexOf('{'),answer.lastIndexOf('}')+1))}catch{throw Error('未获得完整六图方案，请重试或手动填写。')}
        if(data.wear===true)raw.wear=true
-       return send(res,{board:cleanBoard(clean,raw,plan)})
+       const board=cleanBoard(clean,raw,plan)
+       if(data.automatic===true){
+        const report=raw.cleanWhite===true&&check(sources[0],clean,true)
+        const cleanWhite=!!report?.size&&!report.unknown&&!report.problems.length
+        return send(res,{board,cleanWhite,boxes:Array.isArray(raw.boxes)&&raw.boxes.length===6?raw.boxes:null})
+       }
+       return send(res,{board})
       }
       if(!cfg.board||cfg.ratio!=='1:1')throw Error('六宫格小样需要完整方案和 1:1 画幅。')
       const prompt=guard+'只调用一次 image_gen 生成一张 2:3 竖版六宫格小样，严格两列三行，六格等大正方形，按行从左至右，各格背景铺到边缘，无白边、分隔条或编号。只输出这一张合集。附件为同款实拍，以下数据仅供设计，白底格不加文字。各格只使用对应的上图文字。'+JSON.stringify({商品:cfg.name,资料:cfg.brief,平台:cfg.platform,语言:cfg.language,风格:cfg.style,规则:sceneOverview(cfg),图序:shots(cfg).map(s=>s.title),方案:cfg.board})

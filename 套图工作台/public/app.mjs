@@ -240,7 +240,7 @@ function jobView(){
  let body='<div class="panel viewer">'+bar(running?'正在生成':'结果预览',done+' / '+j.items.length,tools)
  body+='<div class="hero">'+(it.file?stage(file(j,it.file)):'<div class="stage"><div class="wait">'+(running?icon('LoaderCircle','spin'):icon('Image'))+'<b>'+it.title+'</b>'+(running?focus===j.step?'生成中，请稍候':'等待制作':'本图尚未完成')+'</div></div>')+'<div class="heroInfo result"><div class="previewTitle">图位与进度</div><div class="reviewList">'
  body+=j.items.map((r,i)=>'<button data-item="'+i+'" class="'+(i===focus?'on':'')+'">'+(r.file?'<img alt="" src="'+file(j,r.file)+'">':icon(running&&j.step===i?'LoaderCircle':'Image',running&&j.step===i?'spin':''))+r.title+'<span>'+(r.file?(r.unknown||r.problems.length||/待核|需重做|需要重做/.test(r.review)?'待核':'已出图'):running&&j.step===i?'制作中':'')+'</span></button>').join('')
- body+='</div></div></div><div class="jobtext">'+safe(j.note)+'</div><div class="buttons">'
+ body+='</div></div></div><div class="jobtext">'+safe(j.note)+(j.automatic?'<br>全自动 · 原片局部 '+j.items.filter(r=>r.crop).length+' 张 · 原件 '+j.items.filter(r=>r.original).length+' 张 · 已生成 '+j.items.filter(r=>r.file&&!r.original&&!r.layout).length+' 张 · 自动返工 '+j.items.filter(r=>r.previous).length+' 张':'')+'</div><div class="buttons">'
  if(done&&j.cfg.mode==='main')body+=btn('inspect','LayoutGrid','缩略图自检')
  if(running)body+=btn('stop','CircleStop','停止任务')
  else{
@@ -507,7 +507,7 @@ $('generate').onclick=async()=>{
  try{
   if(active)return await openJob(active)
   if(!pics.length)return $('files').click()
-  const finish=(next,proofId,locked,keepWhite)=>submit({cfg:next,proofId,locked,images:pics,preserveWhite:!!keepWhite||!!whiteSelection&&!layoutMode,whiteLayout:layoutMode})
+  const finish=(next,proofId,locked,keepWhite,auto)=>submit({...auto,cfg:next,proofId,locked,images:pics,preserveWhite:!!keepWhite||!!whiteSelection&&!layoutMode,whiteLayout:layoutMode})
   if(commercial(cfg))return openBoard({cfg,pics,modal,btn,api,safe,finish,white:!!whiteSelection})
   await finish(cfg)
  }catch(e){alertError(e)}
