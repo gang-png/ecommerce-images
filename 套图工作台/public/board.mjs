@@ -1,3 +1,4 @@
+import {openStudio} from './studio.mjs'
 import {cleanBoard} from './commercial.mjs'
 import {shots,copyConflicts} from './model.mjs'
 
@@ -6,7 +7,7 @@ export function clearBoard(cfg){
  drafts.delete(cfg)
  delete cfg.board
 }
-export function openBoard({cfg,pics,modal,api,safe,finish,white}){
+export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
  const $=id=>document.getElementById(id)
  const plan=shots({...cfg,board:null}),signature=JSON.stringify({...cfg,board:null})
  let draft=drafts.get(cfg)
@@ -23,11 +24,17 @@ export function openBoard({cfg,pics,modal,api,safe,finish,white}){
    '<div class="artGrid">'+plan.map((s,i)=>{
     const row=b.rows[i]
     return '<section><b>0'+(i+1)+'　'+s.title+'</b>'+(s.white?'<p>纯白 · 保留原标 · 不加字</p><img src="'+pics[0]+'" alt="白底位参考">'+(white?'<small>成图使用原图 1</small>':'<small>成图默认 AI 制作，可回面板选择沿用原图</small>'):
-    field('scene','买家问题、镜头和依据',row.scene,200)+(s.silent?'<p>只用画面表达，不新增文字</p>':field('head','主标题',row.head)+field('sub','解释句（选填）',row.sub)+field('tag','短标（选填）',row.tag)))+'</section>'
+    field('scene','买家问题、镜头和依据',row.scene,200)+(s.silent?'<p>只用画面表达，不新增文字</p>':field('head','主标题',row.head)+field('sub','解释句（选填）',row.sub)+field('tag','短标（选填）',row.tag)))+(cfg.ratio==='1:1'?'<button class="link" data-layout="'+i+'">用原图合成此格 ↗</button>':'')+'</section>'
    }).join('')+'</div><div id="proofView"></div><p id="artStatus" role="status"></p>',
    '<button id="proof" class="copy">生成六宫格小样 · 1 次</button><button id="skipProof" class="copy">放弃小样</button><button id="produce" class="primary"></button>')
   const d=$('modal')
   d.classList.add('artBoard')
+  for(const button of d.querySelectorAll('[data-layout]')){
+   button.onclick=()=>{
+    const i=Number(button.dataset.layout)
+    openStudio({sources:pics,modal,btn,white:plan[i].white,silent:plan[i].silent,copy:b.rows[i],back:draw})
+   }
+  }
   const status=$('artStatus'),proof=$('proof'),produce=$('produce')
   function refresh(){
    $('proofView').innerHTML=draft.image?'<a download="商业六图-小样.png" href="'+draft.image+'"><img alt="点击下载六宫格小样" src="'+draft.image+'"></a>':''

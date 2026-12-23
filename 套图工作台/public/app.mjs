@@ -245,7 +245,7 @@ function jobView(){
  if(running)body+=btn('stop','CircleStop','停止任务')
  else{
   if(done<j.items.length)body+=btn('resume','Play','继续未完成','primary')
-  if(it.file&&j.cfg.mode==='main'&&j.cfg.ratio==='1:1'&&!shots(j.cfg)[focus].white)body+=btn('layers','Image','局部与场景排版')
+  if(it.file&&j.cfg.mode==='main'&&j.cfg.ratio==='1:1')body+=btn('layers','Image','保真合成')
   if(it.file)body+=btn('reviewPair','Images','原图对照复核')
   if(it.file&&j.cfg.mode==='main'&&j.cfg.ratio==='1:1'&&!noCopy(j.cfg,shots(j.cfg)[focus]))body+=btn('labelCard','Image','原图选款排版')
   if(it.file)body+=btn('redo','RefreshCw','重做此图')
@@ -309,34 +309,12 @@ async function copyText(){
  try{await navigator.clipboard.writeText(planSummary());$('modal').close();toast('已复制出图指令')}catch{openOrder()}
 }
 $('copy').onclick=copyText
+import {openStudio} from './studio.mjs'
+$('compose56').onclick=()=>openStudio({modal,btn,sources:pics.slice(),standalone:true,silent:cfg.language==='无新增文字'}).catch(alertError)
 async function jobAction(act){
  if(act==='layers'){
-  const j=showing,i=focus,silent=noCopy(j.cfg,shots(j.cfg)[i])
-  const ranges=[['lx','水平',0,1000,500],['ly','垂直',0,1000,500],['lz','缩放',25,500,100]]
-  modal('原图排版 · V5.4','<div class="pairView"><div><select id="lsrc">'+j.refs.map((_,n)=>'<option value="'+n+'">原图 '+(n+1)+'</option>').join('')+'</select><select id="lt"><option value="ink">雾蓝</option><option value="coffee">暖米</option><option value="sage">浅绿</option></select><p>可选方形场景底图，搭配透明商品原图</p><input id="lbg" type="file" accept="image/png,image/jpeg,image/webp">'+ranges.map(([id,label,min,max,n])=>'<p>'+label+' <input type="range" id="'+id+'" min="'+min+'" max="'+max+'" value="'+n+'"></p>').join('')+(silent?'<p>本图位禁止新增文字。</p>':'<input id="lh" maxlength="12" placeholder="一句短标题，可选">')+'<p id="ltip"></p></div><canvas id="lc" style="width:100%;max-width:42vh"></canvas></div><p>检查裁切、文字和落点。仅在本机另存 PNG，不会覆盖任务。</p>',btn('layersSave','Download','另存 PNG','primary'),true)
-  const save=$('modal').querySelector('[data-act=layersSave]'),dialog=$('lc').parentElement
-  save.disabled=true
-  const {compose}=await import('./layers.mjs')
-  let seq=0
-  async function redraw(){
-   const token=++seq,plate=$('lbg')?.files[0],bg=plate?URL.createObjectURL(plate):''
-   save.disabled=true
-   try{
-    const target=document.createElement('canvas'),x=+$('lx').value,y=+$('ly').value,zoom=+$('lz').value/100
-    await compose(target,file(j,j.refs[+$('lsrc').value]),{title:$('lh')?.value.trim()||'',theme:$('lt').value,x,y,zoom,bg,position:[1254*x/1000,1254*y/1000,1000*zoom]})
-    if(token!==seq||!dialog.isConnected)return
-    const c=$('lc');c.width=c.height=1254;c.getContext('2d').drawImage(target,0,0)
-    $('ltip').textContent='取景 '+x+' / '+y+' · '+Math.round(zoom*100)+'%　'+(zoom>1?'放大不会增加原片细节。':'')
-    save.disabled=false
-   }catch(e){if(token===seq&&dialog.isConnected)$('ltip').textContent=e.message}
-   finally{if(bg)URL.revokeObjectURL(bg)}
-  }
-  dialog.oninput=redraw
-  if(dialog.isConnected)return redraw()
-  return
- }
- if(act==='layersSave'){
-  const a=document.createElement('a');a.download='原图排版-'+(focus+1)+'.png';a.href=$('lc').toDataURL();a.click();return
+  const j=showing,shot=shots(j.cfg)[focus]
+  return openStudio({modal,btn,sources:j.refs.map(f=>file(j,f)),silent:noCopy(j.cfg,shot),white:shot.white,copy:j.cfg.board?.rows[focus]})
  }
  if(act==='labelCard'){
   const j=showing
@@ -530,7 +508,7 @@ $('generate').onclick=async()=>{
   if(active)return await openJob(active)
   if(!pics.length)return $('files').click()
   const finish=(next,proofId)=>submit({cfg:next,proofId,images:pics,preserveWhite:!!whiteSelection&&!layoutMode,whiteLayout:layoutMode})
-  if(commercial(cfg))return openBoard({cfg,pics,modal,api,safe,finish,white:!!whiteSelection})
+  if(commercial(cfg))return openBoard({cfg,pics,modal,btn,api,safe,finish,white:!!whiteSelection})
   await finish(cfg)
  }catch(e){alertError(e)}
 }

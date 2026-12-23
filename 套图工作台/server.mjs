@@ -292,9 +292,11 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
   try{
    const u=new URL(req.url,origin),p=u.pathname
    if(req.method==='GET'){
-    if(p==='/api/info')return send(res,{...health,version:'5.5.1',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
+    if(p==='/api/info')return send(res,{...health,version:'5.6',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
     if(p==='/api/history')return send(res,history())
-    if(p==='/layers.mjs')return serve(res,path.join(here,'public','layers.mjs'))
+    if(['/layers.mjs','/recipes.mjs','/studio.mjs'].includes(p))return serve(res,path.join(here,'public',path.basename(p)))
+    if(/^\/materials\/(hand|juice)\.png$/.test(p))return serve(res,path.join(project,'榨汁器-B版保真六图','assets',path.basename(p)))
+    if(/^\/materials\/bg(13|36|72|86)\.png$/.test(p))return serve(res,path.join(project,'十款七图-V5.4','Dot基准复核','assets',path.basename(p)))
     const suite=path.join(project,'十款七图-V5.4','Dot基准复核')
     if(p==='/v54/')return serve(res,path.join(suite,'index.html'))
     if(/^\/v54\/(?:refs\/(?:0[1-9]|10)\.webp|(?:images|before)\/(?:0[1-9]|10)-0[1-7]\.png)$/.test(p))return serve(res,path.join(suite,p.slice(5)))

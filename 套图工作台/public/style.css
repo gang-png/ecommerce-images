@@ -176,3 +176,21 @@ dialog.gallery{width:min(94vw,1250px);padding:22px}
 .setGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.setGrid button{display:flex;flex-direction:column;font-size:13px;cursor:zoom-in}
 .setGrid img{width:100%;border-radius:10px}dialog.gallery p{font-size:13px;margin-top:17px}
 @media(max-width:800px){.setGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pager .setLink{font-size:12px;margin:0;padding-inline:0}.pager small{display:none}.pager{gap:6px}.setGrid img{max-width:100%}}
+
+#compose56{width:100%;background:#eaf6f1;color:#175c4b;display:flex;justify-content:space-between;gap:6px;padding:10px 12px;margin:10px 0;border-radius:9px;flex-wrap:wrap}
+#compose56 span{font-size:12px}
+#edit56{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;width:min(1060px,89vw);margin:16px 0}
+#edit56 section{text-align:center;min-width:0;align-self:center}
+#edit56 canvas{width:min(100%,62vh);display:block;margin:auto;touch-action:none;border-radius:6px;box-shadow:0 1px 10px #10241b16}
+#edit56 [hidden]{display:none!important}
+#settings56{min-width:0;max-height:65vh;overflow:auto;padding:0 12px 0 2px}
+#settings56 label{display:flex;align-items:center;gap:8px;font-size:13px;margin:7px 0;white-space:nowrap}
+#settings56 :is(input,textarea,select){min-width:0;max-width:100%;margin:0;flex:1}
+#settings56 :is(textarea,input:not([type])){width:100%;padding:8px;border:1px solid #dae3df;border-radius:7px}
+#settings56 input[type=range]{padding:0;height:20px;accent-color:#167c65}
+#settings56 input[type=color]{padding:1px;height:27px;max-width:56px}
+#settings56 .quiet{padding:6px 9px;margin-right:8px;color:#146455;background:#eaf6f1;border-radius:6px}
+#settings56 output{width:45px;text-align:right}
+#settings56 details{border-top:1px solid #dee5e2;padding:10px 0;cursor:pointer;font-size:13px}
+#edit56 small,#ltip{font-size:12px;color:#596d68}
+@media(max-width:760px){#edit56{grid-template-columns:100%;width:84vw;gap:8px}#edit56 canvas{width:min(100%,32vh)}#settings56{max-height:32vh}}
