@@ -1,4 +1,6 @@
 import {validate,defaultState,groups,ratios,styles,languages,platforms,shots,summary,checks,usesSceneFive,usesSeven,noCopy,shotDesign,shotNotes,copyConflicts} from './model.mjs'
+import {openBoard,clearBoard} from './board.mjs'
+import {commercial} from './commercial.mjs'
 import {packagingRisk} from './model.mjs'
 const $=id=>document.getElementById(id)
 const safe=v=>String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]))
@@ -22,8 +24,8 @@ let cfg=cfgByMode.main, info={}, pics=[],sample=0,page=0,showing=null,focus=0,ti
 const goMobile=()=>{if(window.innerWidth<=800)$('right').scrollIntoView({behavior:'smooth',block:'start'})}
 const file=(j,f)=>'/api/file?id='+encodeURIComponent(j.id)+'&name='+encodeURIComponent(f)
 const toast=(m,delay=3800)=>{clearTimeout(timer);$('toast').textContent=m;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,delay)}
-async function api(p,body){
- const r=await fetch('/api/'+p,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Studio':info.csrf},body:JSON.stringify(body)})
+async function api(p,body,signal){
+ const r=await fetch('/api/'+p,body===undefined?{}:{method:'POST',signal,headers:{'Content-Type':'application/json','X-Studio':info.csrf},body:JSON.stringify(body)})
  const obj=await r.json()
  if(!r.ok)throw Error(obj.error)
  return obj
@@ -44,7 +46,7 @@ function health(){
  $('health').title=info.note||'检查连接'
 }
 $('health').onclick=async()=>{try{info={...info,...await api('status',{})};health();toast(info.note+(info.skill?' · 已检测到 ecom-five':''))}catch(e){alertError(e)}}
-$('help').onclick=()=>modal('使用说明','<p>选择同一款的 1–3 张图片，支持拖放、点选或直接粘贴。第一张作为主要参考。也可以先在右侧选一个历史测试示例。</p><h3>按需制作</h3><p>智能匹配根据品类关键词安排默认图位。「PixPix 七图」做白底全貌、两张无字场景和四张说明图。点「逐图方案」先看各张安排。切换自定义后按类别调整数量，专用分镜只在原模式保留。「小晓五图」按点击、场景、细节、信任、促单组织，白底要求优先。缺少优惠、对照或保障依据时改用实物信息。自定义配置可调各类张数，0 张表示跳过，左侧箭头可调整出图顺序。「我的模板」可跨商品复用设置。换商品请点「换款」，会清空上款照片、名称与卖点。详情页按独立竖版分屏制作。选择无新增文字时保留商品原标。</p><h3>你的素材与额度</h3><p>选图只在浏览器中预览。点击 AI 帮写或生成会通过本机 Codex 账号处理图片和文字，可能占用额度。每个图位按顺序处理，自动返工每张最多增加一次生成。可在质检设置中关闭。右侧示例来自之前的测试，不能作为商品事实。</p><h3>查看和修改</h3><p>生成后可从生成记录查看原图、下载文件、单张重做或继续未完成任务。文件保存在项目的「电商出图 / 工作台作品」。启动后关闭页面不会取消进行中的任务。请在使用前核对小字、外观、数量和参数。</p>')
+$('help').onclick=()=>modal('使用说明','<p>选择同一款的 1–3 张图片，支持拖放、点选或直接粘贴。第一张作为主要参考。也可以先在右侧选一个历史测试示例。</p><h3>按需制作</h3><p>智能匹配根据品类关键词安排默认图位。商业六图可编辑文案与镜头，方形支持先生成六宫格小样，再按格制作。「PixPix 七图」做白底全貌、两张无字场景和四张说明图。点「逐图方案」先看各张安排。切换自定义后按类别调整数量，专用分镜只在原模式保留。「小晓五图」按点击、场景、细节、信任、促单组织，白底要求优先。缺少优惠、对照或保障依据时改用实物信息。自定义配置可调各类张数，0 张表示跳过，左侧箭头可调整出图顺序。「我的模板」可跨商品复用设置。换商品请点「换款」，会清空上款照片、名称与卖点。详情页按独立竖版分屏制作。选择无新增文字时保留商品原标。</p><h3>你的素材与额度</h3><p>选图只在浏览器中预览。点击 AI 帮写或生成会通过本机 Codex 账号处理图片和文字，可能占用额度。每个图位按顺序处理，自动返工每张最多增加一次生成。可在质检设置中关闭。右侧示例来自之前的测试，不能作为商品事实。</p><h3>查看和修改</h3><p>生成后可从生成记录查看原图、下载文件、单张重做或继续未完成任务。文件保存在项目的「电商出图 / 工作台作品」。启动后关闭页面不会取消进行中的任务。请在使用前核对小字、外观、数量和参数。</p>')
 function setTab(t){
  currentTab=t
  for(const btn of $('nav').querySelectorAll('button'))btn.classList.toggle('on',btn.dataset.tab===t)
@@ -52,7 +54,8 @@ function setTab(t){
  if(t==='history'){historyView().catch(alertError);return}
  const prev=cfg
  cfg=cfgByMode[t]
- if(prev!==cfg)for(const k of ['platform','language','style','brief','name','checks'])cfg[k]=prev[k]
+ if(prev!==cfg&&!showing)delete cfg.board
+ if(prev!==cfg&&!showing)for(const k of ['platform','language','style','brief','name','checks'])cfg[k]=prev[k]
  initFields();render()
 }
 $('nav').onclick=e=>{const t=e.target.closest('[data-tab]')?.dataset.tab;if(!t||t===currentTab)return
@@ -66,6 +69,7 @@ function initFields(){
  $('checks').innerHTML=checks.map((label,i)=>'<label><input type="checkbox" data-check="'+i+'" '+(cfg.checks[i]?'checked':'')+'>'+label+'</label>').join('')
 }
 function change(){
+ delete cfg.board
  if(showing&&showing.state!=='running'){showing=null;focus=0}
  structure()
  if(!showing)preview()
@@ -76,6 +80,7 @@ for(const k of ['name','brief'])$(k).oninput=()=>{cfg[k]=$(k).value;change()}
 $('smart').onclick=()=>{cfg.smart=true;cfg.sequence='standard';change()}
 $('xiaoxiao').onclick=()=>{if(cfg.mode==='main'){cfg.smart=true;cfg.sequence='xiaoxiao';change()}}
 $('pixpix').onclick=()=>{if(cfg.mode==='main'){cfg.smart=true;cfg.sequence='pixpix';change()}}
+$('commercial').onclick=()=>{if(cfg.mode==='main'){cfg.smart=true;cfg.sequence='commercial';change()}}
 let whiteSelection=null
 let layoutMode=false
 for(const key of ['preserveWhite','whiteLayout'])$(key).onchange=()=>{
@@ -84,13 +89,13 @@ for(const key of ['preserveWhite','whiteLayout'])$(key).onchange=()=>{
  change()
 }
 function planSummary(){
- return summary(cfg)+(layoutMode?'\n透明原图铺白底，保留原标，另存 PNG。':whiteSelection?'\n首图直接沿用原图 1，保留原文件及原标，不重绘。':'')
+ return summary(cfg)+(layoutMode?'\n透明原图铺白底，保留原标，另存 PNG。':whiteSelection?'\n白底位直接沿用原图 1，保留原文件及原标，不重绘。':'')
 }
 $('story').onclick=()=>{
  const plan=shots(cfg)
  const list=plan.map((s,i)=>{
   const {label,body}=shotDesign(cfg,s)
-  const note=i===0&&whiteSelection?(layoutMode?'透明原图铺白底，保留原标，另存 PNG。':'直接使用原图 1，保留原标和原文件。请先确认商品、背景和数量。'):body
+  const note=s.white&&whiteSelection?(layoutMode?'透明原图铺白底，保留原标，另存 PNG。':'直接使用原图 1，保留原标和原文件。请先确认商品、背景和数量。'):body
   return '<li><span>'+String(i+1).padStart(2,'0')+'</span><b>'+safe(s.title)+'<small>'+safe(label)+'</small></b><p>'+safe(note)+'</p></li>'
  }).join('')
  const name=cfg.name||'当前商品'
@@ -114,7 +119,7 @@ $('plan').onclick=e=>{
 function structure(){
  const plan=shots(cfg)
  const scene=usesSceneFive(cfg),seven=usesSeven(cfg)
- const canKeep=info.preserveWhite&&cfg.mode==='main'&&plan[0]?.white&&pics.length&&!showing
+ const canKeep=info.preserveWhite&&cfg.mode==='main'&&(plan[0]?.white||commercial(cfg))&&pics.length&&!showing
  if(!canKeep||pics[0]!==whiteSelection)whiteSelection=null
  $('sourceOption').hidden=!canKeep
  let alertLabel=$('packagingRisk')
@@ -130,6 +135,7 @@ function structure(){
  $('preserveWhite').checked=!!whiteSelection&&!layoutMode
  $('whiteLayout').checked=layoutMode
  $('xiaoxiao').hidden=cfg.mode!=='main'
+ $('commercial').hidden=cfg.mode!=='main'
  $('pixpix').hidden=cfg.mode!=='main'
  $('sceneHint').hidden=!scene
  $('sevenHint').hidden=!seven
@@ -140,7 +146,7 @@ function structure(){
  const conflicts=copyConflicts(cfg)
  $('conflict').hidden=!conflicts.length
  $('conflict').textContent=conflicts.length?conflicts.join('，')+'。请核实后再使用相关说法。':''
- for(const [id,selected] of [['smart',cfg.smart&&!scene&&!seven],['xiaoxiao',scene],['pixpix',seven],['custom',!cfg.smart]]){
+ for(const [id,selected] of [['commercial',commercial(cfg)],['smart',cfg.smart&&!scene&&!seven&&!commercial(cfg)],['xiaoxiao',scene],['pixpix',seven],['custom',!cfg.smart]]){
    $(id).classList.toggle('on',selected);$(id).setAttribute('aria-pressed',String(selected))
  }
  $('total').textContent='共 '+plan.length+(cfg.mode==='detail'?' 屏':' 张')
@@ -161,6 +167,7 @@ function structure(){
  $('generate').innerHTML=working?icon('LoaderCircle','spin')+(working==='copy'?'正在帮写':'正在提交'):active?icon('LoaderCircle','spin')+'查看正在生成的任务':icon('Sparkles')+'生成 '+plan.length+(cfg.mode==='detail'?' 屏详情页':' 张主图')
  if(whiteSelection&&!working&&!active)$('generate').innerHTML=icon('Images')+(plan.length===1?'检查并沿用原图 1':'沿用 1 张，生成 '+(plan.length-1)+' 张')
  if(layoutMode&&!working&&!active)$('generate').innerHTML=icon('Images')+'铺白底'+(plan.length>1?'，生成 '+(plan.length-1)+' 张':'')
+ if(commercial(cfg)&&!active&&!working)$('generate').innerHTML=icon('LayoutGrid')+'策划与预览 6 张主图'
 }
 function drawDrop(){
  const box=$('drop');$('picCount').textContent=pics.length+' / 3'
@@ -177,12 +184,12 @@ const readImage=f=>new Promise((resolve,reject)=>{
 async function add(files){
  if(!files.length||working||showing?.state==='running')return
  if(files.length+pics.length>3)return toast('同款最多 3 张，请移除多余图片后再选。')
- try{const more=await Promise.all(Array.from(files,readImage));if(more.length+pics.length<=3){pics.push(...more);showing=null;seq++;focus=0;render()}}
+ try{const more=await Promise.all(Array.from(files,readImage));if(more.length+pics.length<=3){clearBoard(cfgByMode.main);pics.push(...more);showing=null;seq++;focus=0;render()}}
  catch(e){alertError(e)}
 }
 $('drop').onclick=e=>{if(working||showing?.state==='running')return
  const del=e.target.closest('[data-del]')
- if(del){pics.splice(+del.dataset.del,1);focus=0;showing=null;seq++;render();return}
+ if(del){clearBoard(cfgByMode.main);pics.splice(+del.dataset.del,1);focus=0;showing=null;seq++;render();return}
  if(e.target.tagName==='IMG')return full(e.target.src,'商品原图')
  $('files').click()
 }
@@ -242,8 +249,8 @@ function jobView(){
   if(it.file)body+=btn('reviewPair','Images','原图对照复核')
   if(it.file&&j.cfg.mode==='main'&&j.cfg.ratio==='1:1'&&!noCopy(j.cfg,shots(j.cfg)[focus]))body+=btn('labelCard','Image','原图选款排版')
   if(it.file)body+=btn('redo','RefreshCw','重做此图')
-  if(info.preserveWhite&&focus===0&&it.file&&!it.original&&shots(j.cfg)[0]?.white)body+=btn('originalWhite','Image','首图换回原片')
-  if(info.preserveWhite&&focus===0&&it.file&&!it.layout&&shots(j.cfg)[0]?.white)body+=btn('layoutWhite','Image','透明原图铺白底')
+  if(info.preserveWhite&&(focus===0||commercial(j.cfg))&&it.file&&!it.original&&shots(j.cfg)[focus]?.white)body+=btn('originalWhite','Image','白底位换回原片')
+  if(info.preserveWhite&&(focus===0||commercial(j.cfg))&&it.file&&!it.layout&&shots(j.cfg)[focus]?.white)body+=btn('layoutWhite','Image','透明原图铺白底')
   body+=btn('reuse','Copy','换款沿用配置')+btn('fresh','Plus','新建')
  }
  body+='</div></div>'
@@ -389,14 +396,14 @@ async function jobAction(act){
   jobView();toast('已保存本版复核结论');return
  }
  if(act==='inspect')return inspectThumbnails()
- if(act==='layoutWhite')return submit({parent:showing.id,index:0,whiteLayout:true,revision:'透明原图铺白底，保留其他图。'})
+ if(act==='layoutWhite')return submit({parent:showing.id,index:focus,whiteLayout:true,revision:'透明原图铺白底，保留其他图。'})
  if(act==='originalWhite'){
-  modal('首图换回原片','<img style="width:100%;max-height:50vh;object-fit:contain" alt="原图 1" src="'+file(showing,showing.refs[0])+'"><p>请确认这是本款单品白底图。检查通过后在新版本中直接使用原文件，其他图和历史版本保留，不发起生图。</p>',btn('useWhite','Image','检查并沿用原片','primary'))
+  modal('白底位换回原片','<img style="width:100%;max-height:50vh;object-fit:contain" alt="原图 1" src="'+file(showing,showing.refs[0])+'"><p>请确认这是本款单品白底图。检查通过后在新版本中直接使用原文件，其他图和历史版本保留，不发起生图。</p>',btn('useWhite','Image','检查并沿用原片','primary'))
   return
  }
  if(act==='useWhite'){
   $('modal').close()
-  return submit({parent:showing.id,index:0,preserveWhite:true,revision:'白底首图沿用原图 1，保留原始标识与文件。'})
+  return submit({parent:showing.id,index:focus,preserveWhite:true,revision:'白底位沿用原图 1，保留原始标识与文件。'})
  }
  if(act==='copySummary')return copyText()
  if(act==='startRedo'){
@@ -416,7 +423,7 @@ async function jobAction(act){
    if(!r.ok)throw Error('找不到测试素材。')
    const chosen=await readImage(await r.blob())
    if(request!==seq||working||pics.length)return
-   pics=[chosen];cfg.name=n;cfg.brief=id==='03'?desc+' 可用素材包括叠层全貌、提梁近景、侧条末端局部与午休带饭场景。按所选图位安排，不写未经确认的容量。':desc;cfg.style=style;cfg.language='简体中文'
+   clearBoard(cfg);pics=[chosen];cfg.name=n;cfg.brief=id==='03'?desc+' 可用素材包括叠层全貌、提梁近景、侧条末端局部与午休带饭场景。按所选图位安排，不写未经确认的容量。':desc;cfg.style=style;cfg.language='简体中文'
    if(cfg.mode==='main')cfg.ratio='1:1'
    focus=0;initFields();render();toast('已套用测试原图与风格，点「换款」可清空示例商品信息。')
  }
@@ -469,7 +476,7 @@ $('archive').onclick=async e=>{
 let templates=[]
 function switchProduct(){
  seq++;showing=null;focus=0;pics=[]
- for(const c of Object.values(cfgByMode)){c.name='';c.brief=''}
+ for(const c of Object.values(cfgByMode)){c.name='';c.brief='';clearBoard(c)}
  initFields();render()
  toast('已保留风格和图位，商品图片及卖点已清空。')
 }
@@ -522,7 +529,9 @@ $('generate').onclick=async()=>{
  try{
   if(active)return await openJob(active)
   if(!pics.length)return $('files').click()
-  await submit({cfg,images:pics,preserveWhite:!!whiteSelection&&!layoutMode,whiteLayout:layoutMode})
+  const finish=(next,proofId)=>submit({cfg:next,proofId,images:pics,preserveWhite:!!whiteSelection&&!layoutMode,whiteLayout:layoutMode})
+  if(commercial(cfg))return openBoard({cfg,pics,modal,api,safe,finish,white:!!whiteSelection})
+  await finish(cfg)
  }catch(e){alertError(e)}
 }
 $('write').onclick=async()=>{

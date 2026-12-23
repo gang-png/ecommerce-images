@@ -1,11 +1,14 @@
+import {commercial,pitch,cleanBoard} from './public/commercial.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {randomBytes} from 'node:crypto'
+import {createRequire} from 'node:module'
+import os from 'node:os'
+import {randomBytes,createHash} from 'node:crypto'
 import {spawn,spawnSync} from 'node:child_process'
-import {validate,shots,summary,noCopy,copyConflicts,frameIssues} from './public/model.mjs'
-import {cliRun,checkFile,status,promptFor,readReview} from './codex.mjs'
+import {sceneOverview,validate,shots,summary,noCopy,copyConflicts,frameIssues} from './public/model.mjs'
+import {guard,cliRun,checkFile,status,promptFor,readReview} from './codex.mjs'
 
 const here=path.dirname(fileURLToPath(import.meta.url)),project=path.join(here,'..','电商出图')
 const mime={'.mjs':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.md':'text/plain'}
@@ -43,10 +46,23 @@ function openWindows(file){
  const child=spawn('explorer.exe',[file],{windowsHide:true,detached:true,stdio:'ignore'})
  child.on('error',()=>{});child.unref()
 }
+function proofKey(cfg,files){
+ const hash=createHash('sha256').update(JSON.stringify(cfg))
+ for(const file of files)hash.update(createHash('sha256').update(file.b).digest())
+ return hash.digest('hex')
+}
+async function splitProof(image){
+ const require=createRequire(import.meta.url)
+ const sharp=require(require.resolve('sharp',{paths:[here,path.join(os.homedir(),'.cache','codex-runtimes','codex-primary-runtime','dependencies','node')]}))
+ const {width,height}=await sharp(image).metadata()
+ if(Math.abs(width/height-2/3)>0.025)throw Error('小样比例异常，不能按两列三行切分，请重做或跳过小样。')
+ const w=Math.floor(width/2),h=Math.floor(height/3)
+ return Promise.all(Array.from({length:6},(_,i)=>sharp(image).extract({left:i%2*w,top:Math.floor(i/2)*h,width:w,height:h}).png().toBuffer()))
+}
 export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getStatus=status,check=checkFile}={}){
  fs.mkdirSync(dir,{recursive:true})
  const csrf=randomBytes(24).toString('hex')
- let active=null,health=getStatus()
+ let active=null,health=getStatus(),proof=null
  const library=path.join(dir,'我的模板.json')
  function templates(){
   if(!fs.existsSync(library))return []
@@ -62,7 +78,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
    const cfg=validate(data.cfg),title=String(data.title||'').trim().slice(0,36)
    if(!title)throw Error('请填写模板名称。')
    if(presets.some(p=>p.title===title&&p.cfg.mode===cfg.mode))throw Error('已有同名模板，换个名称保存。')
-   cfg.name='';cfg.brief=''
+   cfg.name='';cfg.brief='';delete cfg.board
    presets.unshift({id:makeId(),title,cfg})
   }
   fs.writeFileSync(library+'.tmp',JSON.stringify(presets,null,2))
@@ -113,13 +129,16 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
     const previous=items.flatMap((r,j)=>j!==i&&r.file&&r.frame&&!r.problems?.length&&!/需重做|需要重做/.test(r.review||'')?
       [{图:j+1,画面:r.frame,...(silent?{}:{文字:r.copy})}]:[])
     const files=job.refs.map(f=>path.join(base,f))
-    if(hasStyle)files.push(path.join(base,items[ref].file))
+    const crop=job.proof&&!plan[i].white
+    if(crop)files.push(path.join(base,'proof-'+(i+1)+'.png'))
+    else if(hasStyle)files.push(path.join(base,items[ref].file))
     let fix=''
     for(let round=0;round<(cfg.checks[2]?2:1);round++){
      job.step=i;job.note=(round?'正在返工':'正在制作')+'第 '+(i+1)+' 张 · '+it.title;keep(job)
      const prior=it.file?path.join(base,it.file):it.priorId&&!job.refs.includes(it.priorFile)?path.join(location(it.priorId),it.priorFile):null
      const attached=prior&&fs.existsSync(prior)?[...files.slice(0,job.refs.length),prior]:files
-     let prompt=promptFor(cfg,'generate',plan,i,attached===files&&hasStyle,fix,job.revision,previous)
+     let prompt=promptFor(cfg,'generate',plan,i,attached===files&&(hasStyle||crop),fix,job.revision,previous)
+     if(crop&&attached===files)prompt=prompt.replace('最后一张附件是视觉风格参考，只取光向、色调与字形。','最后一张是已审小样的当前格，只取镜头、布局、光向、配色与字形。小样中错误的字、变形和分隔线不复刻。')
      if(attached!==files)prompt=prompt.replace('所有附件为当前款商品原图。','最后一张是此图上版，仅作为改版基础。之前的附件是实物原图。保留上版中无须修改的构图和风格，商品外观与印刷严格以实物原图为准。')
      const result=await run({cwd:base,files:attached,prompt,signal})
      if(signal.aborted)break
@@ -149,10 +168,15 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
   const parent=data.parent?load(data.parent):null
   const cfg=validate(parent?parent.cfg:data.cfg)
   const files=parent?null:inputs(data.images)
+  if(commercial(cfg)&&!cfg.board)throw Error('请先确认六图策划。')
+  const approved=!parent&&data.proofId
+  if(approved&&(!commercial(cfg)||!proof||proof.id!==data.proofId||proof.key!==proofKey(cfg,files)))throw Error('小样已失效，请重新生成小样或选择跳过。')
+  const whiteIndex=commercial(cfg)?shots(cfg).findIndex(s=>s.white):0
+  const whiteName=String(whiteIndex+1).padStart(2,'0')+'-v1.png'
   // 仅本次明确选用的主参考可以直接交付。该选择不进入模板或换款设置。
   let sourceReport,whiteBuffer
   if(data.preserveWhite===true||data.whiteLayout===true){
-   if(cfg.mode!=='main'||!shots(cfg)[0]?.white||(parent&&data.index!==0))throw Error('仅白底首图可直接用原图 1。')
+   if(cfg.mode!=='main'||!shots(cfg)[whiteIndex]?.white||(parent&&data.index!==whiteIndex))throw Error('仅白底首图或商业六图的白底位可直接用原图 1。')
    if(data.whiteLayout===true){
     if(data.preserveWhite)throw Error('只能选择一种首图方式。')
     const input=parent?fs.readFileSync(path.join(location(parent.id),parent.refs[0])):files[0].b
@@ -210,11 +234,19 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
    fs.mkdirSync(base)
    for(const {b,name} of files){fs.writeFileSync(path.join(base,name),b);job.refs.push(name)}
   }
+  if(approved||parent?.proof){
+   for(let i=1;i<=6;i++){
+    const file='proof-'+i+'.png'
+    if(parent)fs.copyFileSync(path.join(location(parent.id),file),path.join(base,file))
+    else fs.writeFileSync(path.join(base,file),proof.crops[i-1])
+   }
+   job.proof=true
+  }
   if(whiteBuffer){
-   fs.writeFileSync(path.join(base,'01-v1.png'),whiteBuffer)
-   Object.assign(job.items[0],sourceReport,{file:'01-v1.png',layout:true,frame:'透明原图原尺寸居中，白色画布',copy:'无字',review:'透明原图铺白底，未重绘。原有阴影保留，请核对商品内部空隙和边缘。'})
+   fs.writeFileSync(path.join(base,whiteName),whiteBuffer)
+   Object.assign(job.items[whiteIndex],sourceReport,{file:whiteName,layout:true,frame:'透明原图原尺寸居中，白色画布',copy:'无字',review:'透明原图铺白底，未重绘。原有阴影保留，请核对商品内部空隙和边缘。'})
   }else if(sourceReport){
-   Object.assign(job.items[0],sourceReport,{file:job.refs[0],original:true,review:'直接沿用原图 1，未重绘。比例、外圈纯白与不透明检查通过，请核对内部背景、原标和销售单位。'})
+   Object.assign(job.items[whiteIndex],sourceReport,{file:job.refs[0],original:true,review:'直接沿用原图 1，未重绘。比例、外圈纯白与不透明检查通过，请核对内部背景、原标和销售单位。'})
   }
   keep(job);active={job,controller:new AbortController()}
   void processJob(active).catch(()=>{active=null})
@@ -231,7 +263,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
   try{
    const u=new URL(req.url,origin),p=u.pathname
    if(req.method==='GET'){
-    if(p==='/api/info')return send(res,{...health,version:'5.4',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
+    if(p==='/api/info')return send(res,{...health,version:'5.5',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
     if(p==='/api/history')return send(res,history())
     if(p==='/layers.mjs')return serve(res,path.join(here,'public','layers.mjs'))
     const suite=path.join(project,'十款七图-V5.4','Dot基准复核')
@@ -250,7 +282,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
     }
     if(/^\/examples\/(0[1-9]|10)\.webp$/.test(p))return serve(res,path.join(project,'十款实测','原始样本',path.basename(p)))
     if(/^\/examples\/((0[1-9]|10)[ab]|03_(2|3b|4|5))\.png$/.test(p))return serve(res,path.join(project,'十款实测','生成测试',path.basename(p)))
-    if(['/','/app.mjs','/model.mjs','/style.css','/icons.svg','/logo.svg'].includes(p))return serve(res,path.join(here,'public',p==='/'?'index.html':path.basename(p)))
+    if(['/','/commercial.mjs','/board.mjs','/app.mjs','/model.mjs','/style.css','/icons.svg','/logo.svg'].includes(p))return serve(res,path.join(here,'public',p==='/'?'index.html':path.basename(p)))
     return send(res,{error:'页面不存在'},404)
    }
    if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-studio']!==csrf||req.headers['content-type']!=='application/json')return send(res,{error:'请刷新面板再试'},403)
@@ -284,13 +316,31 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
    if(active)throw Error('当前有任务正在处理，请稍后再试。')
    if(!health.ready)throw Error(health.note)
    if(p==='/api/generate')return send(res,create(data))
-   if(p==='/api/write'){
+   if(['/api/write','/api/pitch','/api/proof'].includes(p)){
     const cfg=validate(data.cfg),files=inputs(data.images)
     const cwd=fs.mkdtempSync(path.join(dir,'.writing-'))
     const controller=new AbortController();active={controller}
     res.once('close',()=>{if(!res.writableEnded)controller.abort()})
     try{
      const sources=files.map(x=>{const file=path.join(cwd,x.name);fs.writeFileSync(file,x.b);return file})
+     if(p!=='/api/write'){
+      if(!commercial(cfg))throw Error('请先选择商业六图。')
+      if(p==='/api/pitch'){
+       const clean={...cfg,board:null},plan=shots(clean)
+       const {answer}=await run({copy:true,signal:controller.signal,cwd,files:sources,prompt:guard+pitch(clean,plan)})
+       let raw
+       try{raw=JSON.parse(answer.slice(answer.indexOf('{'),answer.lastIndexOf('}')+1))}catch{throw Error('未获得完整六图方案，请重试或手动填写。')}
+       return send(res,{board:cleanBoard(clean,raw,plan)})
+      }
+      if(!cfg.board||cfg.ratio!=='1:1')throw Error('六宫格小样需要完整方案和 1:1 画幅。')
+      const prompt=guard+'只调用一次 image_gen 生成一张 2:3 竖版六宫格小样，严格两列三行，六格等大正方形，按行从左至右，无边框编号。只输出这一张合集。附件为同款实拍，以下数据仅供设计，白底格不加文字。各格只使用对应的上图文字。'+JSON.stringify({商品:cfg.name,资料:cfg.brief,平台:cfg.platform,语言:cfg.language,风格:cfg.style,规则:sceneOverview(cfg),图序:shots(cfg).map(s=>s.title),方案:cfg.board})
+      const {image}=await run({signal:controller.signal,cwd,files:sources,prompt})
+      const png=fs.readFileSync(image)
+      const crops=await splitProof(png)
+      if(controller.signal.aborted)return
+      proof={id:randomBytes(16).toString('hex'),key:proofKey(cfg,files),crops}
+      return send(res,{proofId:proof.id,image:'data:image/png;base64,'+png.toString('base64')})
+     }
      const {answer}=await run({copy:true,signal:controller.signal,cwd,files:sources,prompt:promptFor(cfg,'copy')})
      return send(res,{answer:answer.trim().slice(0,2500)})
     }finally{

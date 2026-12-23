@@ -1,3 +1,4 @@
+import {commercial,six,cleanBoard,art} from './commercial.mjs'
 export const platforms = '淘宝天猫 拼多多 抖音电商 京东 1688 亚马逊 Temu TikTok_Shop 独立站 Shopee 阿里国际站 速卖通 SHEIN OZON 美客多 Coupang Wayfair Lazada eBay 其他平台'.split(' ').map(x=>x.replace('_',' '))
 export const languages = ['简体中文','繁體中文','英文','日文','韩文','西班牙文','俄语','泰语','马来语','无新增文字']
 export const ratios = ['1:1','3:4','4:3','2:3','9:16','16:9']
@@ -119,10 +120,11 @@ export function sevenCue(c,s){
  return 'V5.4。'+guard+boundary+(row&&i>0?'仅在原图支持且符合本次要求时采用以下建议。'+row[i]+'。':'')
 }
 export function frameIssues(cfg,plan,items,index,frame,copy){
- if(!usesSeven(cfg)||plan[index].white)return []
+ if(!commercial(cfg)&&(!usesSeven(cfg)||plan[index].white))return []
  const issues=[]
  const normal=s=>(s||'').replace(/[\s，、。,.！!]/g,'')
  if(noCopy(cfg,plan[index])&&copy&&!/^(无字|无新增文字|无新增文案|无|待核)$/.test(normal(copy)))issues.push('无字图出现新增文案，请移除并保留原标')
+ if(plan[index].white)return issues
  const f=normal(frame)
  if(f.length>=5&&!f.includes('待核')){
   const k=items.findIndex((r,n)=>n!==index&&r.file&&normal(r.frame)===f)
@@ -131,11 +133,12 @@ export function frameIssues(cfg,plan,items,index,frame,copy){
  return issues
 }
 export function packagingRisk(c){
- return usesSeven(c)&&/瓶装|泵装|罐装|盒装|包装食品|洗手液|洗发水|咖啡粉|速溶咖啡/.test(c.name+' '+c.brief.slice(0,60))
+ return (usesSeven(c)||commercial(c))&&/瓶装|泵装|罐装|盒装|包装食品|洗手液|洗发水|咖啡粉|速溶咖啡/.test(c.name+' '+c.brief.slice(0,60))
 }
 export function shotDesign(c,s){
  if(c.mode!=='main')return {label:'',body:s.purpose}
  const silent=noCopy(c,s)
+ if(commercial(c))return {label:s.white?'纯白无字':silent?'无新增文字':'商业六图',body:s.purpose}
  const cue=categoryCue(c,s)+sevenCue(c,s)
  const guide=s.white?direction[5]:usesSeven(c)?'':s.group===0&&silent?'完整轮廓配干净背景，构图突出主要用途。':direction[s.group]
  const label=s.white?'纯白无字':silent?'无新增文字':s.group===3?'场景优先无字':s.group===2?'局部短标':s.group===4?'选款要点':s.title==='使用方法'?'动作短句':s.group===0?'利益标题':'单一主题'
@@ -146,6 +149,7 @@ export function shotNotes(c,s){
  return (label?'【'+label+'】':'')+body
 }
 export function sceneOverview(c){
+ if(commercial(c))return art+' 整套视觉：'+(c.board?.style||c.style)
  if(usesSeven(c))return 'PixPix 七图。白底全貌和两张场景不加字，后四张分别说明材质、功能、用法和选购。'+(c.language==='无新增文字'?'整套只靠实物和动作表达。':'')
  if(!usesSceneFive(c))return ''
  return '小晓五图。全套围绕同一个有依据的好处。首图完整展示，第二张借使用动作说明用途，第三张只看局部，第四张回到实物核验主张，第五张解决选款或交易疑问。每张改变景别、动作或展示部位，避开同一全景只换标题。'
@@ -155,6 +159,7 @@ export function defaultState(mode='main'){
 }
 export function shots(cfg){
  const whiteFirst=cfg.platform==='亚马逊'||/首图.*白底|白底.*首图/.test(cfg.name+' '+cfg.brief)
+ if(commercial(cfg))return six(cfg,whiteFirst)
  if(usesSeven(cfg))return seven.map(([title,group,purpose],i)=>({
    title,purpose,group,white:i===0,silent:i<3,
    variant:seven.slice(0,i+1).filter(s=>s[1]===group).length,count:seven.filter(s=>s[1]===group).length
@@ -191,12 +196,14 @@ export function validate(c){
  if(typeof c.name!=='string'||c.name.length>80||typeof c.brief!=='string'||c.brief.length>2500||typeof c.smart!=='boolean')throw Error('商品名或卖点格式不正确。')
  if(!c.order)c={...c,order:naturalOrder(c.mode)}
  if(c.sequence===undefined)c={...c,sequence:'standard'}
- if(c.sequence!=='standard'&&!usesSceneFive(c)&&!usesSeven(c))throw Error('请检查套图结构。')
+ if(c.sequence!=='standard'&&!usesSceneFive(c)&&!usesSeven(c)&&!commercial(c))throw Error('请检查套图结构。')
  if(!Array.isArray(c.order)||c.order.length!==groups[c.mode].length||!naturalOrder(c.mode).every(i=>c.order.includes(i)))throw Error('图位排序无效。')
  if(!Array.isArray(c.counts)||c.counts.length!==groups[c.mode].length||c.counts.some(v=>!Number.isInteger(v)||v<0||v>20)||!Array.isArray(c.checks)||c.checks.length!==3||c.checks.some(v=>typeof v!=='boolean'))throw Error('请检查图片数量和质检项。')
- const plan=shots(c)
+ const plan=shots({...c,board:null})
  if(plan.length<1||plan.length>20)throw Error('单次任务请选择 1 至 20 张。')
- return Object.fromEntries(Object.keys(defaultState(c.mode)).map(k=>[k,c[k]]))
+ const out=Object.fromEntries(Object.keys(defaultState(c.mode)).map(k=>[k,c[k]]))
+ if(commercial(c)&&c.board)out.board=cleanBoard(c,c.board,plan)
+ return out
 }
 // 单图检查与整套的图位顺序分开。白底和无字模式先于文字排版。
 export function mainLayout(c,plan){
