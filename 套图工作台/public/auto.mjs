@@ -1,3 +1,4 @@
+import {poster} from './poster.mjs'
 import {paintEvidence,sourceWindow,flatCover} from './evidence.mjs'
 import {decode,side} from './layers.mjs'
 
@@ -97,7 +98,8 @@ export async function autoDetails(src,plan,board,boxes,cfg,face,flat=false){
  const im=await decode(src)
  for(const [i,slot] of plan.entries()){
   if(flat&&board.neutral&&slot.title==='实物主图'&&!slot.silent){
-   const png=flatCover(im,board.rows[i])
+   const row=board.rows[i]
+   const png=board.sales&&row.head.length<=8&&row.sub.length<=14&&(!row.tag||row.tag.length<=5)?poster(im,{cover:true},row,board.sales,slot.title):flatCover(im,row)
    if(png&&png.length<=9*1024*1024){
     locked[i]=png
     regions[i]={x:0,y:0,width:im.width,height:im.height,cover:true}
@@ -117,9 +119,9 @@ export async function autoDetails(src,plan,board,boxes,cfg,face,flat=false){
   const plain=used.map(r=>r.span?r:{...r,span:Math.max(r.width,r.height)})
   const auto=avoidFace(distinctWindow(box,im.width,im.height,plain),box,face,im.width,im.height)
   const full=auto&&!plain.some(p=>nearDuplicate(p,auto))&&(!row.tag||auto.rail)
-  const crop=source&&(neck||lockedDetail||!full||row.tag)&&!slot.silent?source:full?auto:null
+  const crop=source&&(board.sales||neck||lockedDetail||!full||row.tag)&&!slot.silent?source:full?auto:null
   if(!crop)continue
-  const png=crop.width?paintEvidence(im,crop,row,slot.silent):paint(im,crop,row,slot.silent)
+  const png=crop.width?(board.sales?poster(im,crop,row,board.sales,slot.title):paintEvidence(im,crop,row,slot.silent)):paint(im,crop,row,slot.silent)
   if(png.length>9*1024*1024)continue
   locked[i]=png;regions[i]=crop;used.push(crop);targets.add(String(box))
  }
