@@ -242,7 +242,7 @@ function jobView(){
  body+='<div class="hero">'+(it.file?stage(file(j,it.file)):'<div class="stage"><div class="wait">'+(running?icon('LoaderCircle','spin'):icon('Image'))+'<b>'+it.title+'</b>'+(running?focus===j.step?'生成中，请稍候':'等待制作':'本图尚未完成')+'</div></div>')+'<div class="heroInfo result"><div class="previewTitle">图位与进度</div><div class="reviewList">'
  body+=j.items.map((r,i)=>'<button data-item="'+i+'" class="'+(i===focus?'on':'')+'">'+(r.file?'<img alt="" src="'+file(j,r.file)+'">':icon(running&&j.step===i?'LoaderCircle':'Image',running&&j.step===i?'spin':''))+r.title+'<span>'+(r.file?(/需重做|需要重做/.test(r.review)?'需重做':r.unknown||r.problems.length||/待核/.test(r.review)?'待核':'已出图'):running&&j.step===i?'制作中':'')+'</span></button>').join('')
  body+='</div></div></div><div class="jobtext">'+safe(j.note)+(j.cfg.board?.item?.uncertain?'<br><b>品类待核，暂勿上架。</b> '+safe(j.cfg.board.item.check):'')+(j.items.some(x=>x.fieldSource)?'<br>已校正生成白底的近白背景，原稿保存在任务目录。请核对袖标、衣缘和实际商品。':'')+(j.automatic?'<br>全自动 · 原片排版 '+j.items.filter(r=>r.crop).length+' 张 · 原件或补白 '+j.items.filter(r=>r.original||r.padded).length+' 张 · 已生成 '+j.items.filter(r=>r.file&&!r.original&&!r.layout).length+' 张 · 自动返工 '+j.items.filter(r=>r.previous).length+' 张':'')+'</div><div class="buttons">'
- if(j.cfg.board?.sales)body+='</div><details class="strategy11"><summary>查看购买理由、整套卖点与备选标题</summary>'+buyerPanel(j.cfg.board,safe)+'</details><div class="buttons">'
+ if(j.cfg.board?.sales)body+='</div><details class="strategy11"><summary>查看购买理由、整套卖点与备选标题 · 三案对照</summary>'+buyerPanel(j.cfg.board,safe,false,j.variants?.map(f=>file(j,f)))+'</details><div class="buttons">'
  if(done&&j.cfg.mode==='main')body+=btn('inspect','LayoutGrid','缩略图自检')
  if(running)body+=btn('stop','CircleStop','停止任务')
  else{

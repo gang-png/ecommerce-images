@@ -30,9 +30,9 @@ export function cleanSales(v,plan){
 export const insights=r=>({...text(r.question)&&{question:text(r.question)},...text(r.proof)&&{proof:text(r.proof)}})
 export const framing=[
  '整体主视觉，主体偏右，左侧集中排标题，缩略图先见主件与品类',
- '近景观察，关键接触或穿戴处占主要面积，文字排左下，底边留足12%',
+ '近景观察，关键接触或穿戴处占主要面积，文字左下内收，整组放在画面的横向15%至85%、纵向60%至84%之间',
  '微距特写，保留相邻参照物，沿结构方向构图，右上留出明亮区域给短标题，短标指向结构',
- '真实使用情境，状态或动作形成对角线，给视线方向留空间，标题置于左上净区，距边留足12%',
+ '真实使用情境，状态或动作形成对角线，给视线方向留空间，标题置于左上净区，参考左上起点(15%,15%)，距边留足12%',
  '换焦点和取景距离，主体在上，底部留白回应选购问题'
 ]
 export function direction(board,i,plan){
@@ -63,5 +63,11 @@ export function salesRecord(board){
  const v=board?.sales
  if(!v)return ''
  const rows=board.rows.flatMap((r,i)=>r.question||r.proof?['- '+(i+1)+'　'+(r.question||'')+'　'+(r.proof||'')]:[])
- return ['## 选购需求与设计依据','按现有资料推断，未验证转化。',v.buyer,v.need,v.doubt,v.reason,'底色、标题、强调色　'+[v.paper,v.ink,v.accent,v.type].join(' / '),v.alternate?'首图备选（未上图）　'+v.alternate:'',...rows,...salesNotes(board.rows)].filter(Boolean).join('\n\n')
+ const c=board.campaign
+ const choices=c?['## 商品分析与三案初稿','已知　'+c.facts,'待核　'+c.unknown,...c.concepts.map((idea,i)=>{
+  const v=c.reviews?.[i]
+  return (c.winner===i?'选用 · ':'')+idea.route+'　'+idea.plan[0].slice(0,2).join('　')+'　'+idea.motive+
+   (v?'　'+(v.score<0?'风险排除':v.metrics.join(' / '))+'　'+(v.risk||v.reason):'')
+ }),'点击、理解、信任、决策来自首图和策划评估，非店铺数据。编辑后的实际内容见逐格记录。']:[]
+ return [...choices,'## 选购需求与设计依据','按现有资料推断，未验证转化。',v.buyer,v.need,v.doubt,v.reason,'底色、标题、强调色　'+[v.paper,v.ink,v.accent,v.type].join(' / '),v.alternate?'首图备选（未上图）　'+v.alternate:'',...rows,...salesNotes(board.rows)].filter(Boolean).join('\n\n')
 }

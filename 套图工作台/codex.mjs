@@ -57,6 +57,7 @@ export function promptFor(c,task,all,idx,hasStyle,fix='',revision='',previous=[]
  '资料 '+data,hasStyle&&c.board?.wear&&shot.title==='日常动作'?'最后一张附件仅供沿用模特、内搭、场景和光线。商品结构以之前原片为准。':hasStyle?'最后一张附件是视觉风格参考，只取光向、色调与字形。商品的形状、印刷、颜色和零件均以之前的原图为准。':'所有附件为当前款商品原图。',
  silent&&(!main||shot.white||c.sequence!=='commercial')?'':sceneOverview(c),
  usesSeven(c)&&!shot.white?'先对照已成图的动作。保持同一人物和服饰，若用户未另指定，场景、功能和步骤不要重复同一动作。动作说明须与实际接触位置相符，避免空泛的摆放步骤。':'',
+ c.board?.campaign&&!silent?'本版精修。先按实物确定接触关系，再给拍摄留白。给整个文字组（含短线、副标题）预留宽松内边距。以方图宽高各1000计，字组最左像素从145开始，最右不得超过855，最上145，最下855。12%是设计目标，8%是硬下限。左下文案把副句基线放在高度82%附近而非画面底边。不要让全套连续出现指点、握持同一位置。非主件若易混为随附物品，靠动作或场景清楚区分。出图后实际核对文字与商品。未确定边距的标为待核，不以目测估值冒充实测。':'',
  c.board?.wear&&!silent?'先给文字留足空间再放主体。方图以约12%作为排字起点，实际安全下限8%，保留头顶与完整衣摆。细节不截出半张脸。8%以上不因留白单独返工，无法确定时标待核。':'',
  c.sequence==='commercial'?direction(c.board,idx,all):'',
  c.sequence==='commercial'?itemPrompt(c.board):'',
@@ -96,7 +97,7 @@ export function cliRun({cwd,files,prompt,signal,copy=false}){
   const child=spawn(exe,args,{cwd,windowsHide:true,env:environment(),stdio:['pipe','pipe','pipe']})
   let thread='',answer='',reason='',errorLog='',expired=false,outputs=[]
   const abort=()=>{if(!child.killed)child.kill()}
-  const timer=setTimeout(()=>{expired=true;abort()},copy?150000:660000)
+  const timer=setTimeout(()=>{expired=true;abort()},copy?240000:660000)
   signal.addEventListener('abort',abort,{once:true})
   child.once('error',e=>{clearTimeout(timer);reject(e)})
   child.stdin.on('error',()=>{});child.stdin.end(prompt,'utf8')

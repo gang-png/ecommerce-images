@@ -28,7 +28,7 @@ try{
   const u=new URL(r.request().url())
   if(u.origin!=='http://localhost')return r.abort()
   if(u.pathname==='/')return r.fulfill({body:'<!doctype html>',contentType:'text/html'})
-  if(!['/poster.mjs','/selling.mjs','/auto.mjs','/layers.mjs','/evidence.mjs'].includes(u.pathname))return r.abort()
+  if(!['/creative.mjs','/campaign.mjs','/covers.mjs','/poster.mjs','/selling.mjs','/auto.mjs','/layers.mjs','/evidence.mjs'].includes(u.pathname))return r.abort()
   return r.fulfill({path:here+'/public'+u.pathname,contentType:'text/javascript'})
  })
  await p.goto('http://localhost/')

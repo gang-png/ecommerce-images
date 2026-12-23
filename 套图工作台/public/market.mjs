@@ -24,9 +24,25 @@ export function reviewPoints(b){
  result.push(['信任',detail.question||'核对原片与展示细节',detail.proof||detail.scene])
  const repetition=last!==first&&(last.question&&last.question===first.question||last.head&&last.head===first.head)
  const filler=/点缀|配色|色调|好搭|亮色|层次感|一抹|更好看/.test((last.head||'')+(last.sub||''))
- result.push(['决策',last.question||'最后还缺什么选购依据',repetition?'末格与首格重复，改成选款依据':filler?'末格偏重外观，请确认已解答实际顾虑':last.proof||last.scene])
+ result.push(['决策',last.question||'最后还缺什么选购依据',repetition?'末格与首格重复，改成选款依据':b.campaign&&openQuestion(last)?'请补一个可操作的核对方法，缺资料时保留待核。'+(last.proof||last.scene||''):filler?'末格偏重外观，请确认已解答实际顾虑':last.proof||last.scene])
  return result
 }
 export function itemPrompt(b){
- return b?.item?'商品核对信息（不上图）。'+JSON.stringify(b.item)+'。只以原片与已提供资料为准。商品数量、拉头总数、扣件和图案位置不可增减。道具不得暗示随附，不把展示设备当主件。'+(b.item.uncertain?'品类或功能待核，只展示可见外观。':''):''
+ return b?.item?'商品核对信息（不上图）。'+JSON.stringify(b.item)+'。只以原片与已提供资料为准。商品数量、拉头总数、扣件和图案位置不可增减。道具不得暗示随附，不把展示设备当主件。使用场景必须满足真实支撑关系。白底爆炸示意不能原样悬浮在房间里，倒挂或吊挂必须看到安装面与连接点，安装方式无证据时改成手持取放。架子所有脚轮落地，手柄接触托片。没有尺寸资料禁止画实测读数与带数字量尺。'+evidenceGuide(b)+(b.item.uncertain?'品类或功能待核，只展示可见外观。':''):''
+}
+
+// Prompt only for structures evidenced by this product. Do not add accessories.
+export function evidenceGuide(b){
+ if(!b?.campaign||!b.item)return ''
+ const item=[b.item.category,b.item.anchors,b.campaign.facts].join(' ')
+ const rules=['每格对照原片核对零件的总数、朝向、相邻关系和原标，模糊小字保持原样，不能扩写品牌全称。']
+ if(/分格|隔板|分隔|隔断/.test(item))rules.push('俯拍保持每道隔板的方向和位置，取放物品不遮挡关键分隔。')
+ if(/双钩|两端|挂钩|拉头|拉片/.test(item))rules.push('如需连接或拉合，保留原有端点和扣件数量，完整露出连接位置，手不能挡住关键结构。')
+ if(/车架|托架|支架|推车|置物架|托片|倒挂|吊挂/.test(item))rules.push('展示实际受力处和下方支撑。承托方式不明时只拍主体和可核对的接触面，不能悬空摆放或补造配件。')
+ if(/套装|套组|件套|组合装/.test(item))rules.push('组合展示错开摆放，所有主体可数。画面所见件数与实际销售清单分开核对。')
+ return rules.join('')
+}
+export function openQuestion(row){
+ const copy=(row?.head||'')+(row?.sub||'')
+ return /问清|确认|核实|是否|先问|核对|清单/.test(copy)&&!/对准|对着|对照|穿过|避开|留出|平放|伸入|放进|挡住|放下|对齐/.test(copy)
 }

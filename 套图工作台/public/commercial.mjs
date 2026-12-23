@@ -1,3 +1,4 @@
+import {restoreCampaign} from './campaign.mjs'
 import {marketBrief,cleanItem} from './market.mjs'
 import {cleanSales,insights,sellingBrief,salesNotes} from './selling.mjs'
 export const commercial=c=>c.mode==='main'&&c.smart&&c.sequence==='commercial'
@@ -58,7 +59,7 @@ export function cleanBoard(c,board,plan){
  })
  const identity=board.wear===true&&typeof board.identity==='string'?board.identity.trim().slice(0,300):''
  const sales=cleanSales(board.sales,plan),item=cleanItem(board.item)
- return {style,rows,...(item?{item}:{}),...(sales?{sales}:{}),...(board.wear===true?{wear:true,...(identity?{identity}:{}),...(board.neutral===true?{neutral:true}:{})}:{})}
+ return {style,rows,...(board.campaign?{campaign:restoreCampaign({...board,item})}:{}),...(item?{item}:{}),...(sales?{sales}:{}),...(board.wear===true?{wear:true,...(identity?{identity}:{}),...(board.neutral===true?{neutral:true}:{})}:{})}
 }
 export const art='先从使用者需求提炼一个可见好处，用原图结构或真实动作支撑。统一底色、强调色、光向、字体和留白，文字离边至少 8%，背景延伸至边缘。中文主标题优先 4 到 7 字，首图优先说清品类，动作放副句，长句拆层。镜头之间至少改变动作、景别、焦点、构图中的两项。禁止补画未知结构，核对原标、孔位、接触点和比例。'
 export const automaticBrief='全自动制作。成衣顶层另给 identity，限160字，只记原片可确认的标识所在侧和大小、格纹颜色与交点、图案方向、五金数量与位置、遮挡或缺失依据，不确定写待核，不猜商标文字。此字段不上图。顶层另返回布尔值 neutral。能看到原图穿着者或用户资料明确指定人群时为 false。只有衣物平铺、衣架或无头人台，且资料未明确人群，返回 wear=true 和 neutral=true，跳过白底后服饰第一个营销位改为实物主图，第四个营销位改为手部动作。此规则优先于所有模特要求，'+neutralGuide+'其余商品为 false。顶层另返回 face，若原图1有可见人脸，按 boxes 同一坐标系给出包住五官至下巴的单个[左,上,右,下]，无则 null。静物框不得含人脸。遵守平台、语言和用户限制，用户要求静物时不使用人物，要求无字时不要给文案。另加顶层字段 cleanWhite 和 boxes。cleanWhite 只判断画面，不因长宽比或无从检测 RGB 而填 false。原图1目测为纯白背景，完整居中且为单件实拍，无模特、无道具、无营销字（允许商品自带原标）时填 true，否则 false。非方形单品白底可由程序无损补白，程序另行检查像素。boxes 是按实际图序的六元素数组，人物、白底、非成衣和无法确认的格填 null。服饰三个静物细节格请精确定位原图1各自的不同可见证据，填紧贴证据边界的 [左,上,右,下]，原图左上[0,0]，右下[1000,1000]。若存在印花、袖标、格纹、扣件或拉头，优先将其作为三个原图证据框的定位目标。框含完整标识、格纹交点或五金边缘，避开被遮挡与看不清的位置。用实拍截图即可证明文案，不描述新视角、虚构动作。领口取景如有原标要么完整保留要么完整避开，不截断、不补写。动作和白底都要逐颗检查门襟扣及对应扣眼，禁止在末扣后加扣眼。中文标题和副句遵守商业策划长度，不用拍摄术语。避免把摆拍动作写成文案，细节裁切图不写全件总数。以下仅用于服饰。上身主图要有明确使用环境、自然亲和的表情和手势，头顶留出呼吸空间，文字距离边缘至少8%，建议从12%起排，达到8%不因留白单独返工。动作图须有人物与环境的真实互动，展示穿着便利，不再演示上张讲过的收纳。副句使用口语化买家表达，不重复标题或机械描述部件排列。每套节奏有变化，先认品类，再看实物，行动格可用一句生活口吻的邀请或时间短句，副句点明随动作能看到的衣物变化，最后回到选款依据。例：主句写当天要做的事，副句写衣摆或袖口的状态，按本款独立创作。人物必须和环境有真实接触，手、道具不遮关键部位。不把同色搭配说成成套出售。'

@@ -1,5 +1,5 @@
 import {renderCovers} from './covers.mjs'
-import {autoDetails} from './auto.mjs'
+import {prepareSet} from './decision.mjs'
 import {openStudio} from './studio.mjs'
 import {cleanBoard,copyNotes} from './commercial.mjs'
 import {shots,copyConflicts} from './model.mjs'
@@ -28,7 +28,7 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
   modal('商业六图 · 确认策划',
    '<div class="artTop"><img alt="商品主参考" src="'+pics[0]+'"><div><b>'+safe(cfg.name||'当前商品')+' · '+safe(cfg.platform)+' · '+safe(cfg.language)+' · '+safe(cfg.ratio)+'</b><p>先核对买家需求和实物依据，再确认上图文字。改稿会清除旧小样。AI 策划会替换六格草稿。</p></div><button id="pitch" class="copy">AI 策划六图</button></div>'+
    '<div class="layout57"><label><input id="wear57" type="checkbox" '+(b.wear?'checked':'')+'> 服饰上身分镜</label>'+(white?'白底位已选原图':'<label><input type="checkbox" id="keepWhite57" '+(draft.keep?'checked':'')+'> 检查并原样沿用白底原图 1</label>')+'</div><p id="notes57"></p>'+
-   '<div class="layout57"><button id="auto58" class="copy">全自动策划并出六图</button><small>替换草稿并直接制作，合格白底和可定位的服饰细节优先用原片，其余调用生图。</small></div>'+
+   '<div class="layout57"><button id="auto58" class="copy">全自动策划并出六图</button><small>重新策划并制作。中文方图自动比较三案，合格白底商品可用原片排三版首图并评选。服饰保留上身分镜。</small></div>'+
    '<label>消费场景或买家顾虑（选填，可贴匿名评价摘要，下次策划生效）<input id="voice11" maxlength="340" placeholder="例如，给办公室选外搭，担心口袋装小物不方便" value="'+safe(draft.voice)+'"></label>'+
    '<div id="buyer11">'+buyerPanel(b,safe,true)+'</div><div id="covers12"></div>'+
    (b.identity?'<p><b>原片核对要点（不上图）</b>　'+safe(b.identity)+'</p>':'')+
@@ -155,15 +155,15 @@ export function openBoard({cfg,pics,modal,btn,api,safe,finish,white}){
      result=await api(kind,data,cancel.signal)
      if(automatic){
       if(!d.open||cancel.signal.aborted)return
-      const next={...cfg,board:result.board}
-      const conflicts=copyConflicts(next,result.board.rows.map(r=>({copy:[r.head,r.sub,r.tag].join('，')})))
-      if(conflicts.length)throw Error(conflicts.join('，')+'，请核对后再制作。')
       status.textContent='正在检查原片与局部取景…'
-      const {locked,regions}=await autoDetails(pics[0],shots(next),result.board,result.boxes,cfg,result.face,result.cleanWhite||result.padPhoto)
+      const {next,locked,regions,variants}=await prepareSet(pics[0],cfg,result,(review,variants)=>{
+       status.textContent='正在对照原片、三版首图与各自的购买理由…'
+       return api('choose',{cfg:review,images:[pics[0]],variants},cancel.signal)
+      })
       if(!d.open||cancel.signal.aborted)return
-      draft.board=result.board;draft.edits={};draft.image=null
+      draft.board=next.board;draft.edits={};draft.image=null
       d.close()
-      return finish(next,null,locked,!white&&(draft.keep||result.cleanWhite),{automatic:true,regions,padPhoto:result.padPhoto&&!white&&!draft.keep})
+      return finish(next,null,locked,!white&&(draft.keep||result.cleanWhite),{automatic:true,regions,variants,padPhoto:result.padPhoto&&!white&&!draft.keep})
      }
     }
     finally{d.removeEventListener('close',stop);controls.forEach(x=>x.disabled=false);if(status.isConnected){$('wear57').disabled=!!Object.keys(draft.locks).length;$('auto58').disabled=!!Object.keys(draft.locks).length||!!draft.image}}

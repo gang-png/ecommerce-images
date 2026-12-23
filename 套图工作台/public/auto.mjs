@@ -1,3 +1,4 @@
+import {creativeSet} from './creative.mjs'
 import {poster} from './poster.mjs'
 import {paintEvidence,sourceWindow,flatCover} from './evidence.mjs'
 import {decode,side} from './layers.mjs'
@@ -94,6 +95,7 @@ function paint(image,crop,row,silent){
 }
 export async function autoDetails(src,plan,board,boxes,cfg,face,flat=false){
  const locked={},regions={},used=[],targets=new Set()
+ if(!board.wear&&board.campaign&&(flat||board.item?.uncertain))return creativeSet(src,board,plan,cfg)
  if(!board.wear||cfg.ratio!=='1:1'||!['简体中文','繁體中文','无新增文字'].includes(cfg.language)||!Array.isArray(boxes))return {locked,regions}
  const im=await decode(src)
  for(const [i,slot] of plan.entries()){
