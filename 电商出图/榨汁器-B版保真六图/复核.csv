@@ -1,0 +1,7 @@
+﻿文件,宽,高,复核,原片不透明区域抽样点数,RGB平均绝对差,SHA256
+images/01.png,1254,1254,原样沿用B版生成首图,0,,81a2a7fbb5566a15f0432aef2f00b9ede25b9a76594765672aa2be1646b3b6c3
+images/02.png,1254,1254,切面朝下未接触，手与橙为场景素材,6167,0.556,3830700003f4f0c04502b095b6de80abb20c51adf9fe1d95bf41a6bfb2eb03e1
+images/03.png,1254,1254,原片纵棱特写，不推断滤孔数,5610,0.227,7730b09cc6e9fa9d798d8188f69ccdea55cde1e50d11088aefb1d8753ec286b7
+images/04.png,1254,1254,碗内液面示意，不代表容量或出汁量,5954,0.358,365046500f0dcf3c0962806c4cedaa468624fcfda6d7f45b53f828a1803a8afb
+images/05.png,1254,1254,原片右侧倒口，引线指向黑色转角,3434,0.291,dd6b4c1e92d61ec55e57fa38fa5ebdc0aa89fcd65a852636639d219d1c1cb5a4
+images/06.png,1254,1254,透明原片等比居中铺白，含原有阴影,6167,0.390,5242bf9abb44f74fffa39d3efb0711f0cc070a47f2eee30d5c900964ee2c9a4c

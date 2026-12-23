@@ -1,0 +1,70 @@
+<!doctype html><meta charset="utf-8"><title>榨汁器 · B 版原片排版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eee7df;color:#361909;font-family:"Microsoft YaHei",sans-serif}main{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:12px}canvas,img{display:block;width:100%} @media(max-width:810px){main{grid-template-columns:repeat(2,1fr)}}
+</style><main></main>
+<script>
+const side=1254, main=document.querySelector('main')
+async function image(src){let im=new Image();im.src=src;await im.decode();return im}
+async function layout(){
+ const [hero,product,hand,juice]=await Promise.all(['images/01.png','../十款七图-V5.4/Dot基准复核/refs/02.webp','assets/hand.png','assets/juice.png'].map(image))
+ main.append(hero)
+ for(let n=2;n<=6;n++){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=side;main.append(canvas)
+  const c=canvas.getContext('2d')
+  c.imageSmoothingQuality='high'
+  function text(str,x,y,size,bold=true,align='center'){
+   c.fillStyle='#381b0c';c.font=(bold?'bold ':'')+size+'px "Microsoft YaHei"';c.textAlign=align;c.fillText(str,x,y)
+  }
+  function shadow(x,y,w,h,a){
+   c.save();c.translate(x,y);c.scale(w,h)
+   const g=c.createRadialGradient(0,0,0,0,0,1)
+   g.addColorStop(0,'rgba(68,33,10,'+a+')');g.addColorStop(1,'rgba(68,33,10,0)')
+   c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+  }
+  // Coordinates in the 1000 px source. The cone tip anchors the uniform scale.
+  function place(x,y,k,liquid=false){
+   const foot=y+440*k
+   shadow(x+110*k,foot-22*k,355*k,96*k,.32)
+   shadow(x,foot-16*k,203*k,43*k,.62)
+   c.save();c.translate(x-506*k,y-326*k);c.scale(k,k)
+   c.drawImage(product,0,0)
+   if(liquid){
+    c.save();c.beginPath();c.moveTo(273,670)
+    c.bezierCurveTo(310,630,693,626,738,670)
+    c.bezierCurveTo(670,788,342,788,273,670);c.clip()
+    c.globalAlpha=.86; c.drawImage(juice,290,408,686,555,231,326,549,441)
+    c.restore()
+   }
+   c.restore()
+  }
+  c.fillStyle='#fff';c.fillRect(0,0,side,side)
+  if(n===6){c.drawImage(product,627-506*1.8,627-546*1.8,1800,1800);continue}
+  if(n===2){
+   c.drawImage(hand,0,0);place(640,554,1.36)
+   text('切面',100,203,111,true,'left');text('朝下',100,333,111,true,'left')
+   text('对准锥尖',103,416,53,false,'left')
+   continue
+  }
+  c.drawImage(hand,0,530,1254,724,0,0,side,side)
+  const wash=c.createLinearGradient(0,0,side,side)
+  wash.addColorStop(0,'rgba(255,249,240,.86)');wash.addColorStop(1,'rgba(255,245,235,.43)')
+  c.fillStyle=wash;c.fillRect(0,0,side,side)
+  if(n===3){
+   place(627,420,2.82)
+   text('锥头纵棱',627,202,124);text('从尖端延伸到根部',627,298,55,false)
+  }
+  if(n===4){
+   place(627,-105,2.05,true)
+   text('液面看得见',627,997,121);text('烟灰色透明接汁碗',627,1094,54,false)
+  }
+  if(n===5){
+   place(74,-64,2.94)
+   c.shadowColor='#fff';c.shadowBlur=5;c.strokeStyle='#693613';c.lineWidth=4;c.beginPath()
+   c.moveTo(769,763);c.lineTo(1075,604);c.lineTo(1075,395);c.stroke()
+   c.beginPath();c.arc(769,763,10,0,2*Math.PI);c.fillStyle='#693613';c.fill()
+   c.shadowBlur=0;text('右侧倒口',1150,221,117,true,'right');text('对准杯口再倾倒',1150,314,51,false,'right')
+  }
+ }
+}
+window.ready=layout()
+</script>
