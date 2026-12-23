@@ -262,6 +262,19 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
     throw Error('原图 1 未通过检查，'+reason+'。未发起生图。请更换主参考或取消沿用。')
    }
   }
+  let padded=false
+  if(!parent&&!sourceReport&&commercial(cfg)&&cfg.board?.neutral&&data.automatic===true&&data.padPhoto===true&&cfg.ratio==='1:1'){
+   const tmp=fs.mkdtempSync(path.join(dir,'.layout-')),output=path.join(tmp,'white.png')
+   try{
+    const task=spawnSync(process.execPath,[path.join(here,'white-layout.cjs'),output,cfg.ratio,'--flat'],{input:files[0].b,windowsHide:true,timeout:25000})
+    if(task.status===0){
+     const report=check(output,cfg,true)
+     if(report.size&&!report.unknown&&!report.problems.length){
+      whiteBuffer=fs.readFileSync(output);sourceReport=report;padded=true
+     }
+    }
+   }finally{fs.rmSync(output,{force:true});fs.rmdirSync(tmp)}
+  }
   const locked=[]
   for(const [index,src] of Object.entries(data.locked||{})){
    const i=Number(index),slot=shots(cfg)[i]
@@ -322,12 +335,13 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
    const file=String(i+1).padStart(2,'0')+'-v1.png',row=cfg.board.rows[i]
    fs.writeFileSync(path.join(base,file),bytes,{flag:'wx'})
    const region=data.automatic===true&&data.regions?.[i]
-   const crop=region&&[region.x,region.y,region.span].every(n=>Number.isSafeInteger(n)&&n>=0)&&region.span>0?{x:region.x,y:region.y,span:region.span}:null
-   Object.assign(job.items[i],report,{file,layout:true,locked:true,...(crop?{crop}:{}),frame:crop?'原图局部 '+JSON.stringify(crop):'本机排版锁定 '+(i+1),copy:[row.head,row.sub,row.tag].filter(Boolean).join('／')||'无字',review:crop?'自动取自原图 1，待核取景、字色与清晰度。':'已锁定合成图，未调用生成。请核对原标和文字。'})
+   const bounds=region?.span?{span:region.span}:{width:region?.width,height:region?.height}
+   const crop=region&&[region.x,region.y].every(n=>Number.isSafeInteger(n)&&n>=0)&&Object.values(bounds).every(n=>Number.isSafeInteger(n)&&n>0)?{x:region.x,y:region.y,...bounds}:null
+   Object.assign(job.items[i],report,{file,layout:true,locked:true,...(crop&&region.cover===true?{cover:true}:{}),...(crop?{crop}:{}),frame:crop&&region.cover===true?'实物原图排版':crop?'原图局部 '+JSON.stringify(crop):'本机排版锁定 '+(i+1),copy:[row.head,row.sub,row.tag].filter(Boolean).join('／')||'无字',review:crop?'自动取自原图 1，待核取景、字色与清晰度。':'已锁定合成图，未调用生成。请核对原标和文字。'})
   }
   if(whiteBuffer){
    fs.writeFileSync(path.join(base,whiteName),whiteBuffer)
-   Object.assign(job.items[whiteIndex],sourceReport,{file:whiteName,layout:true,frame:'透明原图原尺寸居中，白色画布',copy:'无字',review:'透明原图铺白底，未重绘。原有阴影保留，请核对商品内部空隙和边缘。'})
+   Object.assign(job.items[whiteIndex],sourceReport,{file:whiteName,layout:true,padded,frame:padded?'白底实拍居中补边':'透明原图原尺寸居中，白色画布',copy:'无字',review:padded?'沿用白底单件原片，仅居中补白，无缩放或重绘。待核销售单位。':'透明原图铺白底，未重绘。原有阴影保留，请核对商品内部空隙和边缘。'})
   }else if(sourceReport){
    Object.assign(job.items[whiteIndex],sourceReport,{file:job.refs[0],original:true,review:'直接沿用原图 1，未重绘。比例、外圈纯白与不透明检查通过，请核对内部背景、原标和销售单位。'})
   }
@@ -346,7 +360,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
   try{
    const u=new URL(req.url,origin),p=u.pathname
    if(req.method==='GET'){
-    if(p==='/api/info')return send(res,{...health,version:'5.9',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
+    if(p==='/api/info')return send(res,{...health,version:'5.10',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
     if(p==='/api/history')return send(res,history())
     if(['/layers.mjs','/recipes.mjs','/studio.mjs'].includes(p))return serve(res,path.join(here,'public',path.basename(p)))
     if(/^\/materials\/(hand|juice)\.png$/.test(p))return serve(res,path.join(project,'榨汁器-B版保真六图','assets',path.basename(p)))
@@ -367,7 +381,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
     }
     if(/^\/examples\/(0[1-9]|10)\.webp$/.test(p))return serve(res,path.join(project,'十款实测','原始样本',path.basename(p)))
     if(/^\/examples\/((0[1-9]|10)[ab]|03_(2|3b|4|5))\.png$/.test(p))return serve(res,path.join(project,'十款实测','生成测试',path.basename(p)))
-    if(['/','/commercial.mjs','/auto.mjs','/board.mjs','/app.mjs','/model.mjs','/style.css','/icons.svg','/logo.svg'].includes(p))return serve(res,path.join(here,'public',p==='/'?'index.html':path.basename(p)))
+    if(['/','/commercial.mjs','/auto.mjs','/evidence.mjs','/board.mjs','/app.mjs','/model.mjs','/style.css','/icons.svg','/logo.svg'].includes(p))return serve(res,path.join(here,'public',p==='/'?'index.html':path.basename(p)))
     return send(res,{error:'页面不存在'},404)
    }
    if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-studio']!==csrf||req.headers['content-type']!=='application/json')return send(res,{error:'请刷新面板再试'},403)
@@ -420,7 +434,8 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
        if(data.automatic===true){
         const report=raw.cleanWhite===true&&check(sources[0],clean,true)
         const cleanWhite=!!report?.size&&!report.unknown&&!report.problems.length
-        return send(res,{board,cleanWhite,face:raw.face??null,boxes:Array.isArray(raw.boxes)&&raw.boxes.length===6?raw.boxes:null})
+        const padPhoto=!!(board.neutral&&report?.size&&!report.unknown&&report.problems.length===1&&report.problems[0].startsWith('比例与 '))
+        return send(res,{board,cleanWhite,padPhoto,face:raw.face??null,boxes:Array.isArray(raw.boxes)&&raw.boxes.length===6?raw.boxes:null})
        }
        return send(res,{board})
       }

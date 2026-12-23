@@ -240,7 +240,7 @@ function jobView(){
  let body='<div class="panel viewer">'+bar(running?'正在生成':'结果预览',done+' / '+j.items.length,tools)
  body+='<div class="hero">'+(it.file?stage(file(j,it.file)):'<div class="stage"><div class="wait">'+(running?icon('LoaderCircle','spin'):icon('Image'))+'<b>'+it.title+'</b>'+(running?focus===j.step?'生成中，请稍候':'等待制作':'本图尚未完成')+'</div></div>')+'<div class="heroInfo result"><div class="previewTitle">图位与进度</div><div class="reviewList">'
  body+=j.items.map((r,i)=>'<button data-item="'+i+'" class="'+(i===focus?'on':'')+'">'+(r.file?'<img alt="" src="'+file(j,r.file)+'">':icon(running&&j.step===i?'LoaderCircle':'Image',running&&j.step===i?'spin':''))+r.title+'<span>'+(r.file?(/需重做|需要重做/.test(r.review)?'需重做':r.unknown||r.problems.length||/待核/.test(r.review)?'待核':'已出图'):running&&j.step===i?'制作中':'')+'</span></button>').join('')
- body+='</div></div></div><div class="jobtext">'+safe(j.note)+(j.items.some(x=>x.fieldSource)?'<br>已校正生成白底的近白背景，原稿保存在任务目录。请核对袖标、衣缘和实际商品。':'')+(j.automatic?'<br>全自动 · 原片局部 '+j.items.filter(r=>r.crop).length+' 张 · 原件 '+j.items.filter(r=>r.original).length+' 张 · 已生成 '+j.items.filter(r=>r.file&&!r.original&&!r.layout).length+' 张 · 自动返工 '+j.items.filter(r=>r.previous).length+' 张':'')+'</div><div class="buttons">'
+ body+='</div></div></div><div class="jobtext">'+safe(j.note)+(j.items.some(x=>x.fieldSource)?'<br>已校正生成白底的近白背景，原稿保存在任务目录。请核对袖标、衣缘和实际商品。':'')+(j.automatic?'<br>全自动 · 原片排版 '+j.items.filter(r=>r.crop).length+' 张 · 原件或补白 '+j.items.filter(r=>r.original||r.padded).length+' 张 · 已生成 '+j.items.filter(r=>r.file&&!r.original&&!r.layout).length+' 张 · 自动返工 '+j.items.filter(r=>r.previous).length+' 张':'')+'</div><div class="buttons">'
  if(done&&j.cfg.mode==='main')body+=btn('inspect','LayoutGrid','缩略图自检')
  if(running)body+=btn('stop','CircleStop','停止任务')
  else{
@@ -346,7 +346,7 @@ async function jobAction(act){
   const ref=j.refs.map((_,k)=>'<option value="'+k+'">原图 '+(k+1)+'</option>').join('')
   const choices=['保留','仅示意','待补证','重做','清除'].map(s=>'<option>'+s+'</option>').join('')
   modal('原图对照 · '+(i+1)+' '+it.title,
-   '<div class="pairView"><div><select id="pairRef">'+ref+'</select><a id="pairLink" target="_blank" rel="noopener"><img alt="商品参考"></a></div><div><strong>当前成图</strong><a target="_blank" rel="noopener" href="'+file(j,it.file)+'"><img alt="成图" src="'+file(j,it.file)+'"></a></div></div><p>点击图片放大。先核对原标、数量与连接，再核对动作、文字和引线。看不清的细节保留疑问。</p><p class="descr">'+safe([it.review,...it.problems].filter(Boolean).join('　'))+'</p><label>本版结论　<select id="pairResult">'+choices+'</select></label><textarea maxlength="500" id="pairNote" class="redo" placeholder="写下差异或重做要求"></textarea>',
+   (j.cfg.board?.identity?'<p><b>原片核对要点（自动提取）</b>　'+safe(j.cfg.board.identity)+'</p>':'')+'<div class="pairView"><div><select id="pairRef">'+ref+'</select><a id="pairLink" target="_blank" rel="noopener"><img alt="商品参考"></a></div><div><strong>当前成图</strong><a target="_blank" rel="noopener" href="'+file(j,it.file)+'"><img alt="成图" src="'+file(j,it.file)+'"></a></div></div><p>点击图片放大。先核对原标、数量与连接，再核对动作、文字和引线。看不清的细节保留疑问。</p><p class="descr">'+safe([it.review,...it.problems].filter(Boolean).join('　'))+'</p><label>本版结论　<select id="pairResult">'+choices+'</select></label><textarea maxlength="500" id="pairNote" class="redo" placeholder="写下差异或重做要求"></textarea>',
    btn('savePair','Copy','保存结论','primary')+btn('nextPair','Images','保存并看下一张')+btn('redoPair','RefreshCw','带入重做'))
   $('modal').classList.add('inspect')
   const strip=document.createElement('div')

@@ -228,7 +228,7 @@ try{
  assert.equal(automatic.automatic,true)
  assert.ok(automatic.items[1].crop)
  await wait('.jobtext')
- assert.match(await page.innerText('.jobtext'),/全自动 · 原片局部 1 张/)
+ assert.match(await page.innerText('.jobtext'),/全自动 · 原片排版 1 张/)
  assert.ok(!automatic.items[2].locked)
  await wait('[data-act=redo]')
  assert.deepEqual(errors,[])

@@ -1,3 +1,4 @@
+import {paintEvidence,sourceWindow,flatCover} from './evidence.mjs'
 import {decode,side} from './layers.mjs'
 
 // Normalized coordinates refer only to the first source, never to a generated preview.
@@ -90,20 +91,37 @@ function paint(image,crop,row,silent){
  }
  return cv.toDataURL()
 }
-export async function autoDetails(src,plan,board,boxes,cfg,face){
- const locked={},regions={},used=[]
+export async function autoDetails(src,plan,board,boxes,cfg,face,flat=false){
+ const locked={},regions={},used=[],targets=new Set()
  if(!board.wear||cfg.ratio!=='1:1'||!['简体中文','繁體中文','无新增文字'].includes(cfg.language)||!Array.isArray(boxes))return {locked,regions}
  const im=await decode(src)
  for(const [i,slot] of plan.entries()){
+  if(flat&&board.neutral&&slot.title==='实物主图'&&!slot.silent){
+   const png=flatCover(im,board.rows[i])
+   if(png&&png.length<=9*1024*1024){
+    locked[i]=png
+    regions[i]={x:0,y:0,width:im.width,height:im.height,cover:true}
+   }
+   continue
+  }
   if(!['穿着细节','分区结构','开合细节'].includes(slot.title))continue
   const row=board.rows[i]
-  if(row.head.length>8||row.sub.length>14||row.tag?.length>7||/[a-zA-Z]/.test(row.head+row.sub+(row.tag||'')))continue
+  if(row.head.length>8||row.sub.length>14||row.tag?.length>7||/[a-zA-Z]/.test([row.head,row.sub,row.tag].join(' ').replace(/[Vv](?=[领領型形])|[Tt](?=[恤衫])|(?<=[白黑灰])T/g,'')))continue
   const box=boxes[i]
-  const crop=avoidFace(distinctWindow(box,im.width,im.height,used),box,face,im.width,im.height)
-  if(!crop||used.some(p=>nearDuplicate(p,crop))||(row.tag&&!crop.rail))continue
-  const png=paint(im,crop,row,slot.silent)
+  if(targets.has(String(box)))continue
+  const lockedDetail=/标识|标记|织标|领标|袖标|商标|字样|标牌|格纹|格子|条纹|印花|背印|图案|刺绣|绗缝|拉链|拉头|拉片|扣|五金|铆钉|走线|缝线|明线|门襟|拼接|口袋|袋口|织带|logo/i.test([row.head,row.sub,row.tag,row.scene].join(' '))
+  // Leave room for the whole neck label when a flat garment is framed at the collar.
+  const neck=board.neutral&&Array.isArray(box)&&/领|領/.test(row.head)&&box[1]<350
+  const focus=neck?[box[0],Math.min(box[1],60),box[2],box[3]]:box
+  const source=sourceWindow(focus,im.width,im.height,face,used)
+  const plain=used.map(r=>r.span?r:{...r,span:Math.max(r.width,r.height)})
+  const auto=avoidFace(distinctWindow(box,im.width,im.height,plain),box,face,im.width,im.height)
+  const full=auto&&!plain.some(p=>nearDuplicate(p,auto))&&(!row.tag||auto.rail)
+  const crop=source&&(neck||lockedDetail||!full||row.tag)&&!slot.silent?source:full?auto:null
+  if(!crop)continue
+  const png=crop.width?paintEvidence(im,crop,row,slot.silent):paint(im,crop,row,slot.silent)
   if(png.length>9*1024*1024)continue
-  locked[i]=png;regions[i]=crop;used.push(crop)
+  locked[i]=png;regions[i]=crop;used.push(crop);targets.add(String(box))
  }
  return {locked,regions}
 }
