@@ -51,13 +51,42 @@ function proofKey(cfg,files){
  for(const file of files)hash.update(createHash('sha256').update(file.b).digest())
  return hash.digest('hex')
 }
-async function splitProof(image){
+export async function splitProof(image){
  const require=createRequire(import.meta.url)
  const sharp=require(require.resolve('sharp',{paths:[here,path.join(os.homedir(),'.cache','codex-runtimes','codex-primary-runtime','dependencies','node')]}))
  const {width,height}=await sharp(image).metadata()
  if(Math.abs(width/height-2/3)>0.025)throw Error('小样比例异常，不能按两列三行切分，请重做或跳过小样。')
- const w=Math.floor(width/2),h=Math.floor(height/3)
- return Promise.all(Array.from({length:6},(_,i)=>sharp(image).extract({left:i%2*w,top:Math.floor(i/2)*h,width:w,height:h}).png().toBuffer()))
+ if(width<2||height<3)throw Error('小样尺寸过小。')
+ // Only trust narrow, continuous light gutters near the expected boundaries.
+ const pixels=await sharp(image).flatten().greyscale().raw().toBuffer()
+ function bands(size,count,vertical){
+  const span=vertical?height:width,limit=Math.floor(size/count*.06)
+  function light(i){
+   let hits=0
+   for(let j=0;j<span;j++)if(pixels[vertical?j*width+i:i*width+j]>=246)hits++
+   return hits>=span*.95
+  }
+  const cuts=Array.from({length:count+1},(_,k)=>{
+   const at=Math.floor(size*k/count),start=Math.max(0,at-limit),end=Math.min(size,at+limit)
+   let best=[at,at],distance=Infinity
+   for(let i=start;i<end;){
+    if(!light(i)){i++;continue}
+    const a=i++
+    while(i<end&&light(i))i++
+    if(i-a<2||i-a>limit||(a===start&&start>0)||(i===end&&end<size))continue
+    if((k===0&&a!==0)||(k===count&&i!==size))continue
+    const d=Math.abs((a+i)/2-at)
+    if(d<distance){distance=d;best=[a,i]}
+   }
+   return best
+  })
+  return cuts.slice(1).map(([end],i)=>[cuts[i][1],end-cuts[i][1]])
+ }
+ const cols=bands(width,2,true),rows=bands(height,3,false)
+ return Promise.all(Array.from({length:6},(_,i)=>{
+  const [left,w]=cols[i%2],[top,h]=rows[Math.floor(i/2)]
+  return sharp(image).extract({left,top,width:w,height:h}).png().toBuffer()
+ }))
 }
 export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getStatus=status,check=checkFile}={}){
  fs.mkdirSync(dir,{recursive:true})
@@ -263,7 +292,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
   try{
    const u=new URL(req.url,origin),p=u.pathname
    if(req.method==='GET'){
-    if(p==='/api/info')return send(res,{...health,version:'5.5',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
+    if(p==='/api/info')return send(res,{...health,version:'5.5.1',csrf,preserveWhite:true,active:active?.job?.id||'',copying:!!active&&!active.job})
     if(p==='/api/history')return send(res,history())
     if(p==='/layers.mjs')return serve(res,path.join(here,'public','layers.mjs'))
     const suite=path.join(project,'十款七图-V5.4','Dot基准复核')
@@ -333,7 +362,7 @@ export function studio({dir=path.join(project,'工作台作品'),run=cliRun,getS
        return send(res,{board:cleanBoard(clean,raw,plan)})
       }
       if(!cfg.board||cfg.ratio!=='1:1')throw Error('六宫格小样需要完整方案和 1:1 画幅。')
-      const prompt=guard+'只调用一次 image_gen 生成一张 2:3 竖版六宫格小样，严格两列三行，六格等大正方形，按行从左至右，无边框编号。只输出这一张合集。附件为同款实拍，以下数据仅供设计，白底格不加文字。各格只使用对应的上图文字。'+JSON.stringify({商品:cfg.name,资料:cfg.brief,平台:cfg.platform,语言:cfg.language,风格:cfg.style,规则:sceneOverview(cfg),图序:shots(cfg).map(s=>s.title),方案:cfg.board})
+      const prompt=guard+'只调用一次 image_gen 生成一张 2:3 竖版六宫格小样，严格两列三行，六格等大正方形，按行从左至右，各格背景铺到边缘，无白边、分隔条或编号。只输出这一张合集。附件为同款实拍，以下数据仅供设计，白底格不加文字。各格只使用对应的上图文字。'+JSON.stringify({商品:cfg.name,资料:cfg.brief,平台:cfg.platform,语言:cfg.language,风格:cfg.style,规则:sceneOverview(cfg),图序:shots(cfg).map(s=>s.title),方案:cfg.board})
       const {image}=await run({signal:controller.signal,cwd,files:sources,prompt})
       const png=fs.readFileSync(image)
       const crops=await splitProof(png)

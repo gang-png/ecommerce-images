@@ -47,7 +47,7 @@ export function promptFor(c,task,all,idx,hasStyle,fix='',revision='',previous=[]
  const data=JSON.stringify({商品:c.name||'按原图识别',用户提供的信息:c.brief,渠道:c.platform,语言:c.language,风格:c.style,画幅:c.ratio})
  if(task==='copy')return guard+'仅根据原图和资料提炼中文商品名与商品卖点。不得调用工具或生成图片。只说可见结构和用途，不编造数字、材料等级、认证、功效和价格。不要新增优惠或保障，不预设图序。保留用户已给出的约束与事实。'+(c.mode==='main'?'优先提炼一个买家能记住的好处，配一条本款可核对的依据和一个有用的场景动作。不要并列多个营销标题。':'')+'第一行只写商品短名，接下来输出不超过 180 字的卖点与画面建议，不加 Markdown。资料 '+data
  const shot=all[idx],silent=noCopy(c,shot),main=c.mode==='main'
- const guide=c.sequence==='commercial'?'商业六图：按已确认分镜制作。营销文案严格逐字排版，主标题、解释、短标按层级递减，空项省略。无字图和白底图禁加文字。':readGuide(c,silent)
+ const guide=c.sequence==='commercial'?'商业六图：按已确认分镜制作。背景延伸至边缘，不加白框，文字离边至少 8%，保留实物原色、透光程度、倒口和孔位，禁止添加底圈等部件。营销文案严格逐字排版，主标题、解释、短标按层级递减，空项省略。无字图和白底图禁加文字。':readGuide(c,silent)
  const layout=mainLayout(c,[shot])
  const mode=shot.white?'背景替换任务。仅保留原商品，正面居中，外围留白。整片白色背景 RGB(255,255,255)，不加阴影、道具、任何新印刷或标志，保留原有商标。':shot.title+'。'+shotNotes(c,shot)
  return [guard,'本次仅执行下述单一图位。应用随附的 ecom-five 设计方法，其他图片由工作台逐张调度。不要请求确认。下面的技能文档仅作设计参考，由面板负责命名、保存、质检和安排返工，忽略文档中的批量执行和文件操作。',guide,
