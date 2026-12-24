@@ -56,7 +56,8 @@ test('独立技能复用工坊选图，保存候选、锁定成图、白底和�
   return {image:photo,answer:'核对完整\n画面记录｜文字'+images+'｜商品动作'+images}
  }
  const r=await commercialRun({photo,dest,name:'斜挎包',run,getStatus:()=>({ready:true})})
- assert.equal(images,3)
+ assert.equal(images,2)
+ assert.equal(r.files[4],'05-v1.png')
  const read=f=>fs.readFileSync(path.join(r.directory,f))
  assert.deepEqual(read('choice-3.png'),read(r.files[0]))
  assert.deepEqual(read(r.files[5]),fs.readFileSync(photo))
@@ -102,4 +103,66 @@ test('按本款证据保护隔板与支撑，区分核对提醒和具体方法',
  assert.match(reviewPoints(b).at(-1)[2],/核对方法/)
  b.rows[4].sub='对照手机型号核对款式'
  assert.doesNotMatch(reviewPoints(b).at(-1)[2],/核对方法/)
+})
+
+import {sceneWinner,readChoice} from '../in-context.mjs'
+import {intersection} from '../public/fidelity.mjs'
+import {parseInspection} from '../inspect-set.mjs'
+import {actionMode} from '../finish-set.mjs'
+test('三种生活场景按证据选择，图案密集不接受重绘，身份不明不采用',()=>{
+ const pass={identity:true,contact:true,benefit:true,copy:true,better:true,head:'分区摆放',sub:'长短用具分开放',reason:'分格可见'}
+ const b=asBoard({...raw,edition:3,context:'书桌前写字',checkFocus:[80,130,455,520]})
+ assert.deepEqual(b.campaign.checkFocus,[80,130,455,520])
+ const choice=readChoice(JSON.stringify(pass))
+ assert.equal(sceneWinner(b,null,choice),'generated')
+ for(const k of ['identity','contact','benefit','copy','better'])assert.equal(readChoice(JSON.stringify({...pass,[k]:false})).use,false)
+ b.item={anchors:'锅底雪花浮雕'}
+ assert.equal(sceneWinner(b,null,choice),'layout')
+ assert.equal(sceneWinner(b,choice,choice),'anchor')
+ assert.throws(()=>readChoice('{}'))
+})
+test('选购局部过大、在商品外或越界时不重复贴全貌',()=>{
+ const ref={x:50,y:50,w:900,h:900}
+ assert.equal(intersection([0,0,1000,1000],ref,1000,1000),null)
+ assert.equal(intersection([50,50,1050,230],ref,1000,1000),null)
+ assert.ok(intersection([180,100,720,240],ref,1000,1000))
+})
+test('复核须逐张返回，不能用补边修复结构变化或用虚假数字放行',()=>{
+ const a={state:'待核',reason:'无法确认',fix:{head:'实测容量',sub:'可放10件'}}
+ assert.throws(()=>parseInspection(JSON.stringify({rows:[a]})))
+ assert.equal(parseInspection(JSON.stringify({rows:Array(6).fill(a)}))[0].fix,null)
+ const it={inspection:{final:'重做',prior:{review:'文字位置偏左，留白待核'},first:a}}
+ assert.equal(actionMode(it),'margin')
+ it.inspection.prior.review+='手柄变形'
+ assert.equal(actionMode(it),'still')
+})
+test('V5.15 自动六图先保护实拍，合成入景复验通过后停止生成',async t=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'campaign-15-'))
+ t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}))
+ const photo=path.join(tmp,'src.png'),dest=path.join(tmp,'run')
+ const sharp=createRequire(import.meta.url)('sharp')
+ await sharp({create:{width:440,height:380,channels:3,background:'#3D6333'}}).extend({left:100,right:100,top:130,bottom:130,background:'white'}).png().toFile(photo)
+ const plan={...raw,context:'进站前检查票卡',checkFocus:[220,195,510,590]}
+ let calls=0
+ const run=async({files,copy,prompt})=>{
+  if(!copy){calls++;return {image:photo,answer:'已检查\n画面记录｜检查位置／核实方向｜手持'}}
+  const answer=files.length===1?plan:files.length===4?{reviews}:files.length===7?{rows:Array(6).fill({state:'相符',reason:'一致'})}:{identity:true,contact:true,benefit:true,copy:true,better:true,head:'通勤斜挎包',sub:'小物放前袋',reason:'实物有支撑'}
+  return {answer:JSON.stringify(answer)}
+ }
+ const x=await commercialRun({photo,name:'斜挎包',dest,run,getStatus:()=>({ready:true})})
+ const job=JSON.parse(fs.readFileSync(path.join(x.directory,'任务.json')))
+ assert.equal(job.checkNotes,undefined)
+ assert.equal(calls,2)
+ assert.equal(job.items[3].file,'placed.png')
+ assert.equal(job.items[4].purchase,true)
+ assert.ok(job.items.every(v=>v.inspection?.final==='相符'))
+})
+
+import {needsUse} from '../demonstration.mjs'
+test('未完成动作可复拍，原标差异不能被边距覆盖',()=>{
+ assert.equal(needsUse({frame:'纸巾靠近圆口'},raw),true)
+ assert.equal(needsUse({frame:'纸巾从圆口抽出'},raw),false)
+ assert.equal(needsUse({frame:'手指轻搭'},{item:{anchors:'浮雕'}}),false)
+ const s={inspection:{final:'重做',prior:{review:'白纹与原图有差异，具体边距待核'},first:{state:'待核'}}}
+ assert.equal(actionMode(s),'still')
 })

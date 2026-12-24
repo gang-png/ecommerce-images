@@ -24,7 +24,7 @@ export async function reserveStill(file,board,i){
    const u=new URL(r.request().url())
    if(u.origin!=='http://localhost')return r.abort()
    if(u.pathname==='/')return r.fulfill({body:'<!doctype html>',contentType:'text/html'})
-   if(!['/creative.mjs','/covers.mjs','/layers.mjs','/selling.mjs','/campaign.mjs','/poster.mjs','/evidence.mjs'].includes(u.pathname))return r.abort()
+   if(!['/creative.mjs','/fidelity.mjs','/covers.mjs','/layers.mjs','/selling.mjs','/campaign.mjs','/poster.mjs','/evidence.mjs'].includes(u.pathname))return r.abort()
    return r.fulfill({path:here+'/public'+u.pathname,contentType:'text/javascript'})
   })
   await page.goto('http://localhost/')

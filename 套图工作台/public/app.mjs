@@ -241,7 +241,7 @@ function jobView(){
  let body='<div class="panel viewer">'+bar(running?'正在生成':'结果预览',done+' / '+j.items.length,tools)
  body+='<div class="hero">'+(it.file?stage(file(j,it.file)):'<div class="stage"><div class="wait">'+(running?icon('LoaderCircle','spin'):icon('Image'))+'<b>'+it.title+'</b>'+(running?focus===j.step?'生成中，请稍候':'等待制作':'本图尚未完成')+'</div></div>')+'<div class="heroInfo result"><div class="previewTitle">图位与进度</div><div class="reviewList">'
  body+=j.items.map((r,i)=>'<button data-item="'+i+'" class="'+(i===focus?'on':'')+'">'+(r.file?'<img alt="" src="'+file(j,r.file)+'">':icon(running&&j.step===i?'LoaderCircle':'Image',running&&j.step===i?'spin':''))+r.title+'<span>'+(r.file?(/需重做|需要重做/.test(r.review)?'需重做':r.unknown||r.problems.length||/待核/.test(r.review)?'待核':'已出图'):running&&j.step===i?'制作中':'')+'</span></button>').join('')
- body+='</div></div></div><div class="jobtext">'+safe(j.note)+(j.cfg.board?.item?.uncertain?'<br><b>品类待核，暂勿上架。</b> '+safe(j.cfg.board.item.check):'')+(j.items.some(x=>x.fieldSource)?'<br>已校正生成白底的近白背景，原稿保存在任务目录。请核对袖标、衣缘和实际商品。':'')+(j.automatic?'<br>全自动 · 原片排版 '+j.items.filter(r=>r.crop).length+' 张 · 原件或补白 '+j.items.filter(r=>r.original||r.padded).length+' 张 · 已生成 '+j.items.filter(r=>r.file&&!r.original&&!r.layout).length+' 张 · 自动返工 '+j.items.filter(r=>r.previous).length+' 张':'')+'</div><div class="buttons">'
+ body+='</div></div></div><div class="jobtext">'+safe(j.note)+(j.cfg.board?.item?.uncertain?'<br><b>品类待核，暂勿上架。</b> '+safe(j.cfg.board.item.check):'')+(j.items.some(x=>x.fieldSource)?'<br>已校正生成白底的近白背景，原稿保存在任务目录。请核对袖标、衣缘和实际商品。':'')+(j.automatic?'<br>全自动 · 原片排版 '+j.items.filter(r=>r.crop).length+' 张 · 实拍配场景 '+j.items.filter(r=>r.scene&&r.layout).length+' 张 · 原件或补白 '+j.items.filter(r=>r.original||r.padded).length+' 张 · 已生成 '+j.items.filter(r=>r.file&&!r.original&&!r.layout).length+' 张 · 自动返工 '+j.items.filter(r=>r.previous).length+' 张':'')+'</div><div class="buttons">'
  if(j.cfg.board?.sales)body+='</div><details class="strategy11"><summary>查看购买理由、整套卖点与备选标题 · 三案对照</summary>'+buyerPanel(j.cfg.board,safe,false,j.variants?.map(f=>file(j,f)))+'</details><div class="buttons">'
  if(done&&j.cfg.mode==='main')body+=btn('inspect','LayoutGrid','缩略图自检')
  if(running)body+=btn('stop','CircleStop','停止任务')
@@ -257,7 +257,7 @@ function jobView(){
  }
  body+='</div></div>'
  if(it.file){
- body+='<div class="panel samples">'+bar('本图检查',safe(it.size||'未测尺寸'),(it.previous||it.priorId)?btn('before','History','查看上版','quiet'):'')+'<p class="warnText">'+safe(it.problems.join('，')||(it.unknown&&!it.size?'未完成尺寸检查':'未发现尺寸偏差。请核实商品外观和文字。'))+'</p><p class="descr">'+safe(it.review||'未返回文字意见。')+'</p></div>'
+ body+='<div class="panel samples">'+bar('本图检查',safe(it.size||'未测尺寸'),(it.previous||it.priorId)?btn('before','History','查看上版','quiet'):'')+'<p class="warnText">'+safe(it.problems.join('，')||(it.unknown&&!it.size?'未完成尺寸检查':'未发现尺寸偏差。请核实商品外观和文字。'))+'</p><p class="descr">'+safe(it.review||'未返回文字意见。')+'</p>'+inspectionPanel(it,safe)+'</div>'
  }
  const scroll=$('right').querySelector('.result .reviewList')?.scrollTop||0
  $('right').innerHTML=body
@@ -562,3 +562,10 @@ async function boot(){
  setInterval(poll,1800)
 }
 boot()
+
+function inspectionPanel(it,escape){
+ if(!it.inspection&&!it.scene&&!it.purchase)return ''
+ const kind=it.purchase?'选购依据 · 实拍对照':it.scene?(it.placement?.use?'实拍商品合入场景':it.choice?.use?'场景生成 · 已比对原片':'生活环境与实拍分层'):it.demo?.use?'操作复拍 · 核对实际接触':it.actionCheck?.used?(it.actionCheck.mode==='still'?'原片结构示意，未演示动作':'原画面增加安全边距'):'原片复核'
+ const records=[['初审',it.inspection?.first?.reason],['重排复验',it.inspection?.recheck?.reason],['操作复验',it.actionCheck?.reason],['接触点复拍',it.demo?.reason],['实拍合成',it.placement?.reason],['场景候选',it.choice?.reason]].filter(([,s])=>s)
+ return '<details class="check12"><summary>'+escape(kind)+'</summary>'+records.map(([k,s])=>'<p><b>'+k+'</b>　'+escape(s)+'</p>').join('')+'<small>视觉复核无法验证尺寸、附件或实际性能。</small></details>'
+}

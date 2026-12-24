@@ -1,3 +1,4 @@
+import {purchaseCard} from './fidelity.mjs'
 import {decode} from './layers.mjs'
 import {parts,photoBounds} from './covers.mjs'
 import {theme} from './selling.mjs'
@@ -7,7 +8,7 @@ import {canCompare} from './campaign.mjs'
 
 // Three distinct compositions. Keep original RGB and aspect ratio inside the photo field.
 export function composition(c,i){
- if(c.edition!==2)return i
+ if(c.edition!==2&&c.edition!==3)return i
  // Rotate the three designs across products instead of always giving one pitch a dark banner.
  const offset=Array.from(c.facts).reduce((n,s)=>(n+s.codePointAt(0))%3,0)
  return (i+offset)%3
@@ -38,7 +39,7 @@ export async function creativeSet(src,board,plan,cfg){
   const i=composition(c,position)
   const [head,sub]=idea.plan[0]
   const tall=rect.w/rect.h<.82
-  const rail=tall&&(i!==1||c.edition===2&&rect.w/rect.h<.61)
+  const rail=tall&&(i!==1||c.edition>=2&&rect.w/rect.h<.61)
   const side=rail&&i===2
   const dark=i===0,foreground=dark?paper:ink
   const top=i===1,band=top?342:354
@@ -63,7 +64,7 @@ export async function creativeSet(src,board,plan,cfg){
    const line=y+(top?152:102)
    text(head,x,line,112,1118-x,foreground,true)
    if(!top)fill(dark?paper:accent,x,line+98,70,9)
-   text(sub,x+(top?0:94),line+103,c.edition===2?64:57,top?995:947,foreground)
+   text(sub,x+(top?0:94),line+103,c.edition>=2?64:57,top?995:947,foreground)
   }
   result.variants.push(cv.toDataURL())
  }
@@ -72,10 +73,18 @@ export async function creativeSet(src,board,plan,cfg){
   result.locked[hero]=selected
   result.regions[hero]={x:rect.x,y:rect.y,width:rect.w,height:rect.h,cover:true}
  }
+ const decision=hero+4
+ if(c.edition===3&&plan[decision]&&!plan[decision].silent&&!board.rows[decision].tag){
+  const png=purchaseCard(im,rect,board,board.rows[decision])
+  if(png.length<=9*1024*1024){
+   result.locked[decision]=png
+   result.regions[decision]={x:rect.x,y:rect.y,width:rect.w,height:rect.h,purchase:true}
+  }
+ }
  const detail=hero+2,crop=sourceWindow(c.focus,w,h,null)
  if(crop&&!plan[detail].silent){
   const row=board.rows[detail]
-  const png=c.edition===2&&!row.tag?detailMap(im,rect,crop,row,board.sales):poster(im,crop,row,board.sales,'结构细节')
+  const png=c.edition>=2&&!row.tag?detailMap(im,rect,crop,row,board.sales):poster(im,crop,row,board.sales,'结构细节')
   if(png.length<=9*1024*1024){result.locked[detail]=png;result.regions[detail]=crop}
  }
  return result
