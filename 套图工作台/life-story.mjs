@@ -15,10 +15,11 @@ export function supportsStory(board){
  return !!(v?.story===17&&v.moment&&v.touch&&v.result&&!board.wear&&!denseArtwork(board))
 }
 export function storyPrompt(cfg,i,feedback=''){
+ const v18=cfg.board.campaign.visual.retail===18
  const b=cfg.board,c=b.campaign,v=c.visual
  return guard+'只用内置image_gen一次，制作一张独立1:1真人使用场景广告。附件一是商品唯一外观依据。拍成一张自然的环境人像，真实使用中景，成年使用者上半身或侧脸、前臂和手连贯可见，视线或身体朝向任务，不看镜头。结合此场合选择合适的成年使用者和自然衣着，避免千篇一律的米色家居服与摆拍。人物在后景一侧，商品在前景另一侧占画宽约一半，身份特征清楚，完整，不能裁掉主要部件。真实地点以少量陈设交代，使用者的手必须在商品的明确部位真实发力且产生可见的结果。不让手只靠近，不用指点代替使用。动作优先于摆拍。若有小物，需看到物品已进入开口、落在托面或被夹住，而非悬空。小件与手掌保持真实相对尺寸，不为构图而放大商品。不得以性别刻板印象指定商品受众。禁止在未知部位开盖、造孔、添加不可见五金。原片视角、轮廓、颜色、方向、原标文字图案、压纹、扣件和数量完全保留。套组全部入镜，不能把支撑物当附件；分离视图的配件按物理常识单独放在台面上，不准凭空装配。镜头透视、桌面和商品接触阴影、握持皮肤受力及主光方向统一。不要拼贴、框线、第二个同款或缩略图。仅排两行'+cfg.language+'广告文案，标题约4到8字，副句6到14字。优先采用给出的标题和副句，若与真实动作不符，改成只说画面当下真实作用的短句。不能虚构数据、适配、性能或承诺。留出干净空间，文字与四边均留12%以上距离，字形清晰，色板与整套协调。完成后据实描述看到的接触点和画面的文案。'+
- (feedback?'附件二为落选稿，要改正下面列明的问题，有冲突一律以附件一为准。':'')+
- JSON.stringify({品名:cfg.name,资料:cfg.brief,可见:c.facts,未知:c.unknown,时刻:v.moment,触点:v.touch,动作结果:v.result,必须保留:v.avoid,机位:v.angle,环境色:v.surface,标题:b.rows[i].head,副句:b.rows[i].sub,避免重复近景:b.rows[i-2].head,主色:b.sales.ink,修正:feedback})
+ (v18?'先锁定商品实际比例、易错部位和标识再安排手。不要把小件做成巨物。让人和商品在相近焦平面，机位贴近动作，手从侧后方进入，指肚自然压住远离商标、孔位的小段边缘，人物与前臂不能出框断开。小字区域与镜头尽量平行，商品位置留出看清原标的空间，不能为了展示手指扩大孔洞。画面中只说可见结果，禁止先后动作和第二只手的推断。'+(feedback?'重拍仅按原片另取低遮挡动作。舍弃前次构图，不要重画原标，标题和副句相应重写。':''):feedback?'附件二为落选稿，要改正下面列明的问题，有冲突一律以附件一为准。':'')+
+ JSON.stringify({品名:cfg.name,资料:cfg.brief,可见:c.facts,未知:c.unknown,时刻:v.moment,触点:v18&&feedback&&v.backup?v.backup:v.touch,动作结果:v18&&feedback&&v.backup?'仅描述新动作已经达成的可见结果':v.result,必须保留:v.avoid,机位:v.angle,环境色:v.surface,标题:b.rows[i].head,副句:b.rows[i].sub,避免重复近景:b.rows[i-2].head,主色:b.sales.ink,修正:feedback})
 }
 
 export function interactionVerdict(answer){
@@ -43,7 +44,7 @@ export async function directLife({job,base,signal,run,check=checkFile}){
   const file=n?'life-repair.png':'life-story.png',candidate=path.join(base,file)
   const prior=history[0]
   if(!fs.existsSync(candidate)){
-   const files=n?[photo,path.join(base,prior.file)]:[photo]
+   const files=n&&b.campaign.visual.retail!==18?[photo,path.join(base,prior.file)]:[photo]
    const {image}=await run({cwd:base,files,signal,prompt:storyPrompt(cfg,i,prior?.reason)})
    if(signal.aborted)return
    fs.copyFileSync(image,candidate,fs.constants.COPYFILE_EXCL)

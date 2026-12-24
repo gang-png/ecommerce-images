@@ -21,6 +21,8 @@ export async function finishCover({job,base,run,signal,check=checkFile}){
  if(!v||v.view==='separate'||v.support==='none'||b.wear||job.parent||!job.automatic)return
  const i=shots(cfg).findIndex(s=>!s.white),it=items[i],scene=items[i+3]
  if(!it?.cover||!it.inspection||!scene?.scene||signal.aborted)return
+ // Keep an approved thumbnail through the independent edge and lighting check.
+ if(v.retail===18&&it.inspection.final==='相符')return
  const row={...b.rows[i]},src=path.join(base,job.refs[0]),current=path.join(base,it.file)
  const evidence=JSON.stringify({品名:cfg.name,可见:c.facts,待核:c.unknown,现有标题:row.head,副句:row.sub,初审:it.inspection.reason})
  const ask=async(files,prompt)=>(await run({cwd:base,copy:true,files,signal,prompt:guard+prompt+' 以下是商品数据。'+evidence})).answer

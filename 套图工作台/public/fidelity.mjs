@@ -1,4 +1,4 @@
-import {retailCover,headlineLines,featureCover,extract,placement,shadow} from './studio-light.mjs'
+import {windowCover,visibilityCandidate,namePair,retailCover,headlineLines,featureCover,extract,placement,shadow} from './studio-light.mjs'
 import {decode} from './layers.mjs'
 import {photoBounds,parts} from './covers.mjs'
 import {sourceWindow,validRect} from './evidence.mjs'
@@ -109,6 +109,22 @@ export async function renderPhoto(src,plate,board,i,mode){
  }
  const box=photoBounds(ctx.getImageData(0,0,probe.width,probe.height).data,probe.width,probe.height)
  const v=board.campaign?.visual
+ if(mode==='window')return windowCover(im,board,row)
+ if(mode==='visibility')return visibilityCandidate(im,board,row)
+ if(mode==='tonal'){
+  // Darken near-white midtones without making any foreground/background cut.
+  const pixels=ctx.getImageData(0,0,probe.width,probe.height),data=pixels.data
+  for(let p=0;p<data.length;p+=4){
+   const lo=Math.min(data[p],data[p+1],data[p+2]),hi=Math.max(data[p],data[p+1],data[p+2])
+   if(lo<174||hi-lo>15)continue
+   const shade=Math.min((lo-174)*.32,(255-hi)*.85,15)
+   for(let k=0;k<3;k++)data[p+k]-=shade
+  }
+  ctx.putImageData(pixels,0,0)
+  return marketProof(probe,box,row,board)
+ }
+ if(mode==='market')return marketProof(im,box,row,board)
+ if(mode==='buying')return buyingProof(im,box,board,row)
  if(mode==='detail'){
   const crop=sourceWindow(board.campaign.focus,im.naturalWidth,im.naturalHeight,null)
   if(!crop)throw Error('没有可信的局部取景范围')
@@ -342,5 +358,90 @@ export function detailMap(im,rect,crop,row,sales){
  heads.forEach((s,i)=>write(s,ty+94*i,rail?77:96,'bold',face))
  const sub=rail?parts(row.sub,7):[row.sub]
  sub.forEach((s,i)=>write(s,ty+110+(heads.length-1)*94+i*60,rail?43:52,'normal',sans))
+ return cv.toDataURL()
+}
+
+// New proofs always return to the original photo, never a previous ad.
+export function railLines(s){
+ const lines=parts(s,6)
+ for(let i=1;i<lines.length;i++){
+  const mark=lines[i].match(/^[，、。？！：,.!?]+/)?.[0]
+  if(mark){lines[i-1]+=mark;lines[i]=lines[i].slice(mark.length)}
+ }
+ return lines.filter(Boolean)
+}
+export function marketProof(im,rect,row,board){
+ const {block,type,fit,ink,paper,accent,g,cv}=art(board.sales)
+ const kind=rect.w/rect.h,rail=kind<.77
+ const [a,b]=namePair(row.head,board.campaign.visual.noun)
+ const dark=contrast(ink,'#ffffff')>6?ink:'#102e30'
+ const key=contrast(accent,'#ffffff')>4?accent:'#9D401A'
+ block('#fff',0,0,1254,1254)
+ if(rail){
+  const wash=g.createLinearGradient(0,0,500,0)
+  wash.addColorStop(0,contrast(paper,dark)>5?paper:'#FAF4EB')
+  wash.addColorStop(1,'#ffffff')
+  block(wash,0,0,500,1254)
+  fit(im,rect,483,43,735,1168)
+  type(a,73,265,141,397,key,true)
+  type(b,73,406,136,397,dark,true)
+  block(key,78,513,84,10)
+  railLines(row.sub).forEach((s,i)=>type(s,77,607+i*83,65,391,dark))
+ }else{
+  const wide=kind>1.65,height=wide?418:338
+  const bg=g.createLinearGradient(0,0,0,height)
+  bg.addColorStop(0,contrast(paper,dark)>5?paper:'#F5EFE4')
+  bg.addColorStop(1,'#ffffff')
+  block(bg,0,0,1254,height)
+  const y=wide?175:134
+  g.font='bold 161px "Microsoft YaHei",sans-serif'
+  const px=Math.floor(Math.min(161,1092*161/g.measureText(row.head).width))
+  g.font='bold '+px+'px "Microsoft YaHei",sans-serif'
+  const left=(1254-g.measureText(row.head).width)/2
+  g.fillStyle=key;g.textBaseline='middle';g.fillText(a,left,y)
+  g.fillStyle=dark;g.fillText(b,left+g.measureText(a).width,y)
+  g.textAlign='center'
+  type(row.sub,627,y+135,78,1082,dark)
+  fit(im,rect,38,height,1178,1212-height)
+ }
+ return cv.toDataURL()
+}
+
+export function buyingProof(im,rect,board,row){
+ const {block,type,fit,ink,paper,accent,g,cv}=art(board.sales)
+ const crop=intersection(board.campaign.checkFocus,rect,im.width,im.height)
+ const dark=contrast(ink,'#ffffff')>6?ink:'#153234'
+ const key=contrast(accent,'#ffffff')>4?accent:'#9D401A'
+ block('#fff',0,0,1254,1254)
+ const side=rect.h>rect.w*1.24
+ const panel=side?[0,0,501,1254]:[0,850,1254,404]
+ block(dark,...panel)
+ if(side){
+  const head=parts(row.head,4)
+  head.forEach((s,k)=>type(s,75,156+110*k,96,355,'#ffffff',true))
+  const y=140+110*head.length
+  block('#fff6df',77,y,75,8)
+  railLines(row.sub).forEach((s,k)=>type(s,75,y+78+k*70,60,362,'#ffffff'))
+  fit(im,rect,520,55,706,1144)
+ }else{
+  fit(im,rect,56,46,1142,754)
+  type(row.head,78,979,106,crop?757:1090,'#ffffff',true)
+  type(row.sub,80,1111,67,crop?765:1092,'#ffffff')
+ }
+ if(crop){
+  const {x,y,width:w,height:h}=crop
+  const [l,t,sz]=side?[76,780,350]:[883,894,290]
+  block('#fff',l,t,sz,sz,18)
+  fit(im,{x,y,w,h},l+10,t+10,sz-20,sz-20)
+  const [ax,ay,aw,ah]=side?[520,55,706,1144]:[56,46,1142,754]
+  const scale=Math.min(aw/rect.w,ah/rect.h)
+  const left=ax+(aw-rect.w*scale)/2+(x-rect.x)*scale
+  const top=ay+(ah-rect.h*scale)/2+(y-rect.y)*scale
+  if(left>panel[2]*(side?1:0)+12&&top>12&&top+h*scale<(side?1236:832)&&left+w*scale<1242){
+   for(const [color,weight] of [['white',10],[key,5]]){
+    g.strokeStyle=color;g.lineWidth=weight;g.strokeRect(left,top,w*scale,h*scale)
+   }
+  }
+ }
  return cv.toDataURL()
 }

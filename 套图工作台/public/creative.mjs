@@ -1,4 +1,4 @@
-import {heroArt,extract,retailCover} from './studio-light.mjs'
+import {heroArt,extract,retailCover,shopCover} from './studio-light.mjs'
 import {detailMap,purchaseCard} from './fidelity.mjs'
 import {decode} from './layers.mjs'
 import {parts,photoBounds} from './covers.mjs'
@@ -36,9 +36,10 @@ export async function creativeSet(src,board,plan,cfg){
  }
  const hero=plan.findIndex(s=>!s.white)
  if(hero<0||plan[hero].silent)return result
- const subject=c.visual&&c.visual.story!==17?extract(im):null
+ const subject=c.visual&&(c.visual.story!==17||c.visual.retail===18)?extract(im):null
  for(const [position,idea] of c.concepts.entries()){
   const i=composition(c,position)
+  if(c.visual?.retail===18){result.variants.push(shopCover(im,rect,subject,idea,i,board));continue}
   if(c.visual?.story===17){result.variants.push(retailCover(im,rect,idea,i,board.sales));continue}
   if(subject){result.variants.push(heroArt(subject,idea,i,board));continue}
   const [head,sub]=idea.plan[0]

@@ -12,7 +12,7 @@ function canvas(w=N,h=N){
  return g
 }
 // Extract an opaque subject from a verified white photograph. Interior colors stay in source space.
-export function extract(im){
+export function extract(im,proof=false){
  const z=Math.min(1,2100/Math.max(im.width,im.height))
  const w=Math.round(im.width*z),h=Math.round(im.height*z),g=canvas(w,h)
  g.drawImage(im,0,0,w,h)
@@ -22,7 +22,7 @@ export function extract(im){
  function fill(k,outer){
   let n=0,t=0,core=0
   const add=i=>{
-   if(mask[i]||d[i]>(outer?6:3))return
+   if(mask[i]||d[i]>(proof?10:outer?6:3))return
    mask[i]=1;q[n++]=i;if(!d[i])core++
   }
   add(k)
@@ -33,9 +33,9 @@ export function extract(im){
    if(j>=w)add(j-w)
    if(j<sz-w)add(j+w)
   }
-  if(outer||n>Math.max(135,sz*.0009)&&core>n*.88){
+  if(outer||n>Math.max(135,sz*.0009)&&core>n*(proof?.50:.88)){
    for(let i=0;i<n;i++){
-    const j=q[i];p[4*j+3]=clamp((d[j]-2)*45,0,255)
+    const j=q[i];p[4*j+3]=proof?0:clamp((d[j]-2)*45,0,255)
    }
   }
  }
@@ -57,7 +57,7 @@ export function extract(im){
  const sw=Math.min(w,hi+6)-lo,sh=Math.min(h,bottom+6)-top
  const cut=canvas(sw,sh)
  cut.drawImage(g.canvas,lo,top,sw,sh,0,0,sw,sh)
- return {img:cut.canvas,width:sw,height:sh,brightness:total/count,aspect:sw/sh}
+ return {img:cut.canvas,coverage:count/(sw*sh),width:sw,height:sh,brightness:total/count,aspect:sw/sh}
 }
 export function framing(aspect,variant,words){
  const side=aspect<.73&&(variant!==1||aspect<.56)&&words<=9
@@ -276,7 +276,7 @@ export function retailTitle(head){
  const cut=noun&&head.length-noun.length>=2?head.length-noun.length:Math.ceil(head.length/2)
  return [head.slice(0,cut),head.slice(cut)]
 }
-export function retailCover(im,box,idea,index,sales){
+export function retailCover(im,box,idea,index,sales,noun){
  const g=canvas(),t=theme(sales),[head,sub]=idea.plan[0],white='#ffffff'
  const aspect=box.w/box.h
  const ink=contrast(t.ink,white)>7?t.ink:'#14292E'
@@ -285,7 +285,7 @@ export function retailCover(im,box,idea,index,sales){
  const rail=aspect<.72&&(index!==1||aspect<.49)
  const bottom=!rail&&index===2
  const h=aspect>1.45?370:317
- const [a,b]=retailTitle(head)
+ const [a,b]=namePair(head,noun)
  const area=rail?[502,58,700,1138]:[51,bottom?48:h,1152,1206-h]
  const z=Math.min(area[2]/box.w,area[3]/box.h,3.3)
  const w=box.w*z,ph=box.h*z,x=area[0]+(area[2]-w)/2,y=area[1]+(area[3]-ph)/2
@@ -312,6 +312,146 @@ export function retailCover(im,box,idea,index,sales){
   g.fillStyle=index===2?accent:ink;g.fillText(b,left+g.measureText(a).width,py)
   if(center)g.textAlign='center'
   write(g,sub,center?627:94,py+Math.max(117,size*.84),73,1066,center?accent:ink,font,false)
+ }
+ return g.canvas.toDataURL()
+}
+
+// Preserve the product noun as a unit, including on very tall packshots.
+export function namePair(head,noun){
+ if(noun&&head.endsWith(noun)&&head.length>noun.length)return [head.slice(0,-noun.length),noun]
+ return retailTitle(head)
+}
+export function shopCover(im,rect,subject,idea,index,board){
+ const {visual:v}=board.campaign,t=theme(board.sales),[head,sub]=idea.plan[0]
+ if(!subject||index===1)return retailCover(im,rect,idea,index,board.sales,v.noun)
+ const g=canvas(),side=subject.aspect<.77,wide=subject.aspect>2.2
+ const bottom=index===2&&!side&&!wide
+ const bright=subject.brightness>167
+ const deep=lum(t.ink)<105?t.ink:'#173032'
+ const base=lum(t.paper)>210?t.paper:'#F8F4EB'
+ const dark=bright&&index===2
+ const from=dark?mix(deep,'#141C28',.4):mix(base,'#ffffff',.56)
+ const to=dark?mix(deep,'#92A6A2',.53):mix(base,deep,bright?.32:.12)
+ const dir=v.light==='right'?-1:1
+ const bg=g.createLinearGradient(dir===1?0:N,0,dir===1?N:0,N)
+ bg.addColorStop(0,from);bg.addColorStop(1,to)
+ g.fillStyle=bg;g.fillRect(0,0,N,N)
+ const area=side?[480,52,737,1131]:wide?[38,377,1178,630]:[43,bottom?45:316,1168,876]
+ const frame=placement(subject,area),{x,y,w,h}=frame
+ // Diffuse light, cast and contact shadows are below the product layer.
+ wash(g,dark?'#DBE2ED':bright?deep:'#FFFDF5',x+w*.52,y+h*.55,w*.8,h*.75,dark?.14:bright?.17:.8)
+ g.save();g.translate(627,627);g.rotate(-dir*.49)
+ for(const start of [-750,-552,422]){
+  const beam=g.createLinearGradient(start,0,start+158,0)
+  beam.addColorStop(0,'#ffffff00');beam.addColorStop(.33,'#ffffff');beam.addColorStop(.63,'#ffffff');beam.addColorStop(1,'#ffffff00')
+  g.globalAlpha=dark?.06:.24;g.fillStyle=beam;g.fillRect(start,-960,160,1920)
+ }
+ g.restore()
+ shadow(g,subject,frame,v,v.light,true)
+ const ink=dark?'#FFFDF6':deep
+ const accent=dark?'#FFD59C':contrast(t.accent,from)>4&&t.accent!==deep?t.accent:'#943918'
+ const [a,b]=namePair(head,v.noun),font='"Microsoft YaHei",sans-serif'
+ if(side){
+  const top=index===0?222:360
+  write(g,a,76,top,132,392,accent,font)
+  write(g,b,76,top+141,134,392,ink,font)
+  g.fillStyle=accent;g.fillRect(81,top+246,91,10)
+  parts(sub,6).forEach((s,j)=>write(g,s,80,top+327+j*77,64,394,ink,font,false))
+ }else{
+  const ty=bottom?997:wide?185:129
+  g.textBaseline='middle';g.font='bold 152px '+font
+  const px=Math.floor(Math.min(152,1082*152/g.measureText(head).width))
+  g.font='bold '+px+'px '+font
+  const left=wide?(N-g.measureText(head).width)/2:82
+  g.fillStyle=accent;g.fillText(a,left,ty)
+  g.fillStyle=ink;g.fillText(b,left+g.measureText(a).width,ty)
+  if(wide)g.textAlign='center'
+  write(g,sub,wide?627:88,ty+125,77,1074,ink,font,false)
+  if(wide){
+   // Show one continuous magnified strip, without implying extra pieces.
+   const sw=Math.min(subject.width*.61,subject.height*4.1)
+   const sh=Math.min(subject.height*.72,sw*.176)
+   g.fillStyle=dark?from:base;g.fillRect(0,1010,N,244)
+   g.drawImage(subject.img,(subject.width-sw)/2,(subject.height-sh)/2,sw,sh,0,1022,N,N*sh/sw)
+  }
+ }
+ return g.canvas.toDataURL()
+}
+
+// Only an extra candidate: no repainted contours, no artificial thickening of thin rods.
+export function visibilityCandidate(im,board,row){
+ const s=extract(im,true)
+ if(!s)return null
+ const thin=s.coverage<.32,wide=s.aspect>2.15
+ if(!(thin||wide||s.brightness>166))return null
+ const v=board.campaign.visual,t=theme(board.sales),g=canvas()
+ const pale=s.brightness>166
+ const bg=g.createLinearGradient(0,0,1050,N)
+ const dark=contrast(t.ink,'#ffffff')>7?t.ink:'#193F3C'
+ const light=pale?'#CBD4CE':'#F9F5EC',shade=pale?'#859D99':'#E6D2B5'
+ bg.addColorStop(0,light);bg.addColorStop(1,shade)
+ g.fillStyle=bg;g.fillRect(0,0,N,N)
+ g.save();g.translate(N/2,N/2);g.rotate(v.light==='right'?.55:-.55)
+ for(const x of [-670,-469,353,565]){
+  g.globalAlpha=.18
+  const beam=g.createLinearGradient(x,0,x+156,0)
+  beam.addColorStop(0,'#FFFFFF00');beam.addColorStop(.35,'#FFFFFF')
+  beam.addColorStop(.78,'#FFFFFF');beam.addColorStop(1,'#FFFFFF00')
+  g.fillStyle=beam;g.fillRect(x,-950,156,1900)
+ }
+ g.restore()
+ const side=s.aspect<.79
+ const frame=placement(s,side?[465,60,739,1110]:[42,wide?409:309,1170,wide?665:861])
+ shadow(g,s,frame,v,v.light,false)
+ const [a,b]=namePair(row.head,v.noun)
+ const font='"Microsoft YaHei",sans-serif'
+ const key=pale?'#772E13':'#963715'
+ if(side){
+  write(g,a,68,208,144,412,key,font)
+  write(g,b,68,358,131,411,dark,font)
+  parts(row.sub,6).forEach((line,k)=>write(g,line,74,513+k*84,68,372,dark,font,false))
+ }else{
+  const ty=wide?207:128
+  write(g,row.head,90,ty,wide?163:151,1075,dark,font)
+  write(g,row.sub,95,ty+140,75,1065,key,font,false)
+ }
+ return g.canvas.toDataURL()
+}
+
+// Compare a warm or cool window-lit original with the current commercial cover.
+export function windowCover(im,board,row){
+ const s=extract(im)
+ if(!s)return null
+ const v=board.campaign.visual,g=canvas(),t=theme(board.sales)
+ const side=s.aspect<.78,bright=s.brightness>169
+ const warm=/木|餐|厨房|茶|烤|锅|收纳|洗衣|纸巾/.test(row.head+v.noun)
+ const wash=g.createLinearGradient(0,0,N*.75,N)
+ const tones=bright?(warm?['#F6ECDD','#DBC1A3','#C5A98D']:['#E7EFF3','#ACC2CA','#8199A7']):(warm?['#FFF8E9','#F3E9D8','#DFD0BD']:['#F6F7F9','#E3E7E9','#C2CED1'])
+ tones.forEach((c,n)=>wash.addColorStop(n/2,c))
+ g.fillStyle=wash;g.fillRect(0,0,N,N)
+ g.save()
+ g.translate(627,627);g.rotate(v.light==='right'?.64:-.64)
+ g.filter='blur(27px)';g.fillStyle='#FFFFFF45'
+ for(let i=-2;i<3;i++)g.fillRect(i*372,-1170,242,2340)
+ g.restore()
+ const frame=placement(s,side?[482,68,721,1081]:[46,344,1162,823])
+ shadow(g,s,frame,v,v.light,true)
+ const font='"Microsoft YaHei",sans-serif',ink=contrast(t.ink,tones[1])>7?t.ink:'#122829'
+ const key=warm?'#83300D':'#7A2916'
+ const [a,b]=namePair(row.head,v.noun)
+ if(side){
+  write(g,a,68,246,141,407,key,font);write(g,b,68,386,141,407,ink,font)
+  g.fillStyle=key;g.fillRect(75,485,88,10)
+  const lines=parts(row.sub,6)
+  for(let i=1;i<lines.length;i++)if(/^[，。？！、]/.test(lines[i])){lines[i-1]+=lines[i][0];lines[i]=lines[i].slice(1)}
+  lines.forEach((line,k)=>write(g,line,73,596+k*84,69,391,ink,font,false))
+ }else{
+  g.font='bold 156px '+font
+  const px=Math.floor(Math.min(156,1090*156/Math.max(g.measureText(row.head).width,1)))
+  g.font='bold '+px+'px '+font
+  g.fillStyle=key;g.textBaseline='middle';g.fillText(a,75,138)
+  g.fillStyle=ink;g.fillText(b,75+g.measureText(a).width,138)
+  write(g,row.sub,81,272,78,1080,ink,font,false)
  }
  return g.canvas.toDataURL()
 }

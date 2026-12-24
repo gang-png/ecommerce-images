@@ -414,3 +414,124 @@ test('旧任务和关闭自动的任务不触发新候选',async()=>{
   for(const fn of [directLife,polishEvidence,fitScene])await fn({job,signal:new AbortController().signal,run:()=>assert.fail('不应生成')})
  }
 })
+
+import {commercialVerdict,onlyMargins,offerAllowed,retryPerson,reviewOffer,buyerHandling} from '../conversion.mjs'
+import {namePair} from '../public/studio-light.mjs'
+const salesBoard=(first=false)=>asBoard({...raw,edition:3,visual:{...act,retail:18,noun:'斜挎包',choice:'对比扣数，双扣再选',backup:'握住顶部提手'}},first)
+test('原片三案保留完整品名和现场选购依据，旧策划不补新字段',()=>{
+ assert.deepEqual(namePair('四轮洗衣篮推车架','推车架'),['四轮洗衣篮','推车架'])
+ const board=selectBoard(salesBoard(),reviews,false)
+ const saved=validate({...cfg,board}).board
+ assert.equal(saved.campaign.visual.retail,18)
+ assert.match(campaignPanel(saved.campaign,String),/对比扣数/)
+ assert.match(storyPrompt({...cfg,board},3,'遮挡'),/握住顶部提手/)
+ assert.equal(liveBoard().campaign.visual.retail,undefined)
+})
+test('仅文字边距问题可以转交排版检查，存在结构或方向风险必须保留返工',()=>{
+ assert.equal(onlyMargins('需重做，文字边距不足'),true)
+ for(const issue of ['拉片偏宽','浮雕方向翻转','商品错位','文字有误','比例不符','原标模糊','手指穿模']){
+  assert.equal(onlyMargins('文字偏低，'+issue),false)
+ }
+})
+test('首图和选购卡五项各自否决，禁用虚构承诺、重复标题和劝退式收尾',()=>{
+ const p={identity:true,clear:true,evidence:true,useful:true,better:true,reason:'部件和取舍清晰'}
+ assert.ok(commercialVerdict(p).use)
+ for(const k of Object.keys(p).slice(0,5)){
+  assert.equal(commercialVerdict({...p,[k]:false}).use,false)
+  assert.throws(()=>commercialVerdict({...p,[k]:null}))
+ }
+ const job={cfg:{...cfg,board:salesBoard()},items:[]}
+ assert.equal(offerAllowed(job,4,{head:'看看双扣',sub:'想用单扣就另选'},true),false)
+ assert.equal(offerAllowed(job,4,{head:'先看扣数',sub:'习惯双扣可以选这款'},true),true)
+ assert.equal(offerAllowed(job,4,{head:job.cfg.board.rows[0].head,sub:'习惯双扣可以选这款'},true),false)
+})
+test('仅两次中景落选才拍现场检查，手与商品接触证据不明即回退',async t=>{
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'buyer18-'))
+ t.after(()=>fs.rmSync(base,{recursive:true,force:true}))
+ const ref=path.join(base,'test.png')
+ fs.writeFileSync(ref,'test')
+ const items=Array.from({length:6},()=>({file:'test.png',inspection:{}}))
+ const job={automatic:true,refs:['test.png'],cfg:{...cfg,board:salesBoard()},items}
+ const it=items[3]
+ Object.assign(it,{scene:'scene.png',lifeProofs:[{reason:'遮挡'},{reason:'悬空'}]})
+ assert.ok(retryPerson(job,it))
+ assert.equal(retryPerson({...job,parent:'old'},it),false)
+ assert.equal(retryPerson(job,{...it,live:{use:true}}),false)
+ const run=async({copy})=>copy?{answer:JSON.stringify({...evidence,contact:false})}:{image:ref}
+ await buyerHandling({job,base,run,signal:new AbortController().signal,check:()=>({size:'1254',problems:[]})})
+ assert.equal(it.file,'test.png')
+ assert.equal(it.handling.use,false)
+ assert.ok(!retryPerson(job,it))
+})
+test('白底前置时保留第一个图位，实际渲染首图和选购卡后独立选片',async t=>{
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'offer18-'))
+ t.after(()=>fs.rmSync(base,{recursive:true,force:true}))
+ const sharp=createRequire(import.meta.url)('sharp')
+ await sharp({create:{width:390,height:540,channels:3,background:'#433A32'}}).extend({left:125,right:125,top:50,bottom:50,background:'white'}).png().toFile(path.join(base,'ref.png'))
+ const items=Array.from({length:6},()=>({file:'ref.png',inspection:{}}))
+ const job={automatic:true,refs:['ref.png'],cfg:{...cfg,platform:'亚马逊',board:salesBoard(true)},items}
+ const proof={identity:true,clear:true,evidence:true,useful:true,better:true,reason:'原件和对照部位清楚'}
+ const run=async({files})=>({answer:JSON.stringify(files.length===3?{cover:{head:'前袋斜挎包',sub:'小物放在前袋里'},buy:{head:'先比扣数',sub:'偏好双扣可选这款',box:[250,330,640,650]}}:{cover:{...proof,better:false},buy:proof})})
+ await reviewOffer({job,base,run,signal:new AbortController().signal,check:()=>({size:'1254',problems:[]})})
+ assert.equal(items[0].file,'ref.png')
+ assert.equal(items[1].offer.use,false)
+ assert.equal(items[5].file,'buying-proof.png')
+ assert.equal((await sharp(path.join(base,items[5].file)).metadata()).width,1254)
+})
+
+import {needsResult,verifyVisibility} from '../conversion.mjs'
+test('结果复拍只对入选且动作含糊的中景尝试一次，光影复排保留历史版本',async()=>{
+ const a={live:{use:true},copy:'轻抬夹身／对准水果'}
+ assert.equal(needsResult(a),true)
+ for(const other of [{handling:{}},{outcome:{use:false}},{live:{use:false}},{copy:'抹布擦过台面'}])assert.equal(needsResult({...a,...other}),false)
+ const job={automatic:true,cfg:{board:{campaign:{visual:{story:17}}}}}
+ await verifyVisibility({job,signal:new AbortController().signal,run:()=>assert.fail()})
+})
+
+import {railLines} from '../public/fidelity.mjs'
+import {closingNeeded,compareWindow} from '../conversion.mjs'
+test('窄列避免标点起行，选购条件不武断承诺，窗光候选不替换未通过的实物',async t=>{
+ const line='洗衣篮推着走，省得一路提'
+ const lines=railLines(line)
+ assert.equal(lines.join(''),line)
+ assert.ok(lines.every(s=>!s.startsWith('，')))
+ const it={inspection:{},copy:'看尺寸／一样就合用',review:'相符 · 已核验'}
+ assert.ok(closingNeeded(it,true))
+ assert.equal(closingNeeded({...it,closing:{use:false}},true),false)
+ assert.equal(closingNeeded({...it,copy:'对照侧袋开口'},true),false)
+ assert.ok(closingNeeded({...it,visibility:{use:false}},false))
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'window18-'))
+ t.after(()=>fs.rmSync(base,{recursive:true,force:true}))
+ const sharp=createRequire(import.meta.url)('sharp')
+ await sharp({create:{width:390,height:540,channels:3,background:'#D3D5D2'}}).extend({left:125,right:125,top:50,bottom:50,background:'white'}).png().toFile(path.join(base,'ref.png'))
+ const board=salesBoard(),row=board.rows[0]
+ const items=[{...it,review:'待核 · 对照明暗',file:'ref.png',copy:row.head+'／'+row.sub}]
+ const job={automatic:true,refs:['ref.png'],cfg:{...cfg,board},items}
+ const run=async()=>({answer:JSON.stringify({identity:false,clear:true,evidence:true,useful:true,better:true,reason:'原标改变'})})
+ await compareWindow({job,base,run,signal:new AbortController().signal,check:()=>({size:'1254',problems:[]})})
+ assert.equal(items[0].windowProof.use,false)
+ assert.equal(items[0].file,'ref.png')
+})
+
+import {protectContext,auditContext,labelContact} from '../conversion.mjs'
+test('场景再审发现原标风险，只允许回退到已通过的原片分栏，不能覆盖新选片',async()=>{
+ const signal=new AbortController().signal
+ const board=salesBoard(),items=Array.from({length:6},()=>({}))
+ const job={automatic:true,cfg:{...cfg,board},items}
+ const it=items[3]
+ Object.assign(it,{file:'placed.png',contextProof:{file:'scene-action.png',identity:false,reason:'图案有异'},
+  inspection:{candidate:'04-review.png',mode:'scene',used:true,recheck:{state:'待核'},first:{fix:{head:'侧袋分放',sub:'看清侧袋位置'}}}})
+ const opts={job,signal,base:'test',check:()=>({size:'1254',problems:[]})}
+ protectContext(opts)
+ assert.equal(it.contextFallback,undefined)
+ it.file=it.contextProof.file
+ protectContext(opts)
+ assert.equal(it.contextFallback.use,false)
+ assert.match(it.review,/待核/)
+ it.inspection.recheck={state:'相符',reason:'侧袋清楚'}
+ protectContext(opts)
+ assert.equal(it.contextFallback.use,true)
+ assert.equal(it.file,'04-review.png')
+ assert.equal(it.previous,'scene-action.png')
+ for(const fn of [auditContext,labelContact])await fn({...opts,job:{...job,parent:'id'},run:()=>assert.fail()})
+})
