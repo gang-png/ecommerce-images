@@ -109,6 +109,13 @@ export async function renderPhoto(src,plate,board,i,mode){
  }
  const box=photoBounds(ctx.getImageData(0,0,probe.width,probe.height).data,probe.width,probe.height)
  const v=board.campaign?.visual
+ if(mode==='sweep')return studioSweep(im,await decode(plate),board,row,box)
+ if(mode==='sweep')return studioSweep(im,await decode(plate),board,row,box)
+ if(mode==='setting')return setting(im,await decode(plate),board,row,box)
+ if(mode==='day')return daylight(im,await decode(plate),board,row,box)
+ if(mode==='room')return roomCover(im,await decode(plate),board,row)
+ if(mode==='answer')return answerCard(im,box,board,row)
+ if(mode==='label')return restoreLabel(im,await decode(plate),board)
  if(mode==='window')return windowCover(im,board,row)
  if(mode==='visibility')return visibilityCandidate(im,board,row)
  if(mode==='tonal'){
@@ -443,5 +450,280 @@ export function buyingProof(im,rect,board,row){
    }
   }
  }
+ return cv.toDataURL()
+}
+
+// The action, natural-light plate and untouched source are independent layers.
+const palettes={
+ warm:['#FFF1DC','#322316','#994112'],
+ cool:['#E7F2F3','#123039','#075C66'],
+ deep:['#132933','#FFFFF7','#FFC372']
+}
+function season(board){
+ const {tone}=board.campaign.proof19
+ return Object.hasOwn(palettes,tone)?palettes[tone]:palettes.warm
+}
+function roomCover(im,bg,board,row){
+ const s=extract(im)
+ if(!s||!bg)return null
+ const {cv,g,block,type}=art(board.sales),v=board.campaign.visual
+ const [paper,ink,accent]=season(board),deep=paper==='#132933'
+ const side=s.aspect<.78,wide=s.aspect>1.9
+ // Keep the photographed activity on the left and most of the space below for the subject.
+ const scale=1254/Math.min(bg.width,bg.height)
+ g.save()
+ g.filter='blur(4px)'
+ g.drawImage(bg,-9,-9,bg.width*scale+18,bg.height*scale+18)
+ g.restore()
+ const light=g.createLinearGradient(...(side?[0,0,914,0]:[0,15,0,746]))
+ light.addColorStop(0,paper+'FA');light.addColorStop(.40,paper+'EE')
+ light.addColorStop(.76,paper+'5A');light.addColorStop(1,paper+'14')
+ block(light,0,0,1254,1254)
+ const [a,b]=namePair(row.head,v.noun)
+ const frame=placement(s,side?[497,67,703,1096]:[42,354,1170,805])
+ const move=wide?56:0
+ if(side){
+  type(a,68,235,139,424,accent,true);type(b,68,380,143,424,ink,true)
+  block(accent,73,486,93,10)
+  railLines(row.sub).forEach((line,i)=>type(line,71,601+86*i,66,400,ink,true))
+ }else{
+  const font=' "Microsoft YaHei",sans-serif'
+  g.font='bold 155px'+font
+  const px=Math.min(155,Math.floor(1104*155/Math.max(1,g.measureText(row.head).width)))
+  g.font='bold '+px+'px'+font;g.textBaseline='middle'
+  g.fillStyle=ink;g.fillText(a,70,135+move)
+  g.fillStyle=accent;g.fillText(b,70+g.measureText(a).width,135+move)
+  type(row.sub,76,269+move,77,1098,ink,true)
+ }
+ // The guide's original RGB and proportions are retained, including white labels and fittings.
+ if(s.brightness>168&&deep||s.brightness<125&&!deep){
+  g.save();g.globalAlpha=.08
+  block(paper,0,0,1254,1254)
+  g.restore()
+ }
+ shadow(g,s,frame,v,v.light,true)
+ return cv.toDataURL()
+}
+function answerCard(im,box,board,row){
+ const {g,cv,block,type,fit}=art(board.sales)
+ const opts=board.campaign.proof19
+ const [paper,ink,accent]=season(board)
+ const crop=intersection(opts.box,box,im.width,im.height)
+ block('#FFFFFF',0,0,1254,1254)
+ const wash=g.createLinearGradient(0,0,0,380)
+ wash.addColorStop(0,paper);wash.addColorStop(.72,paper);wash.addColorStop(1,'#FFFFFF')
+ block(wash,0,0,1254,380)
+ type(row.head,74,101,88,1106,accent,true)
+ type(row.sub,70,230,111,1110,ink,true)
+ const area=[66,380,1122,628]
+ fit(im,box,...area)
+ const bar=paper==='#132933'?paper:ink
+ block(bar,0,1040,1254,214)
+ if(crop){
+  const [x,y,w,h]=area,z=Math.min(w/box.w,h/box.h)
+  const l=x+(w-box.w*z)/2+(crop.x-box.x)*z,t=y+(h-box.h*z)/2+(crop.y-box.y)*z
+  g.strokeStyle=paper==='#132933'?'#A24C1B':accent;g.lineWidth=5
+  g.strokeRect(l,t,crop.width*z,crop.height*z)
+  block('#FFFFFF',922,1063,265,167,9)
+  fit(im,{...crop,w:crop.width,h:crop.height},935,1071,239,151)
+ }
+ type(opts.check,73,1143,79,crop?797:1102,'#FFFFFF',true)
+ return cv.toDataURL()
+}
+// A mark can be restored only in the same view. Preserve the centre exactly,
+// preserve the actual proportions of the source label. Never redraw lettering.
+export function patchBounds(p,sw,sh,tw,th){
+ if(!validRect(p?.source)||!validRect(p.target))return null
+ function rect([x,y,r,b],w,h){
+  return [x*w/1000,y*h/1000,(r-x)*w/1000,(b-y)*h/1000].map(Math.round)
+ }
+ const s=rect(p.source,sw,sh),d=rect(p.target,tw,th)
+ if(Math.min(...s.slice(2),...d.slice(2))<16||d[2]*d[3]>tw*th*.055||s[2]*s[3]>sw*sh*.1)return null
+ const ratio=(s[2]/s[3])/(d[2]/d[3])
+ if(ratio<.82||ratio>1.22||d[2]>s[2]*1.45)return null
+ const h=Math.round(s[3]*d[2]/s[2])
+ d[1]+=Math.round((d[3]-h)/2);d[3]=h
+ if(d[1]<0||d[1]+h>th||d[0]+d[2]>tw||s[0]+s[2]>sw||s[1]+s[3]>sh)return null
+ return {s,d}
+}
+function restoreLabel(im,actor,board){
+ const coords=patchBounds(board.campaign.proof19.patch,im.width,im.height,actor.width,actor.height)
+ if(!coords)return null
+ const {s,d}=coords,cv=document.createElement('canvas')
+ cv.width=actor.width;cv.height=actor.height
+ const g=cv.getContext('2d')
+ g.drawImage(actor,0,0)
+ g.imageSmoothingQuality='high'
+ g.drawImage(im,...s,...d)
+ return cv.toDataURL()
+}
+
+// A white studio sweep fades into the recorded environment. No foreground erasure.
+function daylight(im,bg,board,row,box){
+ const {g,cv,fit,block,type}=art(board.sales)
+ const [paper,ink,accent]=season(board),deep=paper==='#132933'
+ const side=box.w/box.h<.76,wide=box.w/box.h>1.92
+ const tone=deep?'#132D35':ink,highlight=deep?'#A13C18':accent
+ const scale=1254/Math.min(bg.width,bg.height)
+ g.filter='blur(2px)';g.drawImage(bg,-8,-8,bg.width*scale+16,bg.height*scale+16);g.filter='none'
+ const fade=side?g.createLinearGradient(0,0,570,0):g.createLinearGradient(0,0,0,wide?560:418)
+ fade.addColorStop(0,'#FFFFFF25');fade.addColorStop(.42,'#FFFFFF80')
+ fade.addColorStop(.84,'#FFFFFF');fade.addColorStop(1,'#FFFFFF')
+ block(fade,0,0,1254,1254)
+ const wash=side?g.createLinearGradient(0,0,0,1180):g.createLinearGradient(0,0,1175,0)
+ const base=deep?'#E2EDF1':paper
+ wash.addColorStop(0,base+'F5');wash.addColorStop(.57,base+'D9');wash.addColorStop(1,base+'08')
+ g.save()
+ const soft=side?g.createLinearGradient(0,0,484,0):g.createLinearGradient(0,0,0,354)
+ soft.addColorStop(0,base+'D3');soft.addColorStop(.65,base+'66');soft.addColorStop(1,base+'00')
+ block(soft,0,0,1254,1254)
+ const strip=document.createElement('canvas')
+ strip.width=strip.height=1254
+ const ctx=strip.getContext('2d')
+ ctx.fillStyle=wash;ctx.fillRect(0,0,1254,1254)
+ ctx.globalCompositeOperation='destination-in'
+ const alpha=side?ctx.createLinearGradient(0,0,480,0):ctx.createLinearGradient(0,0,0,349)
+ alpha.addColorStop(0,'#FFFFFF');alpha.addColorStop(.69,'#FFFFFF');alpha.addColorStop(1,'#FFFFFF00')
+ ctx.fillStyle=alpha;ctx.fillRect(0,0,1254,1254)
+ g.drawImage(strip,0,0);g.restore()
+ const [a,b]=namePair(row.head,board.campaign.visual.noun)
+ if(side){
+  type(a,59,229,137,402,highlight,true);type(b,59,360,137,402,tone,true)
+  block(highlight,64,470,92,10)
+  railLines(row.sub).forEach((s,i)=>type(s,65,575+i*86,68,382,tone,true))
+  fit(im,box,481,38,732,1178)
+ }else{
+  const font=' "Microsoft YaHei",sans-serif'
+  g.font='bold 147px'+font
+  const px=Math.floor(Math.min(147,1085*147/g.measureText(row.head).width))
+  g.font='bold '+px+'px'+font;g.textBaseline='middle'
+  g.fillStyle=highlight;g.fillText(a,66,119)
+  g.fillStyle=tone;g.fillText(b,66+g.measureText(a).width,119)
+  type(row.sub,71,247,78,1044,tone,true)
+  const y=wide?471:354
+  fit(im,box,35,y,1184,1225-y)
+ }
+ return cv.toDataURL()
+}
+
+// When the earlier benefit is better, retain its wording and put the real
+// preparation photograph in a separate plane. No hand or product is fabricated.
+function setting(im,bg,board,row,box){
+ const {g,cv,block,type,fit}=art(board.sales)
+ const [paper,ink]=season(board)
+ const side=box.w/box.h<.72
+ const dark=paper==='#132933'?paper:ink
+ const gold=paper==='#E7F2F3'?'#99E9D6':'#FFD4A1'
+ block('#ffffff',0,0,1254,1254)
+ const w=side?471:1254,h=side?1254:362
+ block(dark,0,0,w,h)
+ const left=side?0:708,top=side?636:0
+ const pw=w-left,ph=h-top
+ const z=Math.max(pw/(bg.width*.51),ph/(bg.height*.77))
+ g.save();g.beginPath();g.rect(left,top,pw,ph);g.clip()
+ g.drawImage(bg,left,top,z*bg.width,z*bg.height)
+ const blend=g.createLinearGradient(left,top,side?left:left+407,side?top+257:top)
+ blend.addColorStop(0,dark);blend.addColorStop(.27,dark+'ED');blend.addColorStop(1,dark+'0A')
+ block(blend,left,top,pw,ph)
+ g.restore()
+ const [a,b]=namePair(row.head,board.campaign.visual.noun)
+ if(side){
+  type(a,47,146,123,378,gold,true);type(b,47,274,128,378,'#FFFFFF',true)
+  block(gold,51,377,78,9)
+  railLines(row.sub).forEach((line,i)=>type(line,51,474+i*78,63,367,'#FFFFFF'))
+  fit(im,box,492,49,732,1156)
+ }else{
+  const font=' "Microsoft YaHei",sans-serif'
+  g.font='bold 147px'+font
+  const px=Math.floor(Math.min(147,804*147/g.measureText(row.head).width))
+  g.font='bold '+px+'px'+font;g.textBaseline='middle'
+  g.fillStyle=gold;g.fillText(a,60,129)
+  g.fillStyle='#FFFFFF';g.fillText(b,60+g.measureText(a).width,129)
+  type(row.sub,65,267,73,801,'#FFFFFF')
+  fit(im,box,35,380,1184,840)
+ }
+ return cv.toDataURL()
+}
+
+// Use the white source as a continuous matte. Preserve opaque texture and enclosed
+// highlights, attenuate JPEG ringing along the outside silhouette and on open holes.
+function studioSweep(im,bg,board,row,box){
+ const {g,cv,block,type}=art(board.sales)
+ const w=box.w,h=box.h,c=document.createElement('canvas')
+ c.width=w;c.height=h
+ const ctx=c.getContext('2d',{willReadFrequently:true})
+ ctx.drawImage(im,box.x,box.y,w,h,0,0,w,h)
+ const frame=ctx.getImageData(0,0,w,h),px=frame.data
+ let n=0,l=0
+ for(let k=0;k<px.length;k+=4){
+  const white=Math.min(px[k],px[k+1],px[k+2])
+  if(white<235){l+=px[k]*.212+px[k+1]*.716+px[k+2]*.072;n++}
+ }
+ const pale=l/Math.max(n,1)>166
+ for(let k=0;k<px.length;k+=4){
+  const d=255-Math.min(px[k],px[k+1],px[k+2])
+  const x=Math.min(1,Math.max(0,(d-3)/(pale?13:26)))
+  px[k+3]=255*x*x*(3-2*x)
+ }
+ // Preserve enclosed lettering and small highlights. Erase only the exterior
+ // field and sizeable, optically white gaps, never small print on the product.
+ const touched=new Uint8Array(w*h),queue=new Uint32Array(w*h)
+ for(let i=0;i<w*h;i++){
+  if(touched[i]||px[4*i+3]===255)continue
+  let front=0,end=0,rim=false
+  const add=k=>{if(!touched[k]&&px[4*k+3]!==255){queue[end++]=k;touched[k]=1}}
+  add(i)
+  while(front<end){
+   const k=queue[front++]
+   if(k%w===0||k%w===w-1||k<w||k>=w*(h-1))rim=true
+   if(k%w)add(k-1)
+   if(k%w!==w-1)add(k+1)
+   if(k>=w)add(k-w)
+   if(k<w*(h-1))add(k+w)
+  }
+  if(!rim&&end<w*h*.002)for(let j=0;j<end;j++)px[4*queue[j]+3]=255
+ }
+ ctx.putImageData(frame,0,0)
+ const m=document.createElement('canvas')
+ m.width=w;m.height=h
+ const layer=m.getContext('2d')
+ layer.filter='blur('+Math.max(.75,w/1200)+'px)'
+ layer.drawImage(c,0,0)
+ layer.filter='none'
+ layer.globalCompositeOperation='source-in'
+ layer.drawImage(im,box.x,box.y,w,h,0,0,w,h)
+ const s={img:m,width:w,height:h,aspect:w/h}
+ const v=board.campaign.visual,tone=board.campaign.proof19.tone
+ const warm=tone==='warm',paper=warm?'#FBF3E6':'#EFF4F5',base=warm?(pale?'#DEC5AB':'#E8D4BB'):(pale?'#B7CFCF':'#CBD8E2')
+ const wash=g.createLinearGradient(0,0,400,1254)
+ wash.addColorStop(0,paper);wash.addColorStop(.74,base);wash.addColorStop(1,paper)
+ block(wash,0,0,1254,1254)
+ g.save()
+ g.globalAlpha=pale?.14:.19;g.filter='blur(12px)'
+ const z=1314/Math.min(bg.width,bg.height)
+ g.drawImage(bg,-30,-30,bg.width*z,bg.height*z)
+ g.restore()
+ const side=s.aspect<.78,wide=s.aspect>1.95
+ const ink=warm?'#25231D':'#102D35',accent=warm?'#943A0D':'#8A3117'
+ const [a,b]=namePair(row.head,v.noun)
+ if(side){
+  type(a,74,223,144,411,accent,true);type(b,74,366,144,411,ink,true)
+  railLines(row.sub).forEach((s,k)=>type(s,77,535+k*83,72,391,ink,true))
+ }else{
+  const face=' "Microsoft YaHei",sans-serif'
+  g.font='bold 148px'+face
+  const px=Math.floor(Math.min(148,1090*148/g.measureText(row.head).width))
+  g.font='bold '+px+'px'+face;g.textBaseline='middle'
+  g.fillStyle=accent;g.fillText(a,74,128)
+  g.fillStyle=ink;g.fillText(b,74+g.measureText(a).width,128)
+  type(row.sub,80,265,78,1100,ink,true)
+ }
+ const f=placement(s,side?[485,61,715,1098]:[61,wide?347:325,1132,842])
+ // A low, diffuse shadow contacts the actual silhouette. No invented feet.
+ g.save()
+ g.shadowOffsetX=v.light==='right'?-9:9;g.shadowOffsetY=16;g.shadowBlur=23
+ g.shadowColor='rgba(45,33,20,.20)'
+ if(v.support==='none'||v.view==='separate')g.shadowColor='transparent'
+ g.drawImage(s.img,f.x,f.y,f.w,f.h);g.restore()
  return cv.toDataURL()
 }

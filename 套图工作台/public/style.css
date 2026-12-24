@@ -246,3 +246,10 @@ dialog.gallery{width:min(94vw,1250px);padding:22px}
 .compare14 small{font-size:12px;color:#496461}
 .compare14 section>b{font-size:17px;margin:6px 0 0}
 .compare14 strong{color:#116b60;font-size:18px}
+
+.whole19 section{display:grid;grid-template-columns:minmax(4em,1fr) auto auto;align-items:center;gap:5px 12px;padding:10px 12px;border-bottom:1px solid #d6e1dc;font-size:13px}
+.whole19 section.kept{background:#e4f3ea;color:#154837;border-radius:9px}
+.whole19 section strong{font-variant-numeric:tabular-nums}
+.whole19 section small{grid-column:1/-1;line-height:1.6}
+.whole19 a{color:#12634f;text-decoration:underline}
+.whole19 p{font-size:13px;overflow-wrap:anywhere;line-height:1.65}

@@ -535,3 +535,111 @@ test('场景再审发现原标风险，只允许回退到已通过的原片分�
  assert.equal(it.previous,'scene-action.png')
  for(const fn of [auditContext,labelContact])await fn({...opts,job:{...job,parent:'id'},run:()=>assert.fail()})
 })
+
+import {chooseSet,approved,canReviewSet,reviewSet,prepareProofs,wholeSet,identifyBaseline,standards,commerceNotes} from '../whole-set.mjs'
+import {patchBounds} from '../public/fidelity.mjs'
+import {createHash} from 'node:crypto'
+const verified={identity:true,readable:true,evidence:true,useful:true,stronger:true,reason:'对照位置明确'}
+const rose={key:'room',modes:['room'],score:[5,4,4,4],why:'利益更清楚',coherent:true,noLoss:true}
+test('整套商业复核逐项否决，单图高分不能抵消信任或决策退步',()=>{
+ for(let i=0;i<4;i++){
+  const p=[5,5,5,5];p[i]=3
+  assert.equal(chooseSet([{...rose,score:p}],[4,4,4,4],{room:true}),undefined)
+ }
+ for(const candidate of [{score:[4,4,4,4]},{noLoss:false},{coherent:false}]){
+  assert.equal(chooseSet([{...rose,...candidate}],[4,4,4,4],{room:true}),undefined)
+ }
+ assert.throws(()=>chooseSet([{...rose,score:[5,6,4,4]}],[4,4,4,4],{room:true}))
+ const all={...rose,key:'room-answer',modes:['room','answer'],score:[5,5,5,5]}
+ assert.equal(chooseSet([all,{...rose}],[4,4,4,4],{room:true,answer:false}).key,'room')
+ assert.equal(chooseSet([{...all,score:rose.score},{...rose}],[4,4,4,4],{room:true,answer:true}).key,'room')
+ assert.equal(approved({mode:'room'},{...verified,identity:'false'}),false)
+ const actor={...verified,person:true,grounded:true,contact:true,result:true,distinct:true}
+ assert.ok(approved({mode:'label'},actor))
+ for(const k of ['identity','person','grounded','contact','result','distinct'])assert.equal(approved({mode:'label'},{...actor,[k]:false}),false)
+})
+test('三基准按原图哈希绑定，旧任务、禁字和未通过保真核对的套图不再叠加',async()=>{
+ const pins=JSON.parse(fs.readFileSync(new URL('../benchmarks.json',import.meta.url)))
+ assert.deepEqual(standards,{commercial:'V5.12',interaction:'V5.17',fidelity:'V5.18'})
+ assert.equal(pins.items.filter(p=>p.direct).length,10)
+ assert.equal(pins.items.filter(p=>p.historic).length,5)
+ assert.equal(new Set(pins.items.flatMap(p=>p.fidelity)).size,120)
+ assert.equal(identifyBaseline(pins.items[2].source),'03')
+ assert.equal(identifyBaseline('unknown'),null)
+ const board=salesBoard()
+ const items=Array.from({length:6},()=>({file:'photo.png',review:'相符 · 已核对',inspection:{},scene:'desk.png'}))
+ const job={cfg:{...cfg,checks:[true,true,true],board},automatic:true,items}
+ assert.equal(canReviewSet(job),false)
+ board.campaign.visual.whole=19
+ assert.equal(validate({...cfg,board}).board.campaign.visual.whole,19)
+ assert.ok(canReviewSet(job))
+ for(const change of [{parent:'earlier'},{redo:0},{automatic:false},{cfg:{...job.cfg,language:'无新增文字'}},{cfg:{...job.cfg,checks:[true,true,false]}}]){
+  await wholeSet({job:{...job,...change},signal:new AbortController().signal,run:()=>assert.fail()})
+ }
+ items[4].review='待核 · 没有证据'
+ assert.equal(canReviewSet(job),false)
+})
+test('原标合成保留宽高关系，拒绝超出边界、错位比例和过大区域',()=>{
+ const p={source:[100,100,240,180],target:[230,370,370,450]}
+ assert.deepEqual(patchBounds(p,1000,1000,1000,1000).d,[230,370,140,80])
+ for(const target of [[0,0,600,600],[0,0,140,30],[30,34,42,41],[3,7,131,1012]])assert.equal(patchBounds({...p,target},1000,1000,1000,1000),null)
+})
+test('真实合成与整套选片，保留白底前置、未改图位、哈希校验和原片标识',async t=>{
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'proof19-'))
+ t.after(()=>fs.rmSync(base,{recursive:true,force:true}))
+ const png=createRequire(import.meta.url)('sharp')
+ const file=path.join(base,'photo.png')
+ await png({create:{width:600,height:380,channels:3,background:'#28597A'}}).extend({left:60,right:60,top:170,bottom:170,background:'white'}).png().toFile(file)
+ await png({create:{width:720,height:720,channels:3,background:'#C7AC8A'}}).png().toFile(path.join(base,'label-touch.png'))
+ const board=salesBoard(true)
+ board.campaign.visual.whole=19
+ const items=Array.from({length:6},()=>({file:'photo.png',review:'相符 · 已核对',inspection:{},scene:'photo.png'}))
+ const job={cfg:{...cfg,checks:[true,true,true],platform:'亚马逊',board},automatic:true,items,refs:['photo.png']}
+ const actor={file:'label-touch.png',person:true,grounded:true,contact:true,copy:true,outcome:true,distinct:true,head:'收拾桌面',sub:'一手扶包整理图纸'}
+ items[4].labelTouch=actor
+ const opts={job,base,signal:new AbortController().signal,check:()=>({size:'1254',problems:[]})}
+ const plan={tone:'warm',cover:{head:'双扣随行包',sub:'上班拿包不费事'},buy:{head:'拉片在哪边',sub:'正对包身在左侧',check:'先比常用包的拉片位置',box:[180,310,450,600]},actor,patch:{source:[300,310,450,390],target:[400,400,550,480]}}
+ const p=await prepareProofs(opts,plan)
+ assert.deepEqual(p.drafts.map(v=>v.i),[1,5,4])
+ const pixels=await png(path.join(base,'set-label.png')).removeAlpha().raw().toBuffer()
+ assert.deepEqual([...pixels.subarray((312*720+332)*3,(312*720+332)*3+3)],[40,89,122])
+ assert.equal(p.baseline[0],createHash('sha256').update(fs.readFileSync(file)).digest('hex'))
+ const fake=structuredClone(p);fake.baseline[0]='corrupt'
+ await assert.rejects(reviewSet(opts,fake),/对照源/)
+ const offset=parseInt(p.ref.slice(0,4),16)%6
+ const scores=[[3,4,4,3],[5,4,4,3],[3,4,4,5],[3,5,5,5],[5,5,5,5],[5,5,5,5]].map(score=>({...rose,score}))
+ let calls=0
+ await reviewSet({...opts,run:async()=>({answer:JSON.stringify(calls++?{sets:scores.slice(offset).concat(scores.slice(0,offset))}:{room:{...verified,identity:false},answer:verified,label:verified})})},p)
+ assert.deepEqual(job.commerce.chosen,['answer'])
+ assert.equal(items[5].file,'set-answer.png')
+ assert.equal(items[0].file,'photo.png')
+ assert.equal(items[1].file,'photo.png')
+ assert.equal(items[4].file,'photo.png')
+ assert.match(commerceNotes(job.commerce),/单图证据不足/)
+})
+import {shelfDecision} from '../whole-set.mjs'
+test('缩略图落后、原标不明或没有可用备选均保留对照首图',()=>{
+ const base={...rose,key:'control',score:[3,4,4,3],rank:1}
+ const alt={...rose,key:'sweep',rank:2,identity:true,evidence:true,clear:true}
+ assert.equal(shelfDecision([base,alt]).key,'control')
+ assert.equal(shelfDecision([base,{...alt,rank:1,identity:false}]).key,'control')
+ assert.equal(shelfDecision([base,{...alt,rank:1}]).key,'sweep')
+ assert.equal(shelfDecision([base,{...alt,rank:1,score:[5,4,3,5]}]).key,'control')
+ assert.throws(()=>shelfDecision([base,{...alt,rank:0}]))
+})
+
+import {photoDecision} from '../whole-set.mjs'
+test('实景比选须同时超过已审稿和改版前首图，原标不明禁止换图',()=>{
+ const board=salesBoard()
+ const job={cfg:{...cfg,board},items:board.rows.map(r=>({copy:r.head}))}
+ const previous={...rose,rank:2,score:[3,3,3,3]}
+ const fresh={...rose,identity:true,clear:true,evidence:true,rank:1}
+ const checks={...verified,mark:true,shape:true,hardware:true,shadow:true,quantity:true,legible:true}
+ const data={head:'双扣翻盖包',sub:'拉片就在翻盖上',rows:[previous,fresh,{...previous,rank:3}],checks}
+ const check=v=>photoDecision(job,0,{...data,...v},['kept','photo','original']).use
+ assert.ok(check({}))
+ for(const key of ['mark','shape','hardware','shadow','quantity','legible'])assert.equal(check({checks:{...checks,[key]:false}}),false)
+ assert.equal(check({rows:[previous,fresh,{...previous,score:[4,4,5,3]}]}),false)
+ assert.equal(check({rows:[previous,{...fresh,rank:3},previous]}),false)
+ assert.equal(check({sub:'绝对不会拉坏'}),false)
+})
