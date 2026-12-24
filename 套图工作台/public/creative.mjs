@@ -1,5 +1,5 @@
-import {heroArt,extract} from './studio-light.mjs'
-import {purchaseCard} from './fidelity.mjs'
+import {heroArt,extract,retailCover} from './studio-light.mjs'
+import {detailMap,purchaseCard} from './fidelity.mjs'
 import {decode} from './layers.mjs'
 import {parts,photoBounds} from './covers.mjs'
 import {theme} from './selling.mjs'
@@ -36,9 +36,10 @@ export async function creativeSet(src,board,plan,cfg){
  }
  const hero=plan.findIndex(s=>!s.white)
  if(hero<0||plan[hero].silent)return result
- const subject=c.visual?extract(im):null
+ const subject=c.visual&&c.visual.story!==17?extract(im):null
  for(const [position,idea] of c.concepts.entries()){
   const i=composition(c,position)
+  if(c.visual?.story===17){result.variants.push(retailCover(im,rect,idea,i,board.sales));continue}
   if(subject){result.variants.push(heroArt(subject,idea,i,board));continue}
   const [head,sub]=idea.plan[0]
   const tall=rect.w/rect.h<.82
@@ -93,50 +94,7 @@ export async function creativeSet(src,board,plan,cfg){
  return result
 }
 
-// Locator and enlargement are calculated from one source rectangle, never from a redrawn detail.
-export function detailMap(im,rect,crop,row,sales){
- const cv=document.createElement('canvas')
- cv.width=cv.height=1254
- const g=cv.getContext('2d'),{paper,ink,accent,type}=theme(sales)
- const rail=crop.rail
- g.fillStyle=paper;g.fillRect(0,0,1254,1254)
- g.imageSmoothingQuality='high'
- const {x,y,width,height}=crop
- // Refit without warping when the source aspect differs slightly from the nominal frame.
- const dw=rail?832:1254,dh=rail?1254:884
- const scale=Math.min(dw/width,dh/height)
- g.fillStyle='#fff';g.fillRect(0,rail?0:370,dw,dh)
- g.drawImage(im,x,y,width,height,Math.round((dw-scale*width)/2),(rail?0:370)+Math.round((dh-scale*height)/2),Math.round(scale*width),Math.round(scale*height))
- const x0=rail?866:899,y0=rail?120:65,sw=rail?267:253,sh=rail?290:248
- const z=Math.min((sw-16)/rect.w,(sh-16)/rect.h)
- const ox=x0+(sw-rect.w*z)/2-rect.x*z,oy=y0+(sh-rect.h*z)/2-rect.y*z
- g.fillRect(x0,y0,sw,sh)
- g.drawImage(im,rect.x,rect.y,rect.w,rect.h,ox+rect.x*z,oy+rect.y*z,rect.w*z,rect.h*z)
- // Outline only the intersection with the visible photo, including small separate accessories.
- const l=Math.max(x,rect.x),t=Math.max(y,rect.y)
- const right=Math.min(x+width,rect.x+rect.w),bottom=Math.min(y+height,rect.y+rect.h)
- if(right>l&&bottom>t){
-  for(const [color,thick] of [['white',8],[accent,5]]){
-   g.lineWidth=thick;g.strokeStyle=color
-   g.strokeRect(ox+l*z,oy+t*z,(right-l)*z,(bottom-t)*z)
-  }
- }
- const tx=rail?870:103,ty=rail?575:153,space=rail?280:755
- const sans='"Microsoft YaHei",sans-serif',face=type==='宋体'?'"SimSun",serif':sans
- g.fillStyle=accent;g.fillRect(tx,ty-(rail?90:79),64,9)
- function write(s,yy,size,weight,font){
-  g.fillStyle=ink;g.textBaseline='middle'
-  g.font=weight+' '+size+'px '+font
-  const px=Math.min(size,Math.floor(size*space/Math.max(g.measureText(s).width,1)))
-  g.font=weight+' '+px+'px '+font
-  g.fillText(s,tx,yy,space)
- }
- const heads=rail?parts(row.head,row.head.length>6?5:4):[row.head]
- heads.forEach((s,i)=>write(s,ty+94*i,rail?77:96,'bold',face))
- const sub=rail?parts(row.sub,7):[row.sub]
- sub.forEach((s,i)=>write(s,ty+110+(heads.length-1)*94+i*60,rail?43:52,'normal',sans))
- return cv.toDataURL()
-}
+export {detailMap}
 
 // Two-end usage diagram. Preserve the paired connectors and their original markings.
 export async function endpoints(src,row,sales){

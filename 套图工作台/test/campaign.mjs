@@ -249,7 +249,7 @@ test('自然明暗稿保留原片中央颜色，选购图层及旧版不依赖�
  const photo=path.join(tmp,'sample.png')
  await sharp({create:{width:450,height:380,channels:3,background:'#433A32'}}).extend({left:95,right:95,top:130,bottom:130,background:'white'}).png().toFile(photo)
  const b=asBoard({...raw,edition:3,visual:{view:'high',support:'desk'}})
- for(const mode of ['native','paper']){
+ for(const mode of ['native','paper','retail','detail']){
   const result=await renderLayer(photo,null,b,0,mode)
   const rgb=await sharp(result).extract({left:630,top:800,width:1,height:1}).removeAlpha().raw().toBuffer()
   assert.deepEqual([...rgb],[67,58,50])
@@ -318,4 +318,99 @@ test('已确认边缘有错且没有可信原底版本时转为待核，不能�
  const it={file:'01-v1.png',inspection:{prior:{file:'01-v1.png'}},review:'相符',edge:{use:false,oldDefect:true,reason:'边缘缺损'}}
  protectEvidence({job:{cfg,items:[it],automatic:true},signal:new AbortController().signal})
  assert.match(it.review,/待核/)
+})
+
+import {supportsStory,interactionVerdict,directLife,confirmSetPhoto,storyPrompt} from '../life-story.mjs'
+import {retailTitle} from '../public/studio-light.mjs'
+const act={story:17,moment:'通勤出门',touch:'手心握把',result:'提起包',avoid:'扣数不变',support:'desk',view:'front'}
+const liveBoard=()=>asBoard({...raw,edition:3,visual:act})
+const evidence={identity:true,contact:true,benefit:true,copy:true,better:true,person:true,grounded:true,outcome:true,distinct:true,reason:'手指穿过提手，包已提离台面',head:'单手提起',sub:'腾出手去开门'}
+test('商业首图先突出差异，真人使用需完整策划，服饰不走静物流程',()=>{
+ assert.deepEqual(retailTitle('窄平头厨房夹'),['窄平头','厨房夹'])
+ assert.equal(retailTitle('组合器具').join(''),'组合器具')
+ const b=liveBoard()
+ assert.ok(supportsStory(b))
+ assert.ok(!supportsStory({...b,wear:true}))
+ assert.ok(!supportsStory(asBoard(raw)))
+ const item=validate({...cfg,board:b})
+ assert.equal(item.board.campaign.visual.result,act.result)
+ assert.match(storyPrompt(item,3),/手心握把/)
+ assert.match(campaignPanel(item.board.campaign,x=>x),/手心握把/)
+})
+test('真人中景需全部证据，接触、人物、落地和镜头各自独立',()=>{
+ const verdict=v=>interactionVerdict(JSON.stringify({...evidence,...v}))
+ assert.equal(verdict({}).use,true)
+ for(const key of Object.keys(evidence).slice(0,9)){
+  assert.equal(verdict({[key]:false}).use,false)
+  assert.throws(()=>verdict({[key]:undefined}))
+ }
+ assert.equal(verdict({head:'全网第一名'}).use,false)
+})
+test('多件原片需白边与画面都通过，不能从件数推断同售',async()=>{
+ const board=liveBoard()
+ board.item={category:'出行套组'}
+ const a={white:true,related:true,complete:true,clean:true,reason:'两个关联收纳袋，白底完整'}
+ const opts={board,cfg,check:()=>({size:'1254',problems:[]}),run:async()=>({answer:JSON.stringify(a)}),signal:new AbortController().signal}
+ assert.equal(await confirmSetPhoto(opts),true)
+ a.related=false
+ assert.equal(await confirmSetPhoto(opts),false)
+ a.related=true
+ assert.equal(await confirmSetPhoto({...opts,check:()=>({size:'123',problems:['非白']})}),false)
+})
+test('中景首轮失败只定向补拍一次，全程保留原稿并防止重复执行',async t=>{
+ const base=fs.mkdtempSync(path.join(os.tmpdir(),'live17-'))
+ t.after(()=>fs.rmSync(base,{recursive:true,force:true}))
+ const candidate=path.join(base,'test.png')
+ fs.writeFileSync(candidate,'test')
+ const items=Array.from({length:6},()=>({file:'ref.png',copy:''}))
+ const it=items[3]
+ Object.assign(it,{scene:'scene.png',inspection:{}})
+ const job={automatic:true,refs:['ref.png'],items,cfg:{...cfg,board:liveBoard()}}
+ let tries=0
+ const run=async({copy,files,prompt})=>{
+  if(!copy){
+   if(tries)assert.match(prompt,/悬空/)
+   tries++
+   return {image:candidate}
+  }
+  assert.equal(files.length,4)
+  return {answer:JSON.stringify(tries===1?{...evidence,contact:false,reason:'悬空'}:evidence)}
+ }
+ const options={job,base,run,signal:new AbortController().signal,check:()=>({size:'1254',problems:[]})}
+ await directLife(options);await directLife(options)
+ assert.equal(tries,2)
+ assert.equal(it.file,'life-repair.png')
+ assert.equal(it.previous,'ref.png')
+ assert.equal(it.lifeProofs.length,2)
+ assert.equal(job.cfg.board.rows[3].head,evidence.head)
+})
+
+import {inspectionPrompt} from '../inspect-set.mjs'
+import {twoHandClaim,evidencePrompt,needsFitCheck,factualVerdict,allowsPeople,polishEvidence,fitScene} from '../life-story.mjs'
+test('未验证真人接触才比较选购示意，不能把生活道具写成使用结果',()=>{
+ const it={scene:'scene.png',inspection:{}}
+ assert.ok(needsFitCheck(it))
+ assert.match(inspectionPrompt({cfg:{...cfg,board:liveBoard()},items:[]}),/把手内空/)
+ assert.equal(twoHandClaim('左手接住，右手放下'),true)
+ assert.equal(twoHandClaim('两指握侧把'),false)
+ for(const field of ['live','placement','choice','retake','fitCheck']){
+  assert.equal(needsFitCheck({...it,[field]:{use:true}}),false)
+ }
+ assert.equal(needsFitCheck({...it,fitCheck:{use:false}}),false)
+ assert.equal(allowsPeople({brief:'只要静物，不要出现人物'}),false)
+ assert.equal(allowsPeople({brief:'真人接触展示'}),true)
+ assert.match(evidencePrompt('首图',0,'','',''),/必须有准确品名/)
+ assert.match(evidencePrompt('结构',2,'','',''),/不强求重复整件品名/)
+ const pass={source:true,legible:true,claim:true,distinct:true,better:true,reason:'实拍原件和选购位置都能看到'}
+ const verify=v=>factualVerdict(JSON.stringify({...pass,...v}))
+ assert.equal(verify({}).use,true)
+ for(const k of ['claim','legible','source','better','distinct'])assert.equal(verify({[k]:false}).use,false)
+ assert.throws(()=>verify({source:'true'}))
+})
+test('旧任务和关闭自动的任务不触发新候选',async()=>{
+ const items=Array.from({length:6},()=>({file:'v.png',scene:'scene.png',review:'待核',inspection:{}}))
+ for(const opt of [{automatic:false},{automatic:true,parent:'prev'},{automatic:true,cfg:{...cfg,board:asBoard(raw)}}]){
+  const job={cfg:{...cfg,board:liveBoard()},items,...opt}
+  for(const fn of [directLife,polishEvidence,fitScene])await fn({job,signal:new AbortController().signal,run:()=>assert.fail('不应生成')})
+ }
 })

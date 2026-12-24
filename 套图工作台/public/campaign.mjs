@@ -46,7 +46,8 @@ export function evaluate(raw){
  const visual=raw.edition===3&&v&&typeof v==='object'?{
   view:['front','high','overhead','separate'].includes(v.view)?v.view:'front',
   support:['desk','floor','flat','none'].includes(v.support)?v.support:'none',
-  light:['left','right','soft'].includes(v.light)?v.light:'soft',surface:str(v.surface,64),angle:str(v.angle,90)
+  light:['left','right','soft'].includes(v.light)?v.light:'soft',surface:str(v.surface,64),angle:str(v.angle,90),
+  ...(v.story===17?{story:17,moment:str(v.moment,130),touch:str(v.touch,110),result:str(v.result,110),avoid:str(v.avoid,140)}:{})
  }:null
  return {...(visual?{visual}:{}),edition:raw.edition===3?3:raw.edition===2?2:1,...(raw.edition===3?{context:str(raw.context,150),checkFocus}:{}),facts:str(raw.facts,180),unknown:str(raw.unknown,180),concepts,winner,focus}
 }
@@ -91,3 +92,5 @@ export function selectBoard(b,reviews,first){
  if(campaign.concepts.some((c,i)=>campaign.reviews[i].score<0&&c.plan[0][0]===sales.alternate))sales.alternate=''
  return {...b,rows,sales,campaign}
 }
+
+export const storyBrief=`。V5.17 更新要求，优先于之前的构图描述。visual里增加moment、touch、result、avoid四个字符串。三种策划共用同一真实生活任务，但可换切入角度。moment写成年人在什么生活环境下正用本品做什么，touch明确哪只手的指腹或掌心正压在哪个可见部件，result说明画面上可见的使用结果或受力关系，avoid写最易误画的结构和原标。不能虚构尺寸、材质、承重、套装范围或配件。第二格是手部接触特写，第四格要换成带真人上半身和实际任务的中景，人与商品相连，商品必须参与任务。context只描述用于补拍的空环境，勿把人预留在左后方。若特殊结构无法证明用途，就安排人正在实际拿起、放下或挪动物品，不能开未知的盖子。文案借鉴高点击主图，直白的核心品名加可见差异，标题4到8字，副句6到13字写一个能让人联想到切身便利的理由，参考“窄头厨房夹／分装小块，先看夹宽”“双扣翻盖包／通勤路上，随手拎起”。不得照抄示例。第一案以提供的商品名称为基准，保留核心名词，不把窄平端称尖头。另两案各突出一处区别。不要凑字、评价商品好坏、承诺未知效果。第三格优先体现同一卖点的结构证据，选购卡写实用的测量对照方法并确保框选正确。第四格标题副句表达镜头内当下真实行动，用普通人的语气写，画面没展示的结果不提。`

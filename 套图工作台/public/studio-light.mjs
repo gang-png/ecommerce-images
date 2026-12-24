@@ -269,3 +269,49 @@ function fringe(subject){
  }
  g.putImageData(data,0,0)
 }
+
+// Keep the original white field beneath the product. Emphasis falls on the differentiator.
+export function retailTitle(head){
+ const noun=head.match(/(斜挎包|双肩包|零钱包|收纳盒|厨房夹|垃圾桶|置物架|纸巾盒|手机壳|漱口杯|钥匙带|钥匙扣|拉杆包|旅行包|推车架|手柄架|平底锅|茶壶|托盘|煎锅|烤盘|支架|挂带|套装|三件套|套组)$/)?.[1]
+ const cut=noun&&head.length-noun.length>=2?head.length-noun.length:Math.ceil(head.length/2)
+ return [head.slice(0,cut),head.slice(cut)]
+}
+export function retailCover(im,box,idea,index,sales){
+ const g=canvas(),t=theme(sales),[head,sub]=idea.plan[0],white='#ffffff'
+ const aspect=box.w/box.h
+ const ink=contrast(t.ink,white)>7?t.ink:'#14292E'
+ const paper=lum(t.paper)>197?t.paper:mix(t.ink,white,.93)
+ const accent=contrast(t.accent,paper)>4&&t.accent!==ink?t.accent:'#9B421B'
+ const rail=aspect<.72&&(index!==1||aspect<.49)
+ const bottom=!rail&&index===2
+ const h=aspect>1.45?370:317
+ const [a,b]=retailTitle(head)
+ const area=rail?[502,58,700,1138]:[51,bottom?48:h,1152,1206-h]
+ const z=Math.min(area[2]/box.w,area[3]/box.h,3.3)
+ const w=box.w*z,ph=box.h*z,x=area[0]+(area[2]-w)/2,y=area[1]+(area[3]-ph)/2
+ const fade=rail?g.createLinearGradient(0,0,x,0):g.createLinearGradient(0,bottom?N:0,0,bottom?y+ph:y)
+ fade.addColorStop(0,mix(paper,accent,index===1?.035:.08))
+ fade.addColorStop(.72,paper);fade.addColorStop(1,white)
+ g.fillStyle=fade;g.fillRect(0,0,N,N)
+ g.drawImage(im,box.x,box.y,box.w,box.h,x,y,w,ph)
+ const font='"Microsoft YaHei",sans-serif'
+ if(rail){
+  const cy=index===0?292:395
+  write(g,a,85,cy,133,423,index===2?ink:accent,font)
+  write(g,b,85,cy+140,128,422,index===2?accent:ink,font)
+  parts(sub,6).forEach((s,k)=>write(g,s,89,cy+286+81*k,65,402,ink,font,false))
+ }else{
+  const center=index===1
+  const py=bottom?N-h+96:h*.395
+  const max=1080
+  g.font='bold 148px '+font
+  const size=Math.floor(Math.min(148,max*148/Math.max(1,g.measureText(head).width)))
+  g.font='bold '+size+'px '+font;g.textBaseline='middle'
+  const left=center?(N-g.measureText(head).width)/2:91
+  g.fillStyle=index===0?accent:ink;g.fillText(a,left,py)
+  g.fillStyle=index===2?accent:ink;g.fillText(b,left+g.measureText(a).width,py)
+  if(center)g.textAlign='center'
+  write(g,sub,center?627:94,py+Math.max(117,size*.84),73,1066,center?accent:ink,font,false)
+ }
+ return g.canvas.toDataURL()
+}

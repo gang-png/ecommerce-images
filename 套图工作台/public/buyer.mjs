@@ -30,6 +30,6 @@ export function campaignPanel(c,safe,images=[]){
    (review?'<strong>'+(review.score<0?'风险排除':review.score+' / 100')+'</strong><small>点击 '+review.metrics[0]+'　理解 '+review.metrics[1]+'　信任 '+review.metrics[2]+'　决策 '+review.metrics[3]+'</small><p>'+safe(review.risk||review.reason)+'</p>':'')+
    '<details><summary>五格策划</summary>'+idea.plan.map(([h,s,q,proof])=>'<p><b>'+safe(h)+'</b>'+safe(s)+'<small>'+safe(q)+' · '+safe(proof)+'</small></p>').join('')+'</details></section>'
  }).join('')
- return '<details class="compare14" open><summary>商品分析与三案对照</summary><p><b>可核实</b>　'+safe(c.facts)+'<br><b>待核实</b>　'+safe(c.unknown)+(c.visual?'<br><b>拍摄与承托</b>　'+safe([c.visual.angle,c.visual.surface].filter(Boolean).join(' · ')):'')+'</p><div>'+cards+'</div><small>'+
+ return '<details class="compare14" open><summary>商品分析与三案对照</summary><p><b>可核实</b>　'+safe(c.facts)+'<br><b>待核实</b>　'+safe(c.unknown)+(c.visual?'<br><b>拍摄与承托</b>　'+safe([c.visual.angle,c.visual.surface].filter(Boolean).join(' · ')):'')+(c.visual?.story===17?'<br><b>使用时刻</b>　'+safe(c.visual.moment)+'<br><b>手部接触</b>　'+safe(c.visual.touch)+'<br><b>动作结果</b>　'+safe(c.visual.result)+'<br><b>保真重点</b>　'+safe(c.visual.avoid||c.checkFocus):'')+'</p><div>'+cards+'</div><small>'+
   (c.reviews?'仅首图为实图评审，后四张按策划估计。评分不能代替店铺数据。':'当前为初始策划。全自动模式对合格白底原片的三版首图另做实图评审。')+' 此处保留初稿，后续编辑以各格为准。</small></details>'
 }
