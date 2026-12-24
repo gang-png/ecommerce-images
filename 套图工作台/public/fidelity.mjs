@@ -1,7 +1,8 @@
+import {headlineLines,featureCover,extract,placement,shadow} from './studio-light.mjs'
 import {decode} from './layers.mjs'
 import {photoBounds,parts} from './covers.mjs'
 import {validRect} from './evidence.mjs'
-import {theme} from './selling.mjs'
+import {contrast,theme} from './selling.mjs'
 
 // All photo panels use the original's aspect ratio. Backgrounds are never used to infer geometry.
 function art(sales){
@@ -99,7 +100,74 @@ export async function renderPhoto(src,plate,board,i,mode){
   return cv.toDataURL()
  }
  const box=photoBounds(ctx.getImageData(0,0,probe.width,probe.height).data,probe.width,probe.height)
+ const v=board.campaign?.visual
+ if((mode==='anchor'||mode==='feature')&&v){
+  if(v.support==='none'||v.view==='separate')throw Error('此视角仅适合分开展示')
+  const subject=extract(im)
+  if(!subject)throw Error('商品边缘不清，保留独立实拍')
+  if(mode==='feature')return featureCover(subject,await decode(plate),row,v,board.sales)
+  return grounded(art(board.sales),subject,await decode(plate),row,v)
+ }
  if(mode==='anchor')return integrated(art(board.sales),ctx,im,await decode(plate),row)
+ if(mode==='native'){
+  // Taper the graphic background to pure white before the image starts.
+  // The photograph and its native contact shadow are never masked or recolored.
+  const dark=contrast(ink,'#ffffff')>5?ink:'#182635'
+  const wide=box.w>box.h*1.45
+  const height=wide?414:336
+  const wash=g.createLinearGradient(0,0,0,height+8)
+  wash.addColorStop(0,paper);wash.addColorStop(1,'#ffffff')
+  block('#ffffff',0,0,1254,1254)
+  block(wash,0,0,1254,height+9)
+  const tint=contrast(paper,'#ffffff')<1.5?dark:'#172833'
+  if(contrast(tint,paper)<4)block('#ffffff',0,0,1254,height+10)
+  const color=contrast(accent,'#ffffff')>4?accent:tint
+  g.textAlign='center'
+  type(row.head,627,wide?163:149,wide?158:144,1084,tint,true)
+  type(row.sub,627,wide?310:276,wide?79:71,1042,color)
+  const scale=Math.min(1130/box.w,(1193-height)/box.h,3.3)
+  const x=(1254-box.w*scale)/2,y=height+(1193-height-box.h*scale)/2
+  g.drawImage(im,box.x,box.y,box.w,box.h,x,y,box.w*scale,box.h*scale)
+  return cv.toDataURL()
+ }
+ if(mode==='spread'){
+  // Dedicated photo wells let both images stand on their own. No foreground is superimposed.
+  block('#fff',0,0,1254,1254)
+  const bg=await decode(plate)
+  const sw=Math.min(bg.width,bg.height*675/840)
+  g.drawImage(bg,0,0,sw,sw*840/675,0,0,675,840)
+  fit(im,box,696,46,526,752)
+  block(ink,0,840,1254,414)
+  type(row.head,102,971,107,1047,paper,true)
+  block(paper,106,1097,74,8)
+  type(row.sub,218,1097,57,927,paper)
+  return cv.toDataURL()
+ }
+ if(mode==='paper'){
+  // On uncertain contours retain the source white and all of the photographed highlights.
+  block('#fff',0,0,1254,1254)
+  const vertical=box.w/box.h<.69&&row.head.length<=8
+  const dark=contrast(ink,'#ffffff')>5?ink:'#182635'
+  const light=contrast(paper,dark)>5?paper:'#ffffff'
+  const mark=contrast(accent,dark)>3?accent:light
+  if(vertical){
+   block(dark,0,0,524,1254)
+   const lines=headlineLines(row.head)
+   lines.forEach((s,n)=>type(s,86,379+132*n,128,383,light,true))
+   block(mark,89,624,92,10)
+   parts(row.sub,6).forEach((s,n)=>type(s,87,731+84*n,62,390,light))
+   fit(im,box,552,59,633,1136)
+  }else{
+   const wide=box.w/box.h>1.56
+   const height=wide?398:352
+   block(dark,0,0,1254,height)
+   block(mark,102,94,11,height-161)
+   type(row.head,160,wide?160:145,wide?144:129,1003,light,true)
+   type(row.sub,162,wide?293:250,wide?68:61,995,light)
+   fit(im,box,58,height+33,1138,1155-height)
+  }
+  return cv.toDataURL()
+ }
  if(mode==='purchase')return purchaseCard(im,box,board,row)
  block(paper,0,0,1254,1254)
  if(plate&&mode==='scene'){
@@ -189,5 +257,31 @@ function integrated(artwork,ctx,im,bg,row){
  type(row.head,108,995,99,1030,paper,true)
  block(paper,109,1105,72,7)
  type(row.sub,206,1105,55,943,paper)
+ return cv.toDataURL()
+}
+
+// Estimate the key light on the actual support, never recolor the SKU.
+export function lightOnSet(left,right,hint){
+ return Math.abs(left-right)<14?hint:left>right?'left':'right'
+}
+function grounded(artwork,subject,bg,row,v){
+ const {scene,block,type,cv,paper,ink,g}=artwork
+ scene(bg,0,0,1254,888)
+ const sample=x=>{
+  const p=g.getImageData(x,442,380,310).data
+  let total=0
+  for(let k=0;k<p.length;k+=16)total+=.21*p[k]+.72*p[k+1]+.07*p[k+2]
+  return total*16/p.length
+ }
+ const light=lightOnSet(sample(39),sample(832),v.light)
+ const wide=subject.aspect>1.28,flat=v.view==='overhead'||v.support==='flat'
+ const width=wide?787:681,height=flat?555:v.support==='floor'?741:650
+ const frame=placement(subject,[wide?371:462,0,width,height])
+ frame.y=flat?Math.min(808-frame.h,548-frame.h*.5):815-frame.h
+ shadow(g,subject,frame,v,light,true)
+ block(ink,0,888,1254,366)
+ type(row.head,106,1003,102,1042,paper,true)
+ block(paper,109,1111,72,8)
+ type(row.sub,210,1110,55,942,paper)
  return cv.toDataURL()
 }

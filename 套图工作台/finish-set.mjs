@@ -46,6 +46,11 @@ export async function resolveAction({job,base,run,signal,check=checkFile}){
 export async function fuseScene({job,base,run,signal,check=checkFile}){
  const {cfg,items}=job,i=shots(cfg).findIndex(s=>!s.white)+3,it=items[i]
  if(!it.scene)return
+ const v=cfg.board.campaign?.visual
+ if(v&&(v.view==='separate'||v.support==='none')){
+  it.placement={use:false,reason:'无法从原片确定承托关系，实物与环境分开展示'}
+  return
+ }
  const src=path.join(base,job.refs[0])
  const anchor=path.join(base,'placed.png')
  const backdrop=path.join(base,it.scene)

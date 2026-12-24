@@ -565,7 +565,7 @@ boot()
 
 function inspectionPanel(it,escape){
  if(!it.inspection&&!it.scene&&!it.purchase)return ''
- const kind=it.purchase?'选购依据 · 实拍对照':it.scene?(it.placement?.use?'实拍商品合入场景':it.choice?.use?'场景生成 · 已比对原片':'生活环境与实拍分层'):it.demo?.use?'操作复拍 · 核对实际接触':it.actionCheck?.used?(it.actionCheck.mode==='still'?'原片结构示意，未演示动作':'原画面增加安全边距'):'原片复核'
- const records=[['初审',it.inspection?.first?.reason],['重排复验',it.inspection?.recheck?.reason],['操作复验',it.actionCheck?.reason],['接触点复拍',it.demo?.reason],['实拍合成',it.placement?.reason],['场景候选',it.choice?.reason]].filter(([,s])=>s)
+ const kind=it.edge?.use||it.spread?.use||it.recovery?.use?it.frame:it.native?.use?'首图 · 原片自然明暗':it.paper?.use?'首图 · 保留原片底色':it.feature?.use?'原片首图 · 实景光影':it.purchase?'选购依据 · 实拍对照':it.scene?(it.placement?.use?'实拍商品合入场景':it.retake?.use?'场景动作复拍 · 接触复验':it.choice?.use?'场景生成 · 已比对原片':'生活环境与实拍分层'):it.demo?.use?'操作复拍 · 核对实际接触':it.actionCheck?.used?(it.actionCheck.mode==='still'?'原片结构示意，未演示动作':'原画面增加安全边距'):'原片复核'
+ const records=[['初审',it.inspection?.first?.reason],['首图实景比较',it.feature?.reason],['原底首图复验',it.paper?.reason],['商品名与明暗',it.native?.reason],['重排复验',it.inspection?.recheck?.reason],['操作复验',it.actionCheck?.reason],['接触点复拍',it.demo?.reason],['实拍合成',it.placement?.reason],['场景候选',it.choice?.reason],['场景动作复拍',it.retake?.reason],['遗留问题复验',it.recovery?.reason],['分栏复验',it.spread?.reason],['边缘与明暗',it.edge?.reason]].filter(([,s])=>s)
  return '<details class="check12"><summary>'+escape(kind)+'</summary>'+records.map(([k,s])=>'<p><b>'+k+'</b>　'+escape(s)+'</p>').join('')+'<small>视觉复核无法验证尺寸、附件或实际性能。</small></details>'
 }

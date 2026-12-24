@@ -1,3 +1,4 @@
+import {heroArt,extract} from './studio-light.mjs'
 import {purchaseCard} from './fidelity.mjs'
 import {decode} from './layers.mjs'
 import {parts,photoBounds} from './covers.mjs'
@@ -35,8 +36,10 @@ export async function creativeSet(src,board,plan,cfg){
  }
  const hero=plan.findIndex(s=>!s.white)
  if(hero<0||plan[hero].silent)return result
+ const subject=c.visual?extract(im):null
  for(const [position,idea] of c.concepts.entries()){
   const i=composition(c,position)
+  if(subject){result.variants.push(heroArt(subject,idea,i,board));continue}
   const [head,sub]=idea.plan[0]
   const tall=rect.w/rect.h<.82
   const rail=tall&&(i!==1||c.edition>=2&&rect.w/rect.h<.61)

@@ -166,3 +166,156 @@ test('未完成动作可复拍，原标差异不能被边距覆盖',()=>{
  const s={inspection:{final:'重做',prior:{review:'白纹与原图有差异，具体边距待核'},first:{state:'待核'}}}
  assert.equal(actionMode(s),'still')
 })
+
+import {lightOnSet} from '../public/fidelity.mjs'
+import {framing,headlineLines} from '../public/studio-light.mjs'
+import {featureChoice,safeLine} from '../finish-cover.mjs'
+test('首图按商品宽高分配位置，主体名不断开，光向从承托面读取',()=>{
+ assert.equal(framing(.48,0,6).side,true)
+ assert.equal(framing(1.4,0,6).side,false)
+ assert.deepEqual(headlineLines('车载迷你垃圾桶'),['车载迷你','垃圾桶'])
+ assert.deepEqual(headlineLines('长柄带耳煎锅'),['长柄带耳','煎锅'])
+ assert.equal(lightOnSet(170,209,'left'),'right')
+ assert.equal(lightOnSet(185,181,'soft'),'soft')
+})
+test('首图复验每项均需明确通过，风险营销词和空评语不能放行',()=>{
+ const vote={product:true,light:true,copy:true,clear:true,stronger:true,reason:'品牌清晰，支撑可靠'}
+ for(const k of ['product','light','copy','clear','stronger']){
+  assert.equal(featureChoice(JSON.stringify({...vote,[k]:false})).use,false)
+  assert.throws(()=>featureChoice(JSON.stringify({...vote,[k]:'true'})))
+ }
+ assert.throws(()=>featureChoice('{}'))
+ assert.equal(safeLine('全网第一保证好用'),false)
+ assert.equal(safeLine('前袋侧袋分开放'),true)
+})
+test('无支撑证据的分解示意图不作落地合成',()=>{
+ const c=asBoard({...raw,edition:3,visual:{view:'separate',support:'bad',light:'bad'}}).campaign
+ assert.deepEqual([c.visual.support,c.visual.light],['none','soft'])
+ assert.equal(asBoard({...raw,edition:3}).campaign.visual,undefined)
+})
+test('V5.16 实景首图复验与场景共用背景，保留原稿',async t=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'campaign-16-'))
+ t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}))
+ const photo=path.join(tmp,'src.png'),dest=path.join(tmp,'run')
+ const sharp=createRequire(import.meta.url)('sharp')
+ await sharp({create:{width:440,height:380,channels:3,background:'#3D6333'}}).extend({left:100,right:100,top:130,bottom:130,background:'white'}).png().toFile(photo)
+ const plan={...raw,visual:{view:'high',light:'left',support:'desk',surface:'木桌',angle:'俯视'},context:'进站前检查票卡',checkFocus:[220,195,510,590]}
+ let calls=0
+ const run=async({files,copy,prompt})=>{
+  if(!copy){calls++;return {image:photo,answer:'已检查\n画面记录｜检查位置／核实方向｜手持'}}
+  const answer=files.length===1?plan:files.length===4?prompt.includes('第3张首图候选')?{product:true,light:true,copy:true,clear:true,stronger:true,reason:'轮廓更清楚'}:{reviews}:files.length===7?{rows:Array(6).fill({state:'相符',reason:'一致'})}:{identity:true,contact:true,benefit:true,copy:true,better:true,head:'通勤斜挎包',sub:'小物放前袋',reason:'实物有支撑'}
+  return {answer:JSON.stringify(answer)}
+ }
+ const x=await commercialRun({photo,name:'斜挎包',dest,run,getStatus:()=>({ready:true})})
+ const job=JSON.parse(fs.readFileSync(path.join(x.directory,'任务.json')))
+ assert.equal(job.checkNotes,undefined)
+ assert.equal(calls,2)
+ assert.equal(job.items[0].file,'cover-proof.png')
+ assert.equal(job.items[0].previous,job.items[0].inspection.prior.file)
+ assert.equal(job.cfg.board.campaign.visual.angle,'俯视')
+ assert.match(campaignPanel(job.cfg.board.campaign,String),/木桌/)
+ assert.equal(job.items[3].file,'placed.png')
+ assert.equal(job.items[4].purchase,true)
+ assert.ok(job.items.every(v=>v.inspection?.final==='相符'))
+})
+
+import {canRetake} from '../scene-action.mjs'
+import {preferVerified} from '../finish-cover.mjs'
+import {needsRepair} from '../demonstration.mjs'
+test('原片保底只替换确有疑点的文案，商品与光影任一失败均不替换',()=>{
+ const it={copy:'主图／原句',review:'待核 · 未展示',paper:{product:true,light:true,clear:true,copy:true,stronger:false,wording:'主图／新句'}}
+ assert.equal(preferVerified(it),true)
+ assert.equal(preferVerified({...it,review:'相符'}),false)
+ assert.equal(preferVerified({...it,copy:it.paper.wording}),false)
+ for(const key of ['product','light','copy','clear'])assert.equal(preferVerified({...it,paper:{...it.paper,[key]:false}}),false)
+})
+test('场景动作只在两案落选后补拍一次，分解示意及浮雕禁用',()=>{
+ const b={campaign:{visual:{view:'high',support:'desk'}}}
+ const a={scene:'scene.png',choice:{use:false},placement:{use:false}}
+ assert.equal(canRetake(b,a),true)
+ for(const alt of [{choice:{use:true}},{placement:{use:true}},{retake:{use:false}}])assert.equal(canRetake(b,{...a,...alt}),false)
+ assert.equal(canRetake({...b,item:{anchors:'浮雕'}},a),false)
+ assert.equal(canRetake({campaign:{visual:{view:'separate'}}},a),false)
+ assert.equal(needsRepair({review:'待核 · 手指悬空'},b),true)
+ assert.equal(needsRepair({review:'待核',layout:true},b),false)
+ assert.equal(needsRepair({review:'待核',demo:{use:false}},b),false)
+})
+
+import {renderLayer} from '../scene.mjs'
+test('自然明暗稿保留原片中央颜色，选购图层及旧版不依赖新字段',async t=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'natural-16-'))
+ t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}))
+ const sharp=createRequire(import.meta.url)('sharp')
+ const photo=path.join(tmp,'sample.png')
+ await sharp({create:{width:450,height:380,channels:3,background:'#433A32'}}).extend({left:95,right:95,top:130,bottom:130,background:'white'}).png().toFile(photo)
+ const b=asBoard({...raw,edition:3,visual:{view:'high',support:'desk'}})
+ for(const mode of ['native','paper']){
+  const result=await renderLayer(photo,null,b,0,mode)
+  const rgb=await sharp(result).extract({left:630,top:800,width:1,height:1}).removeAlpha().raw().toBuffer()
+  assert.deepEqual([...rgb],[67,58,50])
+ }
+})
+
+import {withReviewRetry} from '../codex.mjs'
+import {writeProof} from '../finish-cover.mjs'
+import {needsContact} from '../verify-remaining.mjs'
+test('仅复核超时允许一次重试，取消、其他故障和生图均不重发',async()=>{
+ for(const [copy,aborted,message,expected] of [[true,false,'本张处理超时',2],[false,false,'本张处理超时',1],[true,true,'本张处理超时',1],[true,false,'资料错误',1]]){
+  let n=0
+  await assert.rejects(withReviewRetry(async()=>{n++;throw Error(message)})({copy,signal:{aborted}}))
+  assert.equal(n,expected)
+ }
+})
+test('只复用完全一样的首图证明，不覆盖已存版本',t=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'cover-proof-'))
+ t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}))
+ const file=path.join(tmp,'proof'),bytes=Buffer.from('first')
+ writeProof(file,bytes);writeProof(file,bytes)
+ assert.throws(()=>writeProof(file,Buffer.from('next')))
+ assert.deepEqual(fs.readFileSync(file),bytes)
+})
+test('待核动作只有在原物身份已核对且接触失败时才针对性再拍一次',()=>{
+ const it={review:'待核 · 悬空',demo:{use:false,identity:true,contact:false}}
+ assert.equal(needsContact(it),true)
+ assert.equal(needsContact({...it,contactProof:{use:false}}),false)
+ assert.equal(needsContact({...it,demo:{...it.demo,identity:false}}),false)
+ assert.equal(needsContact({...it,review:'相符'}),false)
+})
+
+import {sceneSpread} from '../verify-remaining.mjs'
+test('承托面不合格时分栏隔开，整套复验通过才采用',async t=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'spread-16-'))
+ t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}))
+ const sharp=createRequire(import.meta.url)('sharp')
+ const picture=path.join(tmp,'ref.png')
+ await sharp({create:{width:450,height:380,channels:3,background:'#433A32'}}).extend({left:95,right:95,top:130,bottom:130,background:'white'}).png().toFile(picture)
+ const board=asBoard({...raw,edition:3,visual:{view:'high',support:'desk'}})
+ const items=Array.from({length:6},()=>({file:'ref.png'}))
+ Object.assign(items[3],{scene:'ref.png',inspection:{},review:'需重做 · 承托面留白不足'})
+ const job={automatic:true,refs:['ref.png'],items,cfg:{...cfg,board}}
+ const run=async({files})=>{
+  assert.equal(files.length,7)
+  return {answer:JSON.stringify({rows:Array(6).fill({state:'相符',reason:'环境与原片明确分开'})})}
+ }
+ await sceneSpread({job,base:tmp,signal:new AbortController().signal,run,check:()=>({size:'1254 × 1254',problems:[]})})
+ assert.equal(items[3].file,'scene-spread.png')
+ assert.equal(items[3].previous,'ref.png')
+})
+
+import {edgeChoice} from '../finish-cover.mjs'
+test('边缘技术修复须定位原稿缺陷，接受修复不等于点击提升',()=>{
+ const verdict={product:true,light:true,clear:true,copy:true,stronger:false,oldDefect:true,reason:'杯沿缺口已消除'}
+ const choose=changes=>edgeChoice(JSON.stringify({...verdict,...changes}))
+ assert.equal(choose({}).corrected,true)
+ assert.equal(choose({}).stronger,false)
+ assert.equal(choose({oldDefect:false}).use,false)
+ for(const key of ['product','light','clear','copy'])assert.equal(choose({[key]:false}).use,false)
+ assert.throws(()=>choose({oldDefect:undefined}))
+})
+
+import {protectEvidence} from '../finish-cover.mjs'
+test('已确认边缘有错且没有可信原底版本时转为待核，不能沿用相符',()=>{
+ const it={file:'01-v1.png',inspection:{prior:{file:'01-v1.png'}},review:'相符',edge:{use:false,oldDefect:true,reason:'边缘缺损'}}
+ protectEvidence({job:{cfg,items:[it],automatic:true},signal:new AbortController().signal})
+ assert.match(it.review,/待核/)
+})

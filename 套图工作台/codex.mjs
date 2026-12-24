@@ -145,3 +145,14 @@ export function checkFile(file,c,white){
   return {size:r.width+' × '+r.height,problems}
  }catch{return {size:'',problems:[],unknown:true}}
 }
+
+export function withReviewRetry(run){
+ return async opts=>{
+  try{return await run(opts)}
+  catch(e){
+   // Reviews are read-only. Never duplicate a timed-out image request or a cancelled job.
+   if(!opts.copy||opts.signal.aborted||!e.message?.includes('本张处理超时'))throw e
+   return run(opts)
+  }
+ }
+}
