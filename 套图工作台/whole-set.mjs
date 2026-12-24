@@ -180,6 +180,18 @@ export async function wholeSet(options){
  if(!options.signal.aborted)await reviewSet(options,record)
  const {job}=options
  try{
+  await compareCovers(options,control)
+ }finally{
+  if(job.commerce&&job.cfg.board.campaign.visual.calibrate===20){
+   options.status?.('复核首图与整套评分的一致性')
+   const {calibrate}=await import('./calibration.mjs')
+   await calibrate(options,control)
+  }
+ }
+}
+async function compareCovers(options,control){
+ const {job}=options
+ try{
   if(!options.signal.aborted)await compareDay(options)
   if(!options.signal.aborted)await compareDay(options,'setting')
   if(!options.signal.aborted)await shelfCheck(options,control)
@@ -205,7 +217,8 @@ export function commerceNotes(c){
   (c.day?'\n\n原底复评（独立同场） '+label(c.day.prior)+' → '+label(c.day.score)+' · '+(c.day.use?'采用':c.day.block)+' · '+c.day.why:'')+
   (c.setting?'\n\n环境分层复评（独立同场） '+label(c.setting.prior)+' → '+label(c.setting.score)+' · '+(c.setting.use?'采用':c.setting.block)+' · '+c.setting.why:'')+
   (c.shelf?'\n\n列表终验 · '+c.shelf.chosen+' · '+c.shelf.reason:'')+(c.shelfSkip||'')+
-  (c.photo?'\n\n实景复验 · '+(c.photo.use?'采用':'保留前稿')+' · '+c.photo.reason:'')
+  (c.photo?'\n\n实景复验 · '+(c.photo.use?'采用':'保留前稿')+' · '+c.photo.reason:'')+
+  (c.calibration?'\n\n双向盲评终选 · '+c.calibration.reason+'。最终替换图位 '+(c.calibration.accepted?.map(i=>i+1).join('、')||'无'):'')
 }
 
 export async function compareDay({job,base,signal,run,check=checkFile},mode='day'){

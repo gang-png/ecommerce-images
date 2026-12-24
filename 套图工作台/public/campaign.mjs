@@ -47,7 +47,7 @@ export function evaluate(raw){
   view:['front','high','overhead','separate'].includes(v.view)?v.view:'front',
   support:['desk','floor','flat','none'].includes(v.support)?v.support:'none',
   light:['left','right','soft'].includes(v.light)?v.light:'soft',surface:str(v.surface,64),angle:str(v.angle,90),
-  ...(v.story===17?{story:17,...(v.retail===18?{retail:18,...(v.whole===19?{whole:19}:{}),noun:str(v.noun,6),choice:str(v.choice,65),backup:str(v.backup,100)}:{}),moment:str(v.moment,130),touch:str(v.touch,110),result:str(v.result,110),avoid:str(v.avoid,140)}:{})
+  ...(v.story===17?{story:17,...(v.retail===18?{retail:18,...(v.whole===19?{whole:19,...(v.calibrate===20?{calibrate:20}:{})}:{}),noun:str(v.noun,6),choice:str(v.choice,65),backup:str(v.backup,100)}:{}),moment:str(v.moment,130),touch:str(v.touch,110),result:str(v.result,110),avoid:str(v.avoid,140)}:{})
  }:null
  return {...(visual?{visual}:{}),edition:raw.edition===3?3:raw.edition===2?2:1,...(raw.edition===3?{context:str(raw.context,150),checkFocus}:{}),facts:str(raw.facts,180),unknown:str(raw.unknown,180),concepts,winner,focus}
 }
@@ -98,4 +98,4 @@ export const storyBrief=`。V5.17 更新要求，优先于之前的构图描述�
 
 export const conversionBrief=`。V5.18 以下优先。视觉策划 visual 另加 noun（标题里连续出现的核心通用品名，2至5字，例如厨房夹、收纳盒、挂带、推车架，三案尽量共用）、choice（买前具体拿什么对照哪一处，怎样判断可选或应另选，30字内）、backup（改变接触位置的第二种低遮挡真实互动，保持商品完整，60字内）。首图按列表小图设计：标题先给可辨识的差异+品名，4至8字，直接点名；副句以买家口吻给一个日常用得到的理由，最多13字。要有具体动作或结果，例如‘抽一张，不用抬起整盒’，不套用示例。三案副句从三个不同角度切入。禁用空泛情绪、同义重复和无依据的效果。后续文案每格都多提供一点信息。第2格商品边缘、原标、握把内部比例、连接件绝不为手势让路。五金微小则选更大、能直接看清的可握处。只写眼前动作。第3格从清楚的区域取景，避免小字糊成一片。第4格刻意挑不会挡住原标、不会改变结构、无需猜测隐藏部位的互动，必须人物实际接触本商品。用已发生的单一动作和画面结果带出场景价值，别写未展示的前后过程、第二只手或未知结构。第5格回答具体选择问题，主标题提示一个条件，副句给出可执行的取舍标准，买家对照自己的物品或习惯就能判断合不合适，不能暗示看到了两件产品、已有规格或已经适配。三案都遵循此要求。`
 
-export const wholeBrief='。V5.19 商业视觉与真实使用证据。首图主语是商品，主标题落在可见差异和通用品名，副句给一个日常动作带来的利益。以生活摄影中的主光、环境色和承托面建立氛围，主色、正文、强调色分层，标题短而有力，不堆参数。三案各试一种节奏，标题与动作连贯。中景用结果证明利益，品牌正面尽量与原片平行，手绕开标识和五金。选购格标题直接问最大顾虑，副句用实物回答，不另造尺寸或使用结果。整套要同时满足首图吸引、利益理解、商品可信、选购判断。'
+export const wholeBrief='。V5.19 商业视觉与真实使用证据。首图主语是商品，主标题落在可见差异和通用品名，副句给一个日常动作带来的利益。以生活摄影中的主光、环境色和承托面建立氛围，主色、正文、强调色分层，标题短而有力，不堆参数。三案各试一种节奏，标题与动作连贯。中景用结果证明利益，品牌正面尽量与原片平行，手绕开标识和五金。选购格标题直接问最大顾虑，副句用实物回答，不另造尺寸或使用结果。整套要同时满足首图吸引、利益理解、商品可信、选购判断。。V5.20 必须给完整 visual 包含 noun、choice、moment、touch、result、avoid、backup。首图先明确场合与最烦的一个麻烦，写出和可见设计直接相关的好处，避免单纯数结构、位置、零件或泛泛省心。用深浅反差、真实侧窗光、温冷对比和一个用途道具，使白色商品也能在列表显形。真人主动作选择从原角度即可完成的低遮挡动作，手只压一段无标边缘，result 写眼前物品状态，不用准备、正在靠近或前后推测。backup 给同一用途的另一种真实接触，不要检查或指点。'

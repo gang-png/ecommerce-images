@@ -110,9 +110,9 @@ export async function renderPhoto(src,plate,board,i,mode){
  const box=photoBounds(ctx.getImageData(0,0,probe.width,probe.height).data,probe.width,probe.height)
  const v=board.campaign?.visual
  if(mode==='sweep')return studioSweep(im,await decode(plate),board,row,box)
- if(mode==='sweep')return studioSweep(im,await decode(plate),board,row,box)
  if(mode==='setting')return setting(im,await decode(plate),board,row,box)
  if(mode==='day')return daylight(im,await decode(plate),board,row,box)
+ if(mode==='counter')return counterCover(im,await decode(plate),board,row)
  if(mode==='room')return roomCover(im,await decode(plate),board,row)
  if(mode==='answer')return answerCard(im,box,board,row)
  if(mode==='label')return restoreLabel(im,await decode(plate),board)
@@ -140,7 +140,7 @@ export async function renderPhoto(src,plate,board,i,mode){
  if(mode==='retail')return retailCover(im,box,{plan:[[row.head,row.sub]]},0,board.sales)
  if((mode==='anchor'||mode==='feature')&&v){
   if(v.support==='none'||v.view==='separate')throw Error('此视角仅适合分开展示')
-  const subject=extract(im)
+  const subject=extract(im,false,v.calibrate===20)
   if(!subject)throw Error('商品边缘不清，保留独立实拍')
   if(mode==='feature')return featureCover(subject,await decode(plate),row,v,board.sales)
   return grounded(art(board.sales),subject,await decode(plate),row,v)
@@ -464,7 +464,7 @@ function season(board){
  return Object.hasOwn(palettes,tone)?palettes[tone]:palettes.warm
 }
 function roomCover(im,bg,board,row){
- const s=extract(im)
+ const s=extract(im,false,board.campaign.visual.calibrate===20)
  if(!s||!bg)return null
  const {cv,g,block,type}=art(board.sales),v=board.campaign.visual
  const [paper,ink,accent]=season(board),deep=paper==='#132933'
@@ -473,11 +473,12 @@ function roomCover(im,bg,board,row){
  const scale=1254/Math.min(bg.width,bg.height)
  g.save()
  g.filter='blur(4px)'
- g.drawImage(bg,-9,-9,bg.width*scale+18,bg.height*scale+18)
+ const real=v.calibrate===20
+ g.drawImage(bg,-9-(real?Math.max(0,bg.width*scale-1254)*.76:0),-9,bg.width*scale+18,bg.height*scale+18)
  g.restore()
  const light=g.createLinearGradient(...(side?[0,0,914,0]:[0,15,0,746]))
  light.addColorStop(0,paper+'FA');light.addColorStop(.40,paper+'EE')
- light.addColorStop(.76,paper+'5A');light.addColorStop(1,paper+'14')
+ light.addColorStop(.76,paper+(real?'29':'5A'));light.addColorStop(1,paper+(real?'00':'14'))
  block(light,0,0,1254,1254)
  const [a,b]=namePair(row.head,v.noun)
  const frame=placement(s,side?[497,67,703,1096]:[42,354,1170,805])
@@ -501,6 +502,7 @@ function roomCover(im,bg,board,row){
   block(paper,0,0,1254,1254)
   g.restore()
  }
+ if(real&&v.view!=='overhead'&&v.support!=='flat')frame.y=1162-frame.h
  shadow(g,s,frame,v,v.light,true)
  return cv.toDataURL()
 }
@@ -725,5 +727,68 @@ function studioSweep(im,bg,board,row,box){
  g.shadowColor='rgba(45,33,20,.20)'
  if(v.support==='none'||v.view==='separate')g.shadowColor='transparent'
  g.drawImage(s.img,f.x,f.y,f.w,f.h);g.restore()
+ return cv.toDataURL()
+}
+
+// Retain the activity on the far left of the photographed plate. Text sits
+// over the opposite side, with no illustrated panel behind the product.
+function counterCover(im,bg,board,row){
+ const v=board.campaign.visual,s=extract(im,false,true)
+ if(!s||!bg||v.view==='separate'||v.support==='none')return null
+ const {cv,g,type,block}=art(board.sales)
+ const scale=1254/Math.min(bg.width,bg.height)
+ const rail=s.aspect<.73,flat=v.view==='overhead'||v.support==='flat'
+ const [paper,ink,accent]=season(board)
+ g.save()
+ g.filter='blur(2px)'
+ g.drawImage(bg,-7,-7,scale*bg.width+14,scale*bg.height+14)
+ g.restore()
+ const sample=g.getImageData(470,420,760,770).data
+ let light=0
+ for(let i=0;i<sample.length;i+=40)light+=.21*sample[i]+.72*sample[i+1]+.07*sample[i+2]
+ light/=sample.length/40
+ const dark=light<136
+ const tint=dark?'#142321':paper==='#132933'?'#eff4f6':paper
+ const main=dark?'#fffbf1':paper==='#132933'?'#132933':ink
+ const spot=dark?'#ffc68a':contrast(accent,tint)>4?accent:'#9f411e'
+ const burn=g.createLinearGradient(...(rail?[0,0,750,0]:[0,0,0,545]))
+ burn.addColorStop(0,tint+'F7');burn.addColorStop(.50,tint+'E9');burn.addColorStop(1,tint+'00')
+ if(rail)block(burn,0,0,750,1254)
+ else{
+  const fade=g.createLinearGradient(112,0,452,0)
+  fade.addColorStop(0,tint+'00');fade.addColorStop(.56,tint+'A2')
+  fade.addColorStop(1,tint+'E7')
+  g.save()
+  const veil=document.createElement('canvas');veil.width=veil.height=1254
+  const ctx=veil.getContext('2d')
+  ctx.fillStyle=fade;ctx.fillRect(0,0,1254,1254)
+  ctx.globalCompositeOperation='destination-in'
+  ctx.fillStyle=burn;ctx.fillRect(0,0,1254,1254)
+  g.drawImage(veil,0,0);g.restore()
+ }
+ const [a,b]=namePair(row.head,v.noun)
+ if(rail){
+  type(a,66,402,139,432,spot,true);type(b,66,555,137,432,main,true)
+  railLines(row.sub).forEach((line,i)=>type(line,69,720+i*79,68,410,main,true))
+ }else{
+  const start=363,end=1180
+  const family=' "Microsoft YaHei",sans-serif'
+  g.font='bold 130px'+family
+  const px=Math.min(130,Math.floor((end-start)*130/Math.max(1,g.measureText(row.head).width)))
+  g.font='bold '+px+'px'+family;g.textBaseline='middle'
+  const x=end-g.measureText(row.head).width
+  g.fillStyle=spot;g.fillText(a,x,131);g.fillStyle=main;g.fillText(b,x+g.measureText(a).width,131)
+  g.save();g.textAlign='right'
+  type(row.sub,end,253,69,end-start,main,true);g.restore()
+ }
+ const frame=placement(s,rail?[516,65,675,1085]:[67,326,1120,838])
+ if(!flat)frame.y=1150-frame.h
+ const color=s.brightness>170&&light>178?'#223331':s.brightness<105&&light<118?'#fff5df':null
+ if(color){
+  g.save();g.translate(frame.x+frame.w/2,frame.y+frame.h/2);g.scale(frame.w,frame.h)
+  const z=g.createRadialGradient(0,0,.15,0,0,.9)
+  z.addColorStop(0,color+'55');z.addColorStop(1,color+'00');g.fillStyle=z;g.fillRect(-1,-1,2,2);g.restore()
+ }
+ shadow(g,s,frame,v,v.light,true)
  return cv.toDataURL()
 }

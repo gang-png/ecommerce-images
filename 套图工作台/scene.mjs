@@ -34,7 +34,7 @@ export async function renderLayer(photo,plate,board,i,mode='scene'){
   await page.goto('http://localhost/')
   const data=file=>'data:image/'+({'.png':'png','.webp':'webp'}[path.extname(file).toLowerCase()]||'jpeg')+';base64,'+fs.readFileSync(file).toString('base64')
   const result=await page.evaluate(async args=>(await import('/fidelity.mjs')).renderPhoto(...args),[data(photo),plate?data(plate):null,board,i,mode])
-  if(['visibility','window','room','label'].includes(mode)&&!result)return null
+  if(['visibility','window','room','label','counter'].includes(mode)&&!result)return null
   return Buffer.from(result.split(',')[1],'base64')
  }finally{await browser.close()}
 }

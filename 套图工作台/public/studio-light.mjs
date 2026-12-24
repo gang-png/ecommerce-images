@@ -12,7 +12,157 @@ function canvas(w=N,h=N){
  return g
 }
 // Extract an opaque subject from a verified white photograph. Interior colors stay in source space.
-export function extract(im,proof=false){
+// Estimate white spill only along the outer, connected boundary. A pale core
+// (lettering, white hardware, soft fabric) is never sampled as a dark edge.
+export function featherBoundary(p,w,h){
+ const stride=4*w
+ // A compressed white background can leave a six-pixel collar of near-white
+ // blocks. Limit propagation to that collar, never through pale interior panels.
+ const spill=new Uint8Array(w*h)
+ const queue=new Uint32Array(w*h)
+ let head=0,tail=0
+ for(let i=0;i<spill.length;i++)if(!p[4*i+3])spill[i]=1
+ function extend(i,layer){
+  if(spill[i])return
+  const k=i*4,d=255-Math.min(p[k],p[k+1],p[k+2])
+  if(d>15)return
+  spill[i]=layer;queue[tail++]=i
+  const a=Math.min(p[k+3],Math.max(0,(d-7)*27))
+  p[k+3]=a
+ }
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+  const i=y*w+x
+  if(!spill[i]&&(spill[i-1]===1||spill[i+1]===1||spill[i-w]===1||spill[i+w]===1))extend(i,2)
+ }
+ while(head<tail){
+  const i=queue[head++],layer=spill[i]+1
+  if(layer>7)continue
+  if(i%w)extend(i-1,layer)
+  if(i%w!==w-1)extend(i+1,layer)
+  if(i>=w)extend(i-w,layer)
+  if(i<spill.length-w)extend(i+w,layer)
+ }
+ const band=new Uint8Array(w*h)
+ for(let i=0;i<band.length;i++)if(!p[i*4+3])band[i]=1
+ for(let pass=1;pass<=3;pass++){
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+   const i=y*w+x
+   if(band[i]||!(band[i-1]===pass||band[i+1]===pass||band[i-w]===pass||band[i+w]===pass))continue
+   band[i]=pass+1
+  }
+ }
+ const depth=k=>255-Math.min(p[k],p[k+1],p[k+2])
+ const changes=[]
+ for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+  const i=y*w+x,k=i*4
+  if(band[i]<2||band[i]>3)continue
+  const d=depth(k)
+  let core=d
+  for(const step of [-4,4,stride,-stride]){
+   if(band[i-step/4]!==band[i]-1)continue
+   const m=k+step
+   if(p[m+3]===255&&p[m+step+3]===255)core=Math.max(core,Math.min(depth(m),depth(m+step)))
+  }
+  if(core<36||d>=core*.96)continue
+  // Invert the original white matte. Bound second-pixel changes to protect thin edges.
+  const alpha=Math.min(p[k+3]/255,Math.max(band[i]===3?.64:.015,d/core))
+  changes.push([k,alpha])
+ }
+ for(const [k,alpha]of changes){
+  for(let j=0;j<3;j++)p[k+j]=255-(255-p[k+j])/alpha
+  p[k+3]=Math.round(255*alpha)
+ }
+ // Suppress isolated JPEG flecks and soften stair steps without blurring the print.
+ const alpha=new Uint8ClampedArray(w*h)
+ for(let i=0;i<w*h;i++)alpha[i]=p[i*4+3]
+ for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+  const i=y*w+x,k=4*i
+  if(!band[i]||!alpha[i])continue
+  let mass=0,solid=0,dark=0
+  for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){
+   const j=i+v*w+u
+   mass+=alpha[j]
+   if(alpha[j]>170)solid++
+   if(depth(j*4)>25)dark++
+  }
+  if(solid<6||depth(k)<13&&dark>4&&mass<4000)p[k+3]=0
+  else if(mass<5950&&(band[i]===2||alpha[i]<255))p[k+3]=Math.min(alpha[i],Math.max(0,(mass/25-73)*1.72))
+ }
+ return changes.length
+}
+// Long saturated straps and dark hardware often have a baked-in gray studio
+// shadow. Recompute only the connected background. Leave enclosed marks intact.
+export function liftBackdrop(p,w,h,queue){
+ let vivid=0,dark=0,top=h,bottom=0,lo=w,hi=0,count=0
+ const bytes=new Uint8Array(w*h)
+ for(let i=0;i<bytes.length;i++){
+  const k=i*4,a=Math.min(p[k],p[k+1],p[k+2]),b=Math.max(p[k],p[k+1],p[k+2])
+  bytes[i]=255-a
+  if(a>=155)continue
+  if(b-a>95)vivid++
+  if(b<110)dark++
+  const y=Math.floor(i/w),x=i%w
+  lo=Math.min(lo,x);hi=Math.max(hi,x);top=Math.min(top,y);bottom=Math.max(bottom,y)
+  count++
+ }
+ if(!count||hi-lo<3.4*(bottom-top)||vivid<count*.28||dark<count*.12)return false
+ const seen=new Uint8Array(w*h)
+ let n=0,head=0
+ function mark(i){
+  if(seen[i]||bytes[i]>88)return
+  seen[i]=1;queue[n++]=i
+  const k=i*4
+  if(bytes[i]<54)p[k+3]=0
+  else{
+   const a=(bytes[i]-53)/36
+   for(let j=0;j<3;j++)p[k+j]=255-(255-p[k+j])/Math.max(a,.45)
+   p[k+3]=Math.round(255*a)
+  }
+ }
+ for(let i=0;i<seen.length;i++)if(!p[i*4+3])mark(i)
+ while(head<n){
+  const i=queue[head++]
+  if(i%w)mark(i-1)
+  if(i%w<w-1)mark(i+1)
+  if(i>=w)mark(i-w)
+  if(i<seen.length-w)mark(i+w)
+ }
+ // Only neutral enclosed openings at the ends of a strap can be holes.
+ // Protect the printed central webbing, even for a pure white label.
+ const holes=[]
+ for(let start=0;start<seen.length;start++){
+  if(seen[start]||bytes[start]>33)continue
+  const x=start%w
+  if(x>lo+(hi-lo)*.175&&x<hi-(hi-lo)*.175)continue
+  n=0;head=0
+  let edge=0,deep=0,protectedArea=false
+  const visit=j=>{
+   if(bytes[j]>55){edge++;if(bytes[j]>105)deep++;return}
+   if(seen[j])return
+   const u=j%w
+   if(u>lo+(hi-lo)*.20&&u<hi-(hi-lo)*.20)protectedArea=true
+   seen[j]=1;queue[n++]=j
+  }
+  visit(start)
+  while(head<n){
+   const i=queue[head++]
+   if(i%w)visit(i-1)
+   if(i%w<w-1)visit(i+1)
+   if(i>=w)visit(i-w)
+   if(i<seen.length-w)visit(i+w)
+  }
+  if(!protectedArea&&n>(hi-lo)*(bottom-top)*.0015&&edge&&deep>=edge*.11){
+   holes.push({left:x<(lo+hi)/2,pixels:queue.slice(0,n)})
+  }
+ }
+ // A paired opening of comparable size is required. Ambiguous regions stay intact.
+ if(holes.length===2&&holes[0].left!==holes[1].left){
+  const ratio=holes[0].pixels.length/holes[1].pixels.length
+  if(ratio>.5&&ratio<2)for(const hole of holes)for(const i of hole.pixels)p[4*i+3]=0
+ }
+ return true
+}
+export function extract(im,proof=false,refine=false){
  const z=Math.min(1,2100/Math.max(im.width,im.height))
  const w=Math.round(im.width*z),h=Math.round(im.height*z),g=canvas(w,h)
  g.drawImage(im,0,0,w,h)
@@ -40,11 +190,16 @@ export function extract(im,proof=false){
   }
  }
  fill(0,true)
+ if(refine){
+  for(let x=0;x<w;x++){fill(x,true);fill(sz-w+x,true)}
+  for(let y=0;y<h;y++){fill(y*w,true);fill(y*w+w-1,true)}
+ }
  for(let i=0;i<sz;i++)if(!mask[i]&&!d[i])fill(i,false)
+ if(refine){liftBackdrop(p,w,h,q);featherBoundary(p,w,h)}
  let lo=w,hi=0,top=h,bottom=0,total=0,count=0
  const xs=new Uint32Array(w),ys=new Uint32Array(h)
  for(let k=0;k<sz;k++){
-  if(!p[4*k+3]||d[k]<8)continue
+  if((refine?p[4*k+3]<100:!p[4*k+3])||d[k]<8)continue
   const x=k%w,y=Math.floor(k/w)
   xs[x]++;ys[y]++
   if(d[k]>=14){total+=p[4*k]*.21+p[4*k+1]*.72+p[4*k+2]*.07;count++}
@@ -86,6 +241,36 @@ export function shadow(g,subject,frame,v,light,contact=false){
   cast.globalCompositeOperation='source-in'
   cast.fillStyle='#271811';cast.fillRect(0,0,N,N)
   g.save()
+  let touchY
+  if(contact&&v.calibrate===20){
+   // Follow each contact patch, including gaps between feet and handles.
+   const lip=canvas()
+   const top=Math.max(0,Math.floor(y)),rows=Math.min(N-top,Math.ceil(h)+1)
+   const mask=cast.getImageData(0,top,N,rows).data
+   let heel=rows-1
+   for(;heel>rows*.7;heel--){
+    let n=0
+    for(let u=0;u<N;u++)if(mask[4*(heel*N+u)+3]>195)n++
+    if(n>=Math.max(2,w*.012))break
+   }
+   touchY=top+heel
+   lip.fillStyle='#25190f'
+   for(let u=Math.max(0,Math.floor(x));u<Math.min(N,x+w);u++){
+    for(let t=heel;t>=0;t--){
+     if(mask[(t*N+u)*4+3]<175)continue
+     const gap=heel-t
+     if(!flat&&gap>h*(v.view==='high'?.32:.11))break
+     lip.globalAlpha=flat?.45:.75*Math.exp(-gap/(h*.09))
+     lip.fillRect(u,top+t-3,1,7)
+     break
+    }
+   }
+   for(const [blur,dx,dy,opacity] of [[9,5,3,.6],[2,1,1,.82]]){
+    g.filter='blur('+blur+'px)';g.globalAlpha=opacity
+    g.drawImage(lip.canvas,dx*dir,dy)
+   }
+   g.filter='none';g.globalAlpha=1
+  }
   if(contact&&v.view==='high'&&!flat){
    for(const [blur,dx,dy,alpha] of [[20,18,21,.23],[5,3,6,.31]]){
     g.filter='blur('+blur+'px)';g.globalAlpha=alpha;g.drawImage(cast.canvas,dx*dir,dy)
@@ -96,7 +281,7 @@ export function shadow(g,subject,frame,v,light,contact=false){
    }
   }else{
    // Mirror the real silhouette at the bottom plane and compress it along the light vector.
-   const baseline=y+h-Math.min(10,h*.014)
+   const baseline=touchY??(y+h-Math.min(10,h*.014))
    const projection=canvas()
    projection.translate(0,baseline);projection.transform(1,0,-dir*.15,-.075,0,0)
    projection.drawImage(cast.canvas,0,-baseline)
@@ -323,7 +508,10 @@ export function namePair(head,noun){
 }
 export function shopCover(im,rect,subject,idea,index,board){
  const {visual:v}=board.campaign,t=theme(board.sales),[head,sub]=idea.plan[0]
- if(!subject||index===1)return retailCover(im,rect,idea,index,board.sales,v.noun)
+ const guarded=v.calibrate===20
+ // Thin, bright structures lose their feet against a dark matte. Preserve the native surround.
+ if(!subject||index===1||(guarded&&subject.coverage<.32&&subject.brightness>160))
+  return retailCover(im,rect,idea,index,board.sales,v.noun)
  const g=canvas(),side=subject.aspect<.77,wide=subject.aspect>2.2
  const bottom=index===2&&!side&&!wide
  const bright=subject.brightness>167
@@ -336,7 +524,7 @@ export function shopCover(im,rect,subject,idea,index,board){
  const bg=g.createLinearGradient(dir===1?0:N,0,dir===1?N:0,N)
  bg.addColorStop(0,from);bg.addColorStop(1,to)
  g.fillStyle=bg;g.fillRect(0,0,N,N)
- const area=side?[480,52,737,1131]:wide?[38,377,1178,630]:[43,bottom?45:316,1168,876]
+ const area=side?[480,52,737,1131]:wide?(guarded?[38,385,1178,795]:[38,377,1178,630]):[43,bottom?45:316,1168,876]
  const frame=placement(subject,area),{x,y,w,h}=frame
  // Diffuse light, cast and contact shadows are below the product layer.
  wash(g,dark?'#DBE2ED':bright?deep:'#FFFDF5',x+w*.52,y+h*.55,w*.8,h*.75,dark?.14:bright?.17:.8)
@@ -367,7 +555,7 @@ export function shopCover(im,rect,subject,idea,index,board){
   g.fillStyle=ink;g.fillText(b,left+g.measureText(a).width,ty)
   if(wide)g.textAlign='center'
   write(g,sub,wide?627:88,ty+125,77,1074,ink,font,false)
-  if(wide){
+  if(wide&&!guarded){
    // Show one continuous magnified strip, without implying extra pieces.
    const sw=Math.min(subject.width*.61,subject.height*4.1)
    const sh=Math.min(subject.height*.72,sw*.176)

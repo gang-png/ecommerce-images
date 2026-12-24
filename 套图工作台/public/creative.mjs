@@ -36,7 +36,7 @@ export async function creativeSet(src,board,plan,cfg){
  }
  const hero=plan.findIndex(s=>!s.white)
  if(hero<0||plan[hero].silent)return result
- const subject=c.visual&&(c.visual.story!==17||c.visual.retail===18)?extract(im):null
+ const subject=c.visual&&(c.visual.story!==17||c.visual.retail===18)?extract(im,false,c.visual.calibrate===20):null
  for(const [position,idea] of c.concepts.entries()){
   const i=composition(c,position)
   if(c.visual?.retail===18){result.variants.push(shopCover(im,rect,subject,idea,i,board));continue}

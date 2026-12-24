@@ -253,3 +253,5 @@ dialog.gallery{width:min(94vw,1250px);padding:22px}
 .whole19 section small{grid-column:1/-1;line-height:1.6}
 .whole19 a{color:#12634f;text-decoration:underline}
 .whole19 p{font-size:13px;overflow-wrap:anywhere;line-height:1.65}
+
+.cross20{margin:14px 0;padding:14px 16px;border-left:3px solid #27735b;background:#f0f7f3;color:#163f34;line-height:1.65;overflow-wrap:anywhere}.cross20 p{margin:6px 0}
