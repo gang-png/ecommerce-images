@@ -1,3 +1,4 @@
+import {lens} from './photography.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {guard,checkFile} from './codex.mjs'
@@ -52,7 +53,7 @@ export function contactNeeded(job){
  return allowsPeople(job.cfg)&&job.card21?.action===0&&!t?.protectedLayer?.verified
 }
 export function contactPrompt(job,plan){
- return guard+'只调用一次内置 image_gen 制作一幅独立的正方形无文案真人使用摄影。附件是唯一的待售实物，锁定主体为原片摄影图层，精确保留视角、外轮廓、材质及标识。用同机位的真实日常环境做背景，以成年人手部做局部前景。不要另画标签或额外装饰字。'+
+ return guard+lens(job.cfg.board,'retry')+'只调用一次内置 image_gen 制作一幅独立的正方形无文案真人使用摄影。附件是唯一的待售实物，锁定主体为原片摄影图层，精确保留视角、外轮廓、材质及标识。用同机位的真实日常环境做背景，以成年人手部做局部前景。不要另画标签或额外装饰字。'+
  '先保护原标、织带、纹样、五金及细孔，始终看得到，不要让手挡住任何关键零件。人从侧后方入画，用指腹轻触无标外缘。尽可能只用一只手，另一只手有自然分工才出现，与手臂连续。接触点可见、受力合理。画面要看到商品用途已经实现，只有摸到商品不够。道具与商品要区分开。产品主体在画面中央偏下，占幅约65%，上方20%是自然虚化背景，不放关键信息。禁止改动商品、增加配件或绘制未知结构，禁止空白条幅、广告字、标注和拼图。'+
  JSON.stringify({场景:plan.occasion,任务:plan.contact,实物:job.cfg.board.campaign.facts,不能遮挡:plan.protect,限制:job.cfg.board.campaign.unknown,用户要求:job.cfg.brief})
 }

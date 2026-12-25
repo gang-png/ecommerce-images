@@ -275,3 +275,6 @@ dialog.gallery{width:min(94vw,1250px);padding:22px}
 .buyer22 .buyerShots .adopted{border-color:#3d8871;background:#eff9f3}
 .buyer22 .buyerShots small{font-size:12px;line-height:1.6;color:#50655c}
 .buyer22 .buyerBrief p{margin:5px 0 0;line-height:1.6}
+
+.evidence23>section{padding:10px 12px;margin-top:6px;border-left:3px solid #b46c32;background:#fff7ec;color:#51351b;display:grid;gap:4px}
+.evidence23>section span{overflow-wrap:anywhere;font-size:14px}

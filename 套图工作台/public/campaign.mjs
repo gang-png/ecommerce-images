@@ -47,7 +47,7 @@ export function evaluate(raw){
   view:['front','high','overhead','separate'].includes(v.view)?v.view:'front',
   support:['desk','floor','flat','none'].includes(v.support)?v.support:'none',
   light:['left','right','soft'].includes(v.light)?v.light:'soft',surface:str(v.surface,64),angle:str(v.angle,90),
-  ...(v.story===17?{story:17,...(v.retail===18?{retail:18,...(v.whole===19?{whole:19,...(v.calibrate===20?{calibrate:20,...(v.studio===21?{studio:21,...(v.buyer===22?{buyer:22}:{})}:{})}:{})}:{}),noun:str(v.noun,6),choice:str(v.choice,65),backup:str(v.backup,100)}:{}),moment:str(v.moment,130),touch:str(v.touch,110),result:str(v.result,110),avoid:str(v.avoid,140)}:{})
+  ...(v.story===17?{story:17,...(v.retail===18?{retail:18,...(v.whole===19?{whole:19,...(v.calibrate===20?{calibrate:20,...(v.studio===21?{studio:21,...(v.buyer===22?{buyer:22,...(v.photo===23?{photo:23}:{})}:{})}:{})}:{})}:{}),noun:str(v.noun,6),choice:str(v.choice,65),backup:str(v.backup,100)}:{}),moment:str(v.moment,130),touch:str(v.touch,110),result:str(v.result,110),avoid:str(v.avoid,140)}:{})
  }:null
  return {...(visual?{visual}:{}),edition:raw.edition===3?3:raw.edition===2?2:1,...(raw.edition===3?{context:str(raw.context,150),checkFocus}:{}),facts:str(raw.facts,180),unknown:str(raw.unknown,180),concepts,winner,focus}
 }

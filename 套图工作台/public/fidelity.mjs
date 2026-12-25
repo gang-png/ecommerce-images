@@ -959,6 +959,21 @@ function buyerLayout(im,bg,board,row,box){
   if(!bg)throw Error('缺少使用场景')
   const coords=patch?labelLayer22(patch,im.width,im.height,bg.width,bg.height):null
   if(patch&&!coords)throw Error('标识与手部重叠或定位不可靠')
+  if(v.photo===23&&(feature||board.buyerLayout.caption)){
+   // Preserve the whole square, including hands at either side. No second product inset.
+   const side=1062,x=(1254-side)/2
+   block(soft,0,0,1254,1254)
+   g.drawImage(bg,x,0,side,side)
+   if(coords){
+    const d=coords.d.map((n,k)=>n*side/(k%2?bg.height:bg.width))
+    g.drawImage(im,...coords.s,d[0]+x,d[1],d[2],d[3])
+   }
+   block(main,0,side,1254,1254-side)
+   block('#f9d394',96,1109,8,98)
+   type(row.head,135,1123,78,1015,'#fff',true)
+   type(row.sub,139,1206,47,1012,'#fff2de')
+   return cv.toDataURL()
+  }
   if(board.buyerLayout.caption){
    // Reserve a separate column: no type touches the hand or product.
    block(main,0,0,1254,1254)

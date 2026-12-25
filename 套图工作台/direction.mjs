@@ -1,3 +1,4 @@
+import {lens} from './photography.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
@@ -24,7 +25,7 @@ export function takes(board){
 export function directionPrompt(board,key){
  const c=board.campaign,v=c.visual,s=board.sales
  const data=JSON.stringify({品类:board.item?.category,构成:board.item?.unit,必须保留:board.item?.anchors,避错:v.avoid,实物:c.facts,不确定:c.unknown,场合:c.context,消费者:s.buyer,需求:s.need,风格:board.style,光向:v.light,机位:v.angle,底面:v.surface})
- const begin=guard+'只调用一次内置 image_gen。输出单张独立1:1正方形商业摄影。附件是本次商品唯一实物依据。'
+ const begin=guard+'只调用一次内置 image_gen。输出单张独立1:1正方形商业摄影。附件是本次商品唯一实物依据。'+lens(board,key==='plate'?'plate':'cover')
  if(key==='plate')return begin+'只做无字空场景，参考附件推断视角及色温，严禁出现本品、替身、包装、手、人、文字或标识。模拟正在使用这件商品的真实生活空间，近景是连续完整、洁净柔光的承托面，色彩要与主体区分。下方至少70%是没有任何物体的空台面或地板，没有布褶、窗框或穿过画面的线。上方30%在右上角出现一至两件有生活气息、暗示具体用途的虚焦配景，左上留空净背景。匹配原片角度光线，侧方窗光，远景有深浅及冷暖层次。平铺用俯拍。'+data
  const {head,sub}=takes(board)[routes.indexOf(key)]
  return begin+'以商品原片为固定前景，不改原品，从原机位向外扩展合适的使用环境。商品与镜头、主光方向不动，只给周围加生活摄影背景、贴合底面的接触暗部与柔投影。完整外轮廓、占比、所有部件相对位置、原标文字和图案、五金、开口、材质、配件朝向和数量严格保留。原标是原片像素贴图，不能再设计。不可添加同款、倒置、装配、打开、拆解或遮住商品。当副句提到某个日常场景或对象时，必须在同一画面看到对应证据。例如空盒收发饰时让真实的发夹落在一个空格，能看清格数，取纸则只从真实开口露出纸角。此条仅限原片明确允许且不会遮挡结构的情况，优先保留实物。禁止暗示额外物品随附。不出现人物、手、宣传标签、重复小图、价格、水印、英文装饰字。原物件外的少量虚焦道具退至后方，不暗示赠品。'+
