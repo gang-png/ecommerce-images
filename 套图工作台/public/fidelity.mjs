@@ -109,6 +109,7 @@ export async function renderPhoto(src,plate,board,i,mode){
  }
  const box=photoBounds(ctx.getImageData(0,0,probe.width,probe.height).data,probe.width,probe.height)
  const v=board.campaign?.visual
+ if(mode==='buyer22')return buyerLayout(im,plate?await decode(plate):null,board,row,box)
  if(mode==='location21'||mode==='benefit21')return onLocation(im,mode==='location21'?await decode(plate):null,board,row,box)
  if(mode==='sweep')return studioSweep(im,await decode(plate),board,row,box)
  if(mode==='setting')return setting(im,await decode(plate),board,row,box)
@@ -845,4 +846,157 @@ function onLocation(im,bg,board,row,box){
 export function titleTones(ink,accent,paper){
  const safe=c=>/^#[0-9a-f]{6}$/i.test(c)&&contrast(c,'#ffefd8')>=4.5
  return [safe(ink)?ink:safe(paper)?paper:'#182a30',safe(accent)?accent:'#28423d']
+}
+
+// All detail views use the original photo's coordinate system. The selected
+// region always fits inside the viewport, including very wide handles.
+export function crop22(box,w,h,ratio){
+ if(!validRect(box)||!Number.isFinite(ratio)||ratio<=0||w<=0||h<=0)return null
+ const [l,t,r,b]=box.map((v,k)=>v*(k%2?h:w)/1000)
+ if(Math.min(r-l,b-t)<18)return null
+ const width=Math.min(w,Math.max(r-l,(b-t)*ratio)*1.24)
+ const height=Math.min(h,Math.max(b-t,(r-l)/ratio)*1.24)
+ return {x:Math.max(0,Math.min(w-width,(l+r-width)/2)),y:Math.max(0,Math.min(h-height,(t+b-height)/2)),w:width,h:height}
+}
+export function labelLayer22(p,w,h,W,H){
+ if(!p?.uncovered||p.uncovered!==true||!validRect(p.hand)||!validRect(p.target))return null
+ const [l,t,r,b]=p.target,[x,y,a,z]=p.hand
+ if(!(a+5<l||z+5<t||x>r+5||y>b+5))return null
+ return patchBounds(p,w,h,W,H)
+}
+function buyerLayout(im,bg,board,row,box){
+ const {cv,g,block,type,fit,scene,ink,accent,paper}=art(board.sales)
+ const {slot,patch,feature}=board.buyerLayout,v=board.campaign.visual
+ const [main,spot]=titleTones(ink,accent,paper)
+ const grad=(x,y,X,Y,a,b)=>{const d=g.createLinearGradient(x,y,X,Y);d.addColorStop(0,a);d.addColorStop(1,b);return d}
+ const soft=contrast(main,paper)>=5?paper:'#f6f3eb'
+ const label=(s,x,y,width)=>{block(spot,x,y,width,65,7);type(s,x+18,y+32,39,width-36,'#fff',true)}
+ const full=(x,y,width,height)=>fit(im,box,x,y,width,height)
+ const zoom=(x,y,width,height)=>{
+  const rect=crop22(row.box,im.width,im.height,width/height)
+  if(!rect)throw Error('没有可用的原片局部')
+  block('#fff',x,y,width,height)
+  fit(im,rect,x,y,width,height)
+ }
+ if(slot===4&&board.buyerLayout.guide){
+  block(soft,0,0,1254,1254)
+  type(row.head,85,147,119,1084,main,true)
+  type(row.sub,94,271,65,1070,spot,true)
+  block('#fff',68,374,1118,548,19)
+  const scale=Math.min(538/box.w,466/box.h)
+  const x=96+(538-scale*box.w)/2,y=408+(466-scale*box.h)/2
+  full(96,408,538,466)
+  const [l,t,r,b]=row.box.map((n,k)=>n*(k%2?im.height:im.width)/1000)
+  const left=x+scale*(l-box.x),top=y+scale*(t-box.y)
+  g.save()
+  g.beginPath();g.rect(77,379,563,524);g.clip()
+  g.strokeStyle=spot;g.lineWidth=4;g.setLineDash([13,6])
+  g.strokeRect(left,top,scale*(r-l),scale*(b-t));g.restore()
+  block(soft,654,390,7,512)
+  zoom(687,410,465,472)
+  block(main,0,980,1254,274)
+  type(row.fit,88,1101,65,1080,'#ffffff',true)
+ }else if(feature&&slot===0){
+  if(!bg)throw Error('广告缺少现场摄影')
+  scene(bg,0,0,1254,1254)
+  block(grad(0,120,0,460,'#101a22dd','#101a2200'),0,0,1254,466)
+  label(feature.hero,91,77,Math.min(506,49+feature.hero.length*46))
+  const parts=feature.tagline.split(/[，、,]/).filter(Boolean)
+  if(parts.length===2){
+   const n=parts.join('').length
+   const size=Math.min(123,Math.floor(1050/(n+1)))
+   type(parts[0]+'，',84,237,size,(parts[0].length+1)*size,'#fff',true)
+   type(parts[1],84+(parts[0].length+1)*size,237,size,parts[1].length*size,'#ffda8f',true)
+  }else type(feature.tagline,86,236,118,1080,'#ffffff',true)
+  type(feature.fact,94,344,55,1050,'#ffffff')
+ }else if(feature&&slot===4){
+  block('#fff',0,0,1254,1254)
+  block(soft,0,0,1254,333)
+  type(row.head,92,136,110,1060,main,true)
+  type(row.sub,99,254,65,1040,spot,true)
+  const crop=crop22(row.box,im.width,im.height,1)
+  if(!crop)throw Error('选购取景不明确')
+  full(87,389,605,512)
+  block(soft,728,413,417,422,24)
+  zoom(733,419,407,411)
+  type('实物局部',822,895,39,255,main,true)
+  block(main,0,967,1254,287)
+  type(feature.choice.fit,94,1099,69,1065,'#ffffff',true)
+ }else if(slot===0){
+  const subject=bg&&v.view!=='separate'&&v.support!=='none'&&extract(im,false,true,{open:/架|框/.test(board.item?.category||'')})
+  if(subject){
+   scene(bg,0,0,1254,1254)
+   if(subject.brightness>192)block('#14273130',0,0,1254,1254)
+   block(grad(0,275,0,505,'#fffcf3fa','#fffcf300'),0,0,1254,510)
+   shadow(g,subject,placement(subject,[89,399,1076,760]),v,v.light,true)
+  }else{
+   block('#fff',0,0,1254,1254)
+   block(grad(0,0,0,430,soft,'#ffffff'),0,0,1254,430)
+   full(85,396,1084,765)
+  }
+  const [first,...rest]=row.sub.split(/[，。；、]/).filter(Boolean)
+  const title=rest.length&&first.length>=3?first:row.head
+  if(title===row.head){
+   type(row.head,93,151,143,1066,main,true)
+   type(row.sub,98,286,75,1058,spot,true)
+  }else{
+   label(row.head,95,81,Math.min(414,48+row.head.length*42))
+   type(first+'，'+rest.join('，'),90,241,122,1073,main,true)
+  }
+ }else if(slot===1){
+  block(soft,0,0,1254,1254)
+  block(main,0,0,17,1254)
+  type(row.head,98,155,124,1058,main,true)
+  type(row.sub,105,281,65,1040,main)
+  zoom(86,386,1082,777)
+ }else if(slot===2){
+  zoom(0,0,1254,862)
+  block(main,0,863,1254,391)
+  block('#f9d394',94,919,98,9)
+  type(row.head,92,1006,100,1065,'#ffffff',true)
+  type(row.sub,97,1126,61,1065,'#fff0d5')
+ }else if(slot===3){
+  if(!bg)throw Error('缺少使用场景')
+  const coords=patch?labelLayer22(patch,im.width,im.height,bg.width,bg.height):null
+  if(patch&&!coords)throw Error('标识与手部重叠或定位不可靠')
+  if(board.buyerLayout.caption){
+   // Reserve a separate column: no type touches the hand or product.
+   block(main,0,0,1254,1254)
+   g.drawImage(bg,0,0,940,940)
+   if(coords){
+    const d=coords.d.map((n,k)=>n*940/(k%2?bg.height:bg.width))
+    g.drawImage(im,...coords.s,...d)
+   }
+   block('#fff',940,0,314,940)
+   full(960,315,274,302)
+   type('原片对照',1005,683,36,196,main,true)
+   type(row.head,95,1021,83,1060,'#fff',true)
+   type(row.sub,99,1140,56,1056,'#fff2de')
+   return cv.toDataURL()
+  }
+  g.drawImage(bg,0,0,1254,1254)
+  if(coords){
+   const d=coords.d.map((n,k)=>n*1254/(k%2?bg.height:bg.width))
+   g.drawImage(im,...coords.s,...d)
+  }
+  block(grad(0,0,0,371,'#101b20dc','#101b2000'),0,0,1254,380)
+  type(row.head,95,136,106,1032,'#ffffff',true)
+  type(row.sub,100,240,60,1042,'#fff5e4')
+  if(feature){
+   block('#fff',863,860,320,319,12)
+   full(880,873,286,220)
+   type('原片对照',925,1131,39,242,main,true)
+  }
+ }else if(slot===4){
+  block(soft,0,0,1254,1254)
+  type(row.head,88,158,116,1072,main,true)
+  block('#fff',74,277,1106,624,16)
+  full(91,315,573,540)
+  block('#e1e1dc',672,352,3,474)
+  zoom(695,358,465,454)
+  type('原图局部',823,845,34,212,main,true)
+  block(main,0,961,1254,293)
+  type(row.sub,91,1090,69,1072,'#fff',true)
+ }else throw Error('不支持的买家问题图位')
+ return cv.toDataURL()
 }

@@ -266,3 +266,12 @@ dialog.gallery{width:min(94vw,1250px);padding:22px}
 .art21 span,.art21 p,.art21 small{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
 .marks21{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:8px}
 .marks21 span{padding:8px 10px;background:#e9f1ec;border-radius:6px;display:flex;justify-content:space-between}
+
+.buyer22 .buyerBrief,.buyer22 .buyerShots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(162px,100%),1fr));gap:10px;margin:14px 0}
+.buyer22 .buyerBrief>div,.buyer22 .buyerShots section{min-width:0;border-radius:12px;border:1px solid #dfe6e3;background:#fff;padding:12px;overflow-wrap:anywhere}
+.buyer22 .buyerBrief b{color:#256957;font-size:12px}
+.buyer22 .buyerShots section{display:grid;align-content:start;gap:7px;font-size:13px}
+.buyer22 .buyerShots button,.buyer22 .buyerShots img{width:100%;display:block;border-radius:7px;padding:0;aspect-ratio:1;object-fit:contain}
+.buyer22 .buyerShots .adopted{border-color:#3d8871;background:#eff9f3}
+.buyer22 .buyerShots small{font-size:12px;line-height:1.6;color:#50655c}
+.buyer22 .buyerBrief p{margin:5px 0 0;line-height:1.6}

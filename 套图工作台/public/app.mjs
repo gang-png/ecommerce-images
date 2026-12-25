@@ -570,6 +570,28 @@ function inspectionPanel(it,escape){
  return '<details class="check12"><summary>'+escape(kind)+'</summary>'+records.map(([k,s])=>'<p><b>'+k+'</b>　'+escape(s)+'</p>').join('')+'<small>视觉复核无法验证尺寸、附件或实际性能。</small></details>'
 }
 
+function purchasePanel(j){
+ const r=j.buyer22
+ if(!r)return ''
+ const used=r.used.map(i=>i+1)
+ const tags=['购买理由','局部用途','结构依据','实际使用','买前选择']
+ const round=(o,label)=>{
+  if(!o?.drafts?.length)return ''
+  const vote=o.vote
+  return '<h4>'+label+'</h4><div class="buyerShots">'+o.drafts.map(t=>{
+   const accepted=t.file&&j.items[t.i].file===t.file
+   const check=o.rows?.find(q=>q.slot===t.i+1)
+   const verdict=o.review?.rows?.[t.i]
+   const reason=t.skip||(!check?.improves||!check.identity||!check.readable||!check.visible?check?.why:verdict?.state!=='相符'?verdict?.reason:!accepted&&vote&&!vote.pass?vote.after.why:check.why)
+   return '<section class="'+(accepted?'adopted':'')+'">'+(t.file?'<button data-zoom aria-label="放大'+tags[t.slot]+'"><img src="'+file(j,t.file)+'" alt="'+tags[t.slot]+'"></button>':'')+'<b>'+tags[t.slot]+' · '+(accepted?'采用':'未替换')+'</b><span>'+safe(t.copy)+'</span><small>'+safe(reason||'保留此前交付图')+'</small></section>'
+  }).join('')+'</div>'+(vote?'<p>整套比较 · 吸引、理解、信任、决策　'+safe(vote.before.score.join(' / '))+' → '+safe(vote.after.score.join(' / '))+'　'+safe(vote.after.why)+'</p>':'')
+ }
+ return '<details class="strategy11 buyer22"><summary>购买理由与选购依据 · '+(used.length?'更新图 '+used.join('、'):'沿用前稿')+'</summary><div class="buyerBrief">'+
+ [['购买顾虑',r.plan.problem],['购买理由',r.plan.benefit],['使用时刻',r.plan.occasion],['实物保护',r.plan.protect]].map(([k,v])=>'<div><b>'+k+'</b><p>'+safe(v)+'</p></div>').join('')+'</div>'+
+ round(r.first,'原片与使用证据')+round(r.second,'场景与选购复试')+round(r.caption?.round,'使用图文字分区')+round(r.guide?.round,'买前实物对照')+(r.guide?'<p>'+safe(r.guide.reason)+'</p>':'')+
+ (r.hero?'<p>160 像素反序比较 · '+safe(r.hero.reason)+'</p>':'')+(r.caption?'<p>'+safe(r.caption.reason)+'</p>':'')+'<p>'+safe(r.reverted||r.note||'以逐图终审中的文件为准。分数仅供设计复盘。')+'</p></details>'
+}
+
 function artPanel(j){
  const a=j.art21,c=j.card21
  if(!a&&!c)return ''
@@ -577,7 +599,7 @@ function artPanel(j){
  const candidates=a?.options||[]
  const adopted=candidates.find(t=>t.file&&t.file===h?.file)
  const repair=a?.recovery
- const final=repair?.used&&h?.file===repair.file?'静物场景复试':adopted?title[adopted.key]:h?.file===a?.source?'保留原稿':j.release20?'终审复排':'复核中'
+ const final=h?.file?.startsWith("buyer22-")?"购买理由新版":repair?.used&&h?.file===repair.file?'静物场景复试':adopted?title[adopted.key]:h?.file===a?.source?'保留原稿':j.release20?'终审复排':'复核中'
  const blocks=candidates.map(t=>{
   const best=adopted===t
   const rows=a.passes.map(p=>p.rows?.[p.order.indexOf(t.key)]).filter(Boolean)
@@ -594,7 +616,7 @@ function artPanel(j){
 function wholePanel(j){
  const review=j.commerce
  const seal=j.release20?'<details class="strategy11 whole20"><summary>逐图终审 · '+j.items.filter(v=>v.final20?.state==='相符').length+' / 6 相符</summary><p>以下为交付文件。先前选片记录保留作对照。</p>'+j.items.map((it,i)=>'<section><b>图 '+(i+1)+'　'+safe(it.final20?.state)+'</b><span>'+safe(it.final20?.replaced?'经复排或回退':'')+'</span><small>'+safe(it.final20?.reason)+'</small></section>').join('')+(j.release20.title?'<p>首图品名与购买理由 · '+(j.release20.title.used?'采用':'保留前稿')+'　'+safe(j.release20.title.why)+'</p>':'')+(j.release20.noun?'<p>原利益句补品名 · '+(j.release20.noun.used?'采用':'保留前稿')+'　'+safe(j.release20.noun.why)+'</p>':'')+(j.release20.core?'<p>核心用途复试 · '+(j.release20.core.use?'采用':'保留前稿')+'　'+safe(j.release20.core.reason)+'</p>':'')+j.release20.notes.map(s=>'<p>'+safe(s)+'</p>').join('')+'</details>':''
- if(!review)return artPanel(j)+seal
+ if(!review)return purchasePanel(j)+artPanel(j)+seal
  if(!review.incumbent)return seal+'<details class="strategy11"><summary>整套商业复核</summary><p>'+safe(review.reason)+'</p></details>'
  const names={room:'生活首图',answer:'选购问答',label:'原标与动作',day:'原底生活首图'}
  const values=[review.incumbent,...review.variants]

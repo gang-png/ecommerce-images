@@ -59,7 +59,7 @@ export async function layout21({base,photo,board,signal},key){
 }
 
 const require=createRequire(import.meta.url)
-const sharp=()=>require(require.resolve('sharp',{paths:[process.cwd(),path.join(os.homedir(),'.cache','codex-runtimes','codex-primary-runtime','dependencies','node')]}))
+export const sharp=()=>require(require.resolve('sharp',{paths:[process.cwd(),path.join(os.homedir(),'.cache','codex-runtimes','codex-primary-runtime','dependencies','node')]}))
 const parse=s=>JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1))
 export function eligible21(job){
  const c=job.cfg,b=c?.board,v=b?.campaign?.visual
