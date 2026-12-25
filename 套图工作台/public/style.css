@@ -255,3 +255,14 @@ dialog.gallery{width:min(94vw,1250px);padding:22px}
 .whole19 p{font-size:13px;overflow-wrap:anywhere;line-height:1.65}
 
 .cross20{margin:14px 0;padding:14px 16px;border-left:3px solid #27735b;background:#f0f7f3;color:#163f34;line-height:1.65;overflow-wrap:anywhere}.cross20 p{margin:6px 0}
+
+.art21{--art-ink:#185540}
+.art21 .grid21{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}
+.art21 section{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid #d7dfdc;border-radius:12px;background:#fff;overflow-wrap:anywhere}
+.art21 .picked21{border-color:#338264;background:#eff8ef}
+.art21 .grid21 button{border:0;background:transparent;margin:0;padding:0;width:100%;height:auto;cursor:zoom-in}
+.art21 img{width:100%;height:auto;display:block;border-radius:6px}
+.art21 b,.art21 strong{color:var(--art-ink)}
+.art21 span,.art21 p,.art21 small{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.marks21{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:8px}
+.marks21 span{padding:8px 10px;background:#e9f1ec;border-radius:6px;display:flex;justify-content:space-between}

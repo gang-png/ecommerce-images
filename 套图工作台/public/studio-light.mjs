@@ -162,13 +162,37 @@ export function liftBackdrop(p,w,h,queue){
  }
  return true
 }
-export function extract(im,proof=false,refine=false){
+// Large open frames can have multiple small, compressed white cut-outs.
+// Keep this rule local to location composites and require a genuine open centre.
+export function clearFrameWindows(p,regions){
+ if(!regions.some(r=>r.large&&r.fraction>.95)||regions.length<3)return 0
+ let removed=0
+ for(const {pixels,fraction} of regions){
+  if(fraction<.56)continue
+  for(const i of pixels){p[i*4+3]=0;removed++}
+ }
+ return removed
+}
+export function softenRim(p,w,h){
+ const alpha=new Uint8Array(w*h)
+ for(let i=0;i<alpha.length;i++)alpha[i]=p[i*4+3]
+ for(let i=w+1;i<alpha.length-w-1;i++){
+  const k=i*4
+  if(alpha[i]===0||Math.min(p[k],p[k+1],p[k+2])<198)continue
+  const l=alpha[i-1],r=alpha[i+1],a=alpha[i-w],b=alpha[i+w]
+  if(Math.min(l,r,a,b)>64)continue
+  const value=(4*alpha[i]+a+b+l+r)/8
+  p[k+3]=Math.round(value)
+ }
+}
+export function extract(im,proof=false,refine=false,matte=null){
  const z=Math.min(1,2100/Math.max(im.width,im.height))
  const w=Math.round(im.width*z),h=Math.round(im.height*z),g=canvas(w,h)
  g.drawImage(im,0,0,w,h)
  const data=g.getImageData(0,0,w,h),p=data.data,sz=w*h
  const d=new Uint8Array(sz),mask=new Uint8Array(sz),q=new Uint32Array(sz)
  for(let k=0;k<sz;k++)d[k]=255-Math.min(p[k*4],p[k*4+1],p[k*4+2])
+ const windows=[]
  function fill(k,outer){
   let n=0,t=0,core=0
   const add=i=>{
@@ -183,6 +207,8 @@ export function extract(im,proof=false,refine=false){
    if(j>=w)add(j-w)
    if(j<sz-w)add(j+w)
   }
+  if(matte?.open&&!outer&&n>sz*.00029&&core>n*.55)
+   windows.push({large:n>sz*.08,fraction:core/n,pixels:q.slice(0,n)})
   if(outer||n>Math.max(135,sz*.0009)&&core>n*(proof?.50:.88)){
    for(let i=0;i<n;i++){
     const j=q[i];p[4*j+3]=proof?0:clamp((d[j]-2)*45,0,255)
@@ -195,7 +221,9 @@ export function extract(im,proof=false,refine=false){
   for(let y=0;y<h;y++){fill(y*w,true);fill(y*w+w-1,true)}
  }
  for(let i=0;i<sz;i++)if(!mask[i]&&!d[i])fill(i,false)
+ if(windows.length)clearFrameWindows(p,windows)
  if(refine){liftBackdrop(p,w,h,q);featherBoundary(p,w,h)}
+ if(matte)softenRim(p,w,h)
  let lo=w,hi=0,top=h,bottom=0,total=0,count=0
  const xs=new Uint32Array(w),ys=new Uint32Array(h)
  for(let k=0;k<sz;k++){

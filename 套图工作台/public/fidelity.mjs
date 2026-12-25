@@ -109,6 +109,7 @@ export async function renderPhoto(src,plate,board,i,mode){
  }
  const box=photoBounds(ctx.getImageData(0,0,probe.width,probe.height).data,probe.width,probe.height)
  const v=board.campaign?.visual
+ if(mode==='location21'||mode==='benefit21')return onLocation(im,mode==='location21'?await decode(plate):null,board,row,box)
  if(mode==='sweep')return studioSweep(im,await decode(plate),board,row,box)
  if(mode==='setting')return setting(im,await decode(plate),board,row,box)
  if(mode==='day')return daylight(im,await decode(plate),board,row,box)
@@ -791,4 +792,57 @@ function counterCover(im,bg,board,row){
  }
  shadow(g,s,frame,v,v.light,true)
  return cv.toDataURL()
+}
+
+// Preserve the original camera angle. The entire subject shares one transform.
+export function composition21(aspect,view,support){
+ const rail=aspect<.83&&view!=='separate'
+ return {rail,area:rail?[496,162,666,972]:[95,380,1064,761],
+  supported:view!=='separate'&&support!=='none'}
+}
+function onLocation(im,bg,board,row,box){
+ const v=board.campaign.visual,{cv,g,block,type,fit,ink,accent,scene}=art(board.sales)
+ const subject=bg&&extract(im,false,true,{open:/架|框/.test(board.item?.category||'')})
+ const {rail,area,supported}=composition21(subject?.aspect||box.w/box.h,v.view,v.support)
+ const solid=!subject||!supported
+ if(!solid){
+  scene(bg,0,0,1254,1254)
+  const light=subject.brightness>189
+  if(light)block(/透明|半透|透白|磨砂/.test(board.campaign.facts)?'#fffbf563':'#19282730',0,0,1254,1254)
+  const veil=g.createLinearGradient(0,0,...(rail?[702,0]:[0,502]))
+  veil.addColorStop(0,'#fffaf4f8');veil.addColorStop(.56,'#fffaf4d9');veil.addColorStop(1,'#fffaf400')
+  block(veil,0,0,1254,1254)
+  const frame=placement(subject,area)
+  if(!rail)frame.y=Math.min(1140-frame.h,area[1]+(area[3]-frame.h)*.64)
+  shadow(g,subject,frame,v,v.light,true)
+ }else{
+  // Closed silhouettes, floating parts and print: retain the uncut photograph.
+  block('#ffffff',0,0,1254,1254)
+  const shade=g.createLinearGradient(0,0,1254,90)
+  const [left,right]=titleTones(ink,accent,board.sales?.paper)
+  shade.addColorStop(0,left);shade.addColorStop(1,right)
+  block(shade,0,0,1254,362)
+  fit(im,box,98,415,1058,750)
+  type(row.head,103,148,141,1044,'#ffffff',true)
+  type(row.sub,109,272,68,1034,'#ffefd8',true)
+  return cv.toDataURL()
+ }
+ const main=contrast(ink,'#fffaf4')>6?ink:'#142d27',highlight=contrast(accent,'#fffaf4')>4?accent:'#973c1d'
+ if(rail){
+  const [a,b]=namePair(row.head,v.noun)
+  type(a,92,366,122,398,highlight,true)
+  type(b,92,498,122,398,main,true)
+  block(highlight,96,586,92,9)
+  railLines(row.sub).forEach((t,k)=>type(t,95,672+k*72,58,394,main,true))
+ }else{
+  type(row.head,104,154,144,1038,main,true)
+  block(highlight,110,250,9,62)
+  type(row.sub,140,281,68,945,highlight,true)
+ }
+ return cv.toDataURL()
+}
+
+export function titleTones(ink,accent,paper){
+ const safe=c=>/^#[0-9a-f]{6}$/i.test(c)&&contrast(c,'#ffefd8')>=4.5
+ return [safe(ink)?ink:safe(paper)?paper:'#182a30',safe(accent)?accent:'#28423d']
 }

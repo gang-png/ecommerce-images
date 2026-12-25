@@ -73,7 +73,7 @@ const pass=it=>!!(it.review?.startsWith('相符')&&!it.problems?.length&&!it.unk
 export function resolveEvidence(it,external){
  return pass(it)&&external.state==='相符'
 }
-async function finalView({job,base,signal,run},items,repeat=false){
+export async function finalView({job,base,signal,run},items,repeat=false){
  const paths=[job.refs[0],...items.map(t=>t.file)].map(f=>path.join(base,f))
  const hashes=paths.map(sha)
  const {answer}=await run({cwd:base,files:paths,signal,copy:true,prompt:inspectionPrompt(job,true)+
@@ -216,16 +216,40 @@ export function stagingOnly(job){
     job.items.some(t=>t.final20?.state!=='相符'))return false
  return it.file==='buyer-touch.png'||/就位|就绪|挪|朝着|往里推|擦去|握住|手握|靠边|腾出|放到旁|对准|摆好|移开|靠近|摆在|比一比|旁边/.test(it.copy||'')
 }
-export async function strengthenUse(opts){
+// A fallback still is not a successful interaction. Give verified V5.21 sets
+// one bounded retry, with exactly the same evidence and whole-set checks.
+export function staticUse(job){
+ if(!enabled(job)||!job.art21||job.card21||!job.release20||job.release20.core||
+    job.cfg.board.campaign.visual.studio!==21||!allowsPeople(job.cfg)||!supportsStory(job.cfg.board))return false
+ const s=shots(job.cfg),i=s.findIndex(t=>!t.white)+3,it=job.items[i]
+ return !!(it?.scene&&!s[i].silent&&!it.live?.use&&!it.protectedLayer?.verified&&
+  /^(?:(?:safe20|resolve20|facts20)-[34]|0[45]-(?:review|scene))\.png$/.test(it.file)&&
+  job.items.every(t=>t.final20?.state==='相符'))
+}
+export function stillPrompt(job){
+ const i=shots(job.cfg).findIndex(t=>!t.white)+3,it=job.items[i]
+ return outcomePrompt(job.cfg)+'本轮从静物回退图重新拍摄，必须改变先前失败的接触方式。使用非惯用手的指腹从侧面轻触无标边缘，另一手完成真实用途。可改变人物站位，不改变商品方位。手绝不覆盖紧固件、标志或独特纹理，人体与双手自然相连。拒绝假动作，不添加未证实的开口和内部。直接展示一个已发生结果。只在最上方安全区域放两行中文，绝不复用操作页的措辞。'+JSON.stringify({避免重复:job.items.map(t=>t.copy),失败点:job.release20.first.rows[i].reason,此前疑点:it.usage20?.reason,原片提示:job.cfg.board.campaign.visual.result})
+}
+export async function restoreUse(opts){
+ if(!staticUse(opts.job))return
+ return strengthenUse(opts,true)
+}
+export function useVeto(verify,conflict){
+ const reasons=verify.rows.flatMap((v,k)=>v.state==='相符'?[]:['图 '+(k+1)+' '+v.state+' · '+v.reason])
+ if(!verify.core)reasons.push('未核实直接接触和核心用途结果')
+ if(conflict)reasons.push('候选文案与其他图位冲突')
+ return reasons.join('。')
+}
+export async function strengthenUse(opts,still=false){
  const {job,base,signal,run}=opts
- if(signal.aborted||!stagingOnly(job))return
+ if(signal.aborted||!(still?staticUse(job):stagingOnly(job)))return
  const i=shots(job.cfg).findIndex(s=>!s.white)+3,it=job.items[i]
  const file='core-use.png',dest=path.join(base,file),src=path.join(base,job.refs[0])
  const intact=()=>sha(src)===job.release20.first.hashes[0]&&job.items.every(t=>sha(path.join(base,t.file))===t.final20.sha)
  if(!intact())throw Error('使用结果复查前文件发生变化')
  const rec=job.release20.core={file,prior:it.file,use:false,reason:'未通过用途复查'}
  if(!fs.existsSync(dest)){
-  const {image}=await run({cwd:base,files:[src],signal,prompt:outcomePrompt(job.cfg)+
+  const {image}=await run({cwd:base,files:[src],signal,prompt:still?stillPrompt(job):outcomePrompt(job.cfg)+
    '补拍要求优先。前稿仅有准备动作：'+it.copy+'。本次必须展示商品本身的核心用途正在实现。纸盒从原有抽口拉出纸巾，茶壶有茶水从原嘴流入杯，杯中有饮品，垃圾桶的原有开口已投入废纸，支架上有被托住的物件。只选适合本款且原片明确允许的动作，严禁为此加孔、移盖、拼装未验证的部件、改变数量或遮挡商标。道具不能写成随附。'})
   if(signal.aborted)return
   fs.copyFileSync(image,dest,fs.constants.COPYFILE_EXCL)
@@ -237,8 +261,9 @@ export async function strengthenUse(opts){
  rec.reason='候选须在终审证明核心用途'
  const verify=rec.verify=await finalView({...opts,job:candidate},candidate.items,'core')
  if(signal.aborted||!intact()||sha(dest)!==rec.sha||verify.hashes[i+1]!==rec.sha)throw Error('使用结果复查中断或文件改变')
- if(!verify.core||verify.rows.some(t=>t.state!=='相符')||copyConflicts(job.cfg,candidate.items).length){
-  rec.reason='保留前稿。'+verify.rows[i].reason
+ const veto=useVeto(verify,copyConflicts(job.cfg,candidate.items).length)
+ if(veto){
+  rec.reason=veto
   return
  }
  const chosen=candidate.items[i]

@@ -570,10 +570,31 @@ function inspectionPanel(it,escape){
  return '<details class="check12"><summary>'+escape(kind)+'</summary>'+records.map(([k,s])=>'<p><b>'+k+'</b>　'+escape(s)+'</p>').join('')+'<small>视觉复核无法验证尺寸、附件或实际性能。</small></details>'
 }
 
+function artPanel(j){
+ const a=j.art21,c=j.card21
+ if(!a&&!c)return ''
+ const h=j.items.find(t=>t.cover),title={A:'生活场景',B:'品牌配色',C:'原片合成',D:'痛点利益',original:'原片首图'}
+ const candidates=a?.options||[]
+ const adopted=candidates.find(t=>t.file&&t.file===h?.file)
+ const repair=a?.recovery
+ const final=repair?.used&&h?.file===repair.file?'静物场景复试':adopted?title[adopted.key]:h?.file===a?.source?'保留原稿':j.release20?'终审复排':'复核中'
+ const blocks=candidates.map(t=>{
+  const best=adopted===t
+  const rows=a.passes.map(p=>p.rows?.[p.order.indexOf(t.key)]).filter(Boolean)
+  const summary=a.summary?.find(s=>s.key===t.key)
+  const label=t.skip||summary?.problem||rows.at(-1)?.why||'待对照'
+  return '<section class="'+(best?'picked21':'')+'">'+(t.file?'<button data-zoom aria-label="放大'+title[t.key]+'"><img src="'+file(j,t.file)+'" alt="'+title[t.key]+'"></button>':'')+
+   '<b>'+safe(t.key)+'　'+safe(title[t.key])+(best?' · 采用':'')+'</b><span>'+safe(t.copy)+'</span><small>'+safe(rows.length?'列表名次　'+rows.map(r=>r.rank).join(' / '):'')+'</small><small>'+safe(label)+'</small></section>'
+ }).join('')
+ const marks=['首图吸引','需求匹配','卖点理解','生活场景','平面排版','使用证据','购买决策']
+ const scores=c?'<h4>交付六图 · '+(c.hold?'暂缓评分':safe(c.total)+' / 100')+'</h4>'+
+  (c.hold?'':'<div class="marks21">'+c.points.map((v,i)=>'<span>'+marks[i]+'<strong>'+safe(v)+' / 5</strong></span>').join('')+'</div><p>第四格 · '+['无明确接触','接触或准备','核心用途可见'][c.action]+'　'+safe(c.proof)+'</p>')+'<p>'+safe(c.why)+'</p>':''
+ return '<details class="strategy11 art21"><summary>四案首图 · '+safe(final)+'</summary><p>以初选原稿为对照，按 144 与 216 像素两次换序评审。模型评分仅供设计复盘。</p><div class="grid21">'+blocks+'</div><p>阶段优选 · '+safe(title[a?.winner])+'　'+safe(a?.reason)+'</p>'+(repair?'<p>静物利益复试 · '+(repair.used?'采用':'未采用')+'　'+safe(repair.copy)+'　'+safe(repair.reason)+'</p>':'')+scores+'</details>'
+}
 function wholePanel(j){
  const review=j.commerce
  const seal=j.release20?'<details class="strategy11 whole20"><summary>逐图终审 · '+j.items.filter(v=>v.final20?.state==='相符').length+' / 6 相符</summary><p>以下为交付文件。先前选片记录保留作对照。</p>'+j.items.map((it,i)=>'<section><b>图 '+(i+1)+'　'+safe(it.final20?.state)+'</b><span>'+safe(it.final20?.replaced?'经复排或回退':'')+'</span><small>'+safe(it.final20?.reason)+'</small></section>').join('')+(j.release20.title?'<p>首图品名与购买理由 · '+(j.release20.title.used?'采用':'保留前稿')+'　'+safe(j.release20.title.why)+'</p>':'')+(j.release20.noun?'<p>原利益句补品名 · '+(j.release20.noun.used?'采用':'保留前稿')+'　'+safe(j.release20.noun.why)+'</p>':'')+(j.release20.core?'<p>核心用途复试 · '+(j.release20.core.use?'采用':'保留前稿')+'　'+safe(j.release20.core.reason)+'</p>':'')+j.release20.notes.map(s=>'<p>'+safe(s)+'</p>').join('')+'</details>':''
- if(!review)return seal
+ if(!review)return artPanel(j)+seal
  if(!review.incumbent)return seal+'<details class="strategy11"><summary>整套商业复核</summary><p>'+safe(review.reason)+'</p></details>'
  const names={room:'生活首图',answer:'选购问答',label:'原标与动作',day:'原底生活首图'}
  const values=[review.incumbent,...review.variants]
