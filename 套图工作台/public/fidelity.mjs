@@ -5,10 +5,10 @@ import {sourceWindow,validRect} from './evidence.mjs'
 import {contrast,theme} from './selling.mjs'
 
 // All photo panels use the original's aspect ratio. Backgrounds are never used to infer geometry.
-function art(sales){
+function art(sales,cpu=false){
  const cv=document.createElement('canvas')
  cv.width=cv.height=1254
- const g=cv.getContext('2d'),colors=theme(sales)
+ const g=cv.getContext('2d',cpu?{willReadFrequently:true}:undefined),colors=theme(sales)
  g.imageSmoothingQuality='high'
  function block(c,x,y,w,h,r=0){
   g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()
@@ -48,9 +48,57 @@ function caption(type,row,x,y,width,ink){
  lines.forEach((s,k)=>type(s,x,y+90*k,85,width,ink,true))
  small.forEach((s,k)=>type(s,x,y+lines.length*90+18+60*k,48,width,ink))
 }
+// Put the deciding detail on equal footing with the overall silhouette.
+// Use only the actual source coordinates. The dotted guide stays off the zoom.
+function decisionCard26(im,rect,crop,board,row){
+ const {cv,g,block,fit,type,paper,ink,accent}=art(board.sales,true)
+ const [dark,deep]=titleTones(ink,accent,paper)
+ const pale=contrast(paper,dark)>=5?paper:'#faf8f1'
+ const tall=rect.h>rect.w*1.22
+ const main=tall?[53,74,538,1095]:[58,357,657,805]
+ const detail=tall?[660,605,536,543]:[759,439,434,597]
+ block('#fff',0,0,1254,1254)
+ const x=tall?653:80,y=tall?144:109,w=tall?527:1087
+ if(tall)block(dark,606,0,648,1254)
+ else block(dark,0,0,1254,302)
+ const rule=contrast(deep,dark)>=3?deep:'#f2ca84'
+ block(rule,x,y-57,71,8)
+ type(row.head,x,y+34,tall?88:100,w,pale,true)
+ const sub=row.sub||''
+ const halves=sub.split(/[，,。]/).filter(Boolean)
+ if(tall&&halves.length===2){
+  type(halves[0],x,y+181,63,w,pale)
+  type(halves[1],x,y+261,63,w,pale)
+ }else if(tall&&sub.length>9){
+  const cut=Math.ceil(sub.length/2)
+  type(sub.slice(0,cut),x,y+184,63,w,pale)
+  type(sub.slice(cut),x,y+270,63,w,pale)
+ }else type(sub,x,y+(tall?190:126),tall?62:56,w,pale)
+ fit(im,rect,...main)
+ const [l,t,width,height]=main,scale=Math.min(width/rect.w,height/rect.h)
+ const left=l+(width-scale*rect.w)/2+(crop.x-rect.x)*scale
+ const top=t+(height-scale*rect.h)/2+(crop.y-rect.y)*scale
+ const rw=crop.width*scale,rh=crop.height*scale
+ const [u,v,a,b]=detail
+ if(!tall)block(dark+'20',735,421,2,644)
+ block('#fff',u,v,a,b,17)
+ fit(im,{x:crop.x,y:crop.y,w:crop.width,h:crop.height},u+17,v+17,a-34,b-34)
+ if(Math.min(rw,rh)>21){
+  const d=Math.min(43,rw*.28,rh*.28)
+  for(const [color,n] of [['#ffffff',11],[deep,5]]){
+   g.strokeStyle=color;g.lineWidth=n
+   for(const [sx,sy] of [[0,0],[1,1]]){
+    const px=left+sx*rw,py=top+sy*rh
+    g.beginPath();g.moveTo(px+(sx?-d:d),py);g.lineTo(px,py);g.lineTo(px,py+(sy?-d:d));g.stroke()
+   }
+  }
+ }
+ return cv.toDataURL()
+}
 export function purchaseCard(im,rect,board,row){
  const {block,type,fit,ink,paper,accent,cv,g}=art(board.sales)
  const crop=intersection(board.campaign.checkFocus,rect,im.width,im.height)
+ if(board.campaign.visual?.editorial===26&&crop)return decisionCard26(im,rect,crop,board,row)
  block('#fff',0,0,1254,1254)
  const side=rect.h>rect.w*1.18
  if(side){
@@ -116,6 +164,8 @@ export async function renderPhoto(src,plate,board,i,mode){
   const silent=!row.head||row.silent||board.language==='无新增文字'
   return photographicLayout(im,await decode(plate),board,silent?null:row,box,slot,mode)
  }
+ if(mode==='decision26'||mode==='macro26')return evidence26(im,box,board,row,mode==='decision26')
+ if(mode==='setting26')return setting26(im,await decode(plate),board,row)
  if(mode==='buyer22')return buyerLayout(im,plate?await decode(plate):null,board,row,box)
  if(mode==='location21'||mode==='benefit21')return onLocation(im,mode==='location21'?await decode(plate):null,board,row,box)
  if(mode==='sweep')return studioSweep(im,await decode(plate),board,row,box)
@@ -542,6 +592,94 @@ function answerCard(im,box,board,row){
  type(opts.check,73,1143,79,crop?797:1102,'#FFFFFF',true)
  return cv.toDataURL()
 }
+
+// Keep enough neighbouring material for the buyer to locate a narrow
+// zipper, opening or rail. Never stretch a thin source into a square.
+export function context26(box,w,h,aspect){
+ if(!validRect(box)||![w,h,aspect].every(n=>Number.isFinite(n)&&n>0))return null
+ const [l,t,r,b]=box.map((v,k)=>v*(k%2?h:w)/1000)
+ const xspan=r-l,yspan=b-t
+ if(Math.min(xspan,yspan)<16||xspan*yspan>w*h*.39)return null
+ const width=Math.min(w,Math.max(xspan*1.18,yspan*aspect*1.12,Math.min(w,h)*.12))
+ const height=Math.min(h,Math.max(yspan*1.18,width/aspect))
+ const x=Math.max(0,Math.min(w-width,(l+r-width)/2)),y=Math.max(0,Math.min(h-height,(t+b-height)/2))
+ return {x,y,w:width,h:height}
+}
+function evidence26(im,rect,board,row,choice){
+ const {cv,g,block,fit,type,paper,ink,accent}=art(board.sales,true)
+ const [main,emphasis]=titleTones(ink,accent,paper)
+ const tone=contrast('#fff4df',main)>4.5?'#fff4df':'#fff'
+ const ratio=(row.box[2]-row.box[0])*im.width/((row.box[3]-row.box[1])*im.height)
+ const wide=ratio>1.98
+ const crop=context26(row.box,im.width,im.height,choice?(wide?1.68:1.09):(wide?1.69:1.18))
+ if(!crop)throw Error('原片局部或上下文不足')
+ if(!choice){
+  // A full-bleed close-up and its two-line caption are deliberately
+  // different from the locating panel on the buying-decision page.
+  const y=wide?800:929
+  block('#fff',0,0,1254,1254)
+  fit(im,crop,0,0,1254,y)
+  block(main,0,y,1254,1254-y)
+  const mid=(1254+y)/2
+  block(tone,77,mid-94,8,188)
+  type(row.head,121,mid-47,104,1045,'#fff',true)
+  type(row.sub,125,mid+62,58,1042,tone)
+  return cv.toDataURL()
+ }
+ const [l,t,r,b]=row.box.map((a,k)=>a*(k%2?im.height:im.width)/1000)
+ const sourceArea=[47,346,498,565],focusArea=[611,363,593,540]
+ const [x,y,w,h]=sourceArea,scale=Math.min(w/rect.w,h/rect.h)
+ const xx=x+(w-rect.w*scale)/2+(l-rect.x)*scale
+ const yy=y+(h-rect.h*scale)/2+(t-rect.y)*scale
+ if(Math.min((r-l)*scale,(b-t)*scale)<12||xx<5||yy<315||xx+(r-l)*scale>580||yy+(b-t)*scale>965)
+  throw Error('定位范围超出主体或过小')
+ block('#fff',0,0,1254,1254)
+ block(main,81,69,71,10)
+ type(row.head,76,155,111,1101,main,true)
+ type(row.sub,81,265,64,1100,emphasis)
+ fit(im,rect,...sourceArea)
+ fit(im,crop,...focusArea)
+ block(main+'2e',576,393,2,473)
+ g.save()
+ for(const [color,size] of [['#ffffff',10],[emphasis,4]]){
+  g.strokeStyle=color;g.lineWidth=size
+  g.strokeRect(xx,yy,(r-l)*scale,(b-t)*scale)
+ }
+ g.restore()
+ block(main,0,980,1254,274)
+ const lines=row.fit.split(/[，,]/).filter(Boolean)
+ if(lines.length===2&&row.fit.length>13){
+  type(lines[0],82,1062,56,1080,tone)
+  type(lines[1],80,1159,76,1090,'#fff',true)
+ }else type(row.fit,79,1114,75,1100,'#fff',true)
+ return cv.toDataURL()
+}
+function setting26(im,bg,board,row){
+ const {cv,g,scene,type,ink,paper,accent}=art(board.sales,true)
+ const v=board.campaign.visual
+ if(!['front','high','overhead'].includes(v.view)||!['desk','floor','flat'].includes(v.support))
+  throw Error('无法按原机位建立真实承托')
+ const open=/架|框|网篮/.test(board.item?.category||'')
+ const subject=extract(im,false,true,{open,whiteEdge:!open})
+ if(!subject||subject.coverage<.12)throw Error('原片轮廓不够完整')
+ const rail=subject.aspect<.77
+ const box=rail?[534,110,638,1034]:[70,334,1114,820]
+ const frame=placement(subject,box)
+ if(Math.max(frame.w,frame.h)<660)throw Error('原片无法支撑大幅取景')
+ scene(bg,0,0,1254,1254)
+ const [dark]=titleTones(ink,accent,paper)
+ const fill=g.createLinearGradient(0,0,rail?710:0,rail?0:497)
+ fill.addColorStop(0,dark+'fe');fill.addColorStop(.44,dark+'be');fill.addColorStop(1,dark+'00')
+ g.fillStyle=fill;g.fillRect(0,0,1254,1254)
+ shadow(g,subject,frame,v,v.light,true)
+ const lines=rail?parts(row.head,Math.max(4,Math.ceil(row.head.length/2))):[row.head]
+ const size=rail?103:128,width=rail?429:1090,y=rail?285:146
+ lines.forEach((s,i)=>type(s,rail?71:78,y+i*118,size,width,'#fff',true))
+ const subs=rail?parts(row.sub,Math.max(6,Math.ceil(row.sub.length/2))):[row.sub]
+ subs.forEach((s,i)=>type(s,rail?76:84,y+lines.length*118+10+i*72,rail?55:65,width,'#fff5d8'))
+ return cv.toDataURL()
+}
+
 // A mark can be restored only in the same view. Preserve the centre exactly,
 // preserve the actual proportions of the source label. Never redraw lettering.
 export function patchBounds(p,sw,sh,tw,th){

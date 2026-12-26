@@ -6,6 +6,7 @@ import {validRect} from './public/evidence.mjs'
 import {allowsPeople} from './life-story.mjs'
 import {digest,rateDelivery,sharp} from './direction.mjs'
 import {lens} from './photography.mjs'
+import {purchase26} from './editorial.mjs'
 import {choiceBrief24,choiceRisk24} from './public/campaign.mjs'
 import {validGuide,applyRound,approved,buyerTrial,candidateIssue,eligible22,inspectBuyer,selectBuyer,setVerdict,preferSource} from './buyer.mjs'
 import {proofSheet} from './whole-set.mjs'
@@ -298,7 +299,7 @@ async function reviseChoice(opts,record,close,issue,positive){
  record.reason='保留原稿，候选尚未通过所有复核'
  const sheet=await proofSheet(base,job.items,prefix+'-before.png')
  const q=record.idea=positive?await ask(opts,[original(job,base),sheet],
- (job.cfg.board.campaign.visual.place===24?choiceBrief24:'')+(positive==='compare'?'只差对照方法，保留已证实的结构依据。fit必须写明对照对象、核对部位与选购标准，比如“对照常用锅柄，惯用长孔可选”。对照物是买家自己的日常用品，不要声称尺寸或兼容。不要仅写偏好者可考虑，不能据一侧推断全部。上一版文案仅供参考。'+JSON.stringify(job.positive23.idea):'')+
+ (job.cfg.board.campaign.visual.editorial===26?purchase26:job.cfg.board.campaign.visual.place===24?choiceBrief24:'')+(positive==='compare'&&job.cfg.board.campaign.visual.editorial!==26?'只差对照方法，保留已证实的结构依据。fit必须写明对照对象、核对部位与选购标准，比如“对照常用锅柄，惯用长孔可选”。对照物是买家自己的日常用品，不要声称尺寸或兼容。不要仅写偏好者可考虑，不能据一侧推断全部。上一版文案仅供参考。'+JSON.stringify(job.positive23.idea):'')+
   '图1原片，图2整套六图。只优化买前选择。用原片上一个可核对的差异回答买家的问题。只说明偏好哪种用法或结构的人可以考虑，指出为什么；不说慎选、另选、跳过、就选它。不能删除安全或真实规格限制，不做尺寸适配和未验证的使用承诺。不准依赖画面外物品。与前四张分工不同。只返回JSON {"head":"3到8字的疑问","sub":"6到14字可见事实","fit":"7到16字具体偏好或选择建议","box":[100,230,420,400]}，框为原片上对应细节的左上右下千分坐标，不要整件。原来疑点为'+JSON.stringify(issue.reason)):await ask(opts,[original(job,base),sheet],
   '图1实物，图2现有六图。只改选购图。原选购疑点是'+JSON.stringify(issue.reason)+'。请换成能仅凭此实物照片回答的高频买前问题。围绕买家会在意的两种操作习惯、左右方向或结构偏好，指出一个决定选择的可见细节。不可假设其他实物、具体空间、适配性、未展示的能力或内部结构。fit必须是与照片直接相关的选择建议。避免重复其他四格或用“就选这款”凑字数。只返回JSON {"head":"3至8字疑问","sub":"6至14字明确答案","fit":"7至16字选择建议","box":[100,200,410,490]}。box是原片里决定判断的那处结构的左上右下千分坐标，必须准确。')
  if(positive&&/慎选|跳过|另选|另挑|不买|不建议|劝退/.test([q.head,q.sub,q.fit].join(''))){record.reason='未取得合适的使用偏好建议';return}

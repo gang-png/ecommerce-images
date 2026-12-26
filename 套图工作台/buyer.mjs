@@ -1,4 +1,5 @@
 import {lens} from './photography.mjs'
+import {purchase26} from './editorial.mjs'
 import {choiceBrief24,choiceRisk24} from './public/campaign.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -43,7 +44,7 @@ async function proposeBuyer({job,base,run,signal},retry=false){
  const sheet=await proofSheet(base,job.items,'buyer22-before.png')
  const {answer}=await run({cwd:base,files:[original(job,base),sheet],signal,copy:true,prompt:guard+
  (retry?'前一提案格式不合格。严格五页，每条文字不超过14字，首图完整保留指定品名；长段落各不超过80字。框用4个数字，右大于左，下大于上。':'')+
- (v.place===24?choiceBrief24:'')+'只做销售策划并输出JSON。图1唯一实物原片，图2当前六图。先找买家在具体场合的麻烦，给一个能被照片直接证明的购买理由。放弃看不出品类的标题、参数堆砌、空泛口号和生硬劝退。每页回答不同问题。'+
+ (v.editorial===26?purchase26:v.place===24?choiceBrief24:'')+(v.editorial===26?'只允许在同一实物上比较能同时看到的结构。不要求对照另一款、测尺寸或拿家里同类物，避免形容材质、承诺容量或效果。用一句与使用习惯有关的问题和一句能让人做决定的具体回答。没有证据时交代限制。接触只作用于无字部位，所有原标和五金完整露出。'+JSON.stringify({决策:v.decision,保护:v.lock,摄影:v.beat,用途:v.contact}):'')+'只做销售策划并输出JSON。图1唯一实物原片，图2当前六图。先找买家在具体场合的麻烦，给一个能被照片直接证明的购买理由。放弃看不出品类的标题、参数堆砌、空泛口号和生硬劝退。每页回答不同问题。'+
  '首图标题3到8字必须逐字含「'+v.noun+'」，副句6到14字口语化，说清生活中有什么用，优先结构带来的选择便利，静物也要成立。标题要在小图直接认出完整品类。副句优先4到6字逗号4到6字的两拍短句，讲买家选择与可见差异。不要只复述颜色形状，不写左右手、已经发生的动作或抽象感受。第二页是常用位置的局部用途，第三页是另一独特结构的实物细节，二三页仅用原片局部，不能承诺动作演示。第四页是真实使用的瞬间，成人直接接触商品且看得到任务结果，不是刚要动手。第五页直问最关键适配问题，副句告诉买家拿什么与哪里比较或如何选择，给出可以实际观察的选择条件。不要求用图片量实物长度，不能编造尺寸。标题3到8、副句6到14字。不能承诺打开、拆卸、兼容、容量或随附。'+
  '二、三、五页的box必填，用原片完整画布归一化0至1000，[左,上,右,下]，包围可见依据，三个框应有差别。每页basis只给一句视觉证据。严格5项。contact给出一个可拍摄的手指落点、动作和已经达成的结果。protect明确列出不可遮挡的标识、纹样和所有五金。'+
  '格式 {"problem":"买家问题","benefit":"购买理由","contact":"接触与结果","protect":"保护区","occasion":"具体生活地点","pages":[{"head":"标题","sub":"副句","basis":"证据","box":null}]}。资料'+JSON.stringify({name:job.cfg.name,buyer:b.sales?.buyer,facts:c.facts,avoid:v.avoid,notes:c.unknown,request:job.cfg.brief})})
@@ -425,8 +426,8 @@ export async function guideIdea({job,base,signal,run}){
  const i=start(job)+4,r=job.buyer22
  const issue=r.second?.review?.rows[i]?.reason||r.second?.rows.find(v=>v.slot===i+1)?.why||r.plan.problem
  const {answer}=await run({cwd:base,signal,copy:true,files:[original(job,base),path.join(base,job.items[i].file)],prompt:guard+
- (job.cfg.board.campaign.visual.place===24?choiceBrief24:'')+'只策划一张买前判断卡。图一是唯一实物原片，图二当前稿。买家拿不到商品，不能要求拿旧物与屏幕上的实物量尺寸。上次复核意见：'+issue+
- '。在原片上找一个一眼能认、决定是否合用的结构差异。用三句短话说透：1 具体选购疑问 2 本品看哪里、是什么 3 明确用手头什么或日常习惯作对照，符合什么条件才适合。如“抽纸口在哪？”“横口在正面”“习惯从正面抽就选这款”，或“夹端带齿吗？”“前端平直，内侧无齿”“对照家里厨房夹，习惯平口就选”。不能搬用例子。不能断言图中看不见的结构、清洁、功能和适用范围。避免劝退、数值、无法看见的动作、主观形容词和生造词。不得画新东西。box使用图一原片全画布左上右下千分位整数，紧框一个肉眼能核对的局部，不能框整个商品。只返回JSON {"head":"问题3至8字","sub":"本品事实5至14字","fit":"对照对象与判断条件8至18字","box":[]}。实物资料'+JSON.stringify({facts:job.cfg.board.campaign.facts,problem:r.plan.problem,known:job.cfg.brief})})
+ (job.cfg.board.campaign.visual.editorial===26?purchase26:job.cfg.board.campaign.visual.place===24?choiceBrief24:'')+'只策划一张买前判断卡。图一是唯一实物原片，图二当前稿。买家拿不到商品，不能要求拿旧物与屏幕上的实物量尺寸。上次复核意见：'+issue+
+ '。在原片上找一个一眼能认、决定是否合用的结构差异。用三句短话说透：1 具体选购疑问 2 本品看哪里、是什么 3 '+(job.cfg.board.campaign.visual.editorial===26?'用习惯做出有实物依据的选择。例如“从哪里抽纸”“出纸口在盒身正面”“习惯向前平抽可选正面横口”。':'明确用手头什么或日常习惯作对照，符合什么条件才适合。如“抽纸口在哪？”“横口在正面”“习惯从正面抽就选这款”，或“夹端带齿吗？”“前端平直，内侧无齿”“对照家里厨房夹，习惯平口就选”。')+'不能搬用例子。不能断言图中看不见的结构、清洁、功能和适用范围。避免劝退、数值、无法看见的动作、主观形容词和生造词。不得画新东西。box使用图一原片全画布左上右下千分位整数，紧框一个肉眼能核对的局部，不能框整个商品。只返回JSON {"head":"问题3至8字","sub":"本品事实5至14字","fit":"对照对象与判断条件8至18字","box":[]}。实物资料'+JSON.stringify({facts:job.cfg.board.campaign.facts,problem:r.plan.problem,known:job.cfg.brief})})
  return parse(answer)
 }
 export function validGuide(q){

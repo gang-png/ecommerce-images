@@ -17,6 +17,33 @@ const first=j=>shots(j.cfg).findIndex(t=>!t.white)
 const clean=(v,n)=>typeof v==='string'&&!!v.trim()&&v.length<=n&&!/[<>\r\n]/.test(v)
 const confirmed=q=>q?.single===true&&q.touch===true&&q.result===true
 
+// A new opinion cannot clear a warning on exactly the same image.
+export function keepAudit25(before,next,h=0){
+ const merged=structuredClone(next)
+ if(!before?.hashes||!next?.hashes||before.hashes.length!==7||next.hashes.length!==7||
+    !before.hashes[0]||before.hashes[0]!==next.hashes[0])throw Error('两套复验的原片不符')
+ const same=i=>before.hashes[i+1]===next.hashes[i+1]
+ for(let i=0;i<6;i++)if(same(i)&&before.rows[i].risk>merged.rows[i].risk)
+  merged.rows[i]=structuredClone(before.rows[i])
+ if(same(h+3)){
+  const flags=['single','touch','result']
+  if(flags.some(k=>before[k]!==merged[k]))merged.evidence=('同图两次复核有分歧。'+before.evidence+'。'+next.evidence).slice(0,215)
+  for(const k of flags)merged[k]=before[k]===true&&next[k]===true
+ }
+ return merged
+}
+
+// An independently good frame can survive a failed joint trial, but
+// the same pixels must never be tried again after an adverse audit.
+export function retryableFrame(d,round){
+ if(!d||!round?.review||!approved([d],round.review).length)return false
+ if(round.card&&(round.card.hold||round.card.hashes?.[d.i+1]!==d.sha||
+     d.slot===3&&round.card.action!==2))return false
+ if(round.after&&(round.after.hashes?.[d.i+1]!==d.sha||round.after.rows?.[d.i]?.risk!==0||
+     d.slot===3&&!confirmed(round.after)))return false
+ return true
+}
+
 export function options25(j,q,p){
  const h=first(j),c=j.card21
  if(!checkEvidence(j,q)||!Number.isFinite(c.total)||c.hold)return []
@@ -126,6 +153,7 @@ async function trial25(opts,record,plan,sheet,chosen,prefix='retail25'){
  await rateDelivery({...opts,job:trial})
  signal.throwIfAborted()
  verify(job,base,chosen);verify(trial,base)
+ round.card=trial.card21
  if(!releasePhoto(job.card21,trial.card21,round.slots.includes(3)))return '七项评分或实际使用复核未通过'
  const next=round.after=await closeReview(opts,trial)
  signal.throwIfAborted()
@@ -134,7 +162,7 @@ async function trial25(opts,record,plan,sheet,chosen,prefix='retail25'){
  job.items.splice(0,job.items.length,...trial.items)
  job.cfg.board.rows=trial.cfg.board.rows
  job.card21=trial.card21
- Object.assign(record,{used:true,slots:round.slots,after:next})
+ Object.assign(record,{used:true,slots:round.slots,after:keepAudit25(record.close,next,first(job))})
  return '已采用营销图 '+round.slots.map(n=>n+1).join('、')+'，整套、原片和原尺寸复核均通过'
 }
 
@@ -171,7 +199,7 @@ export async function finishSeries(opts){
  status?.('核对实际使用、购买依据与整套变化')
  r.reason=await trial25(opts,r,plan,sheet,chosen)
  const use=chosen.find(t=>t.slot===3)
- if(!r.used&&use&&chosen.length>1){
+ if(!r.used&&use&&chosen.length>1&&retryableFrame(use,r.rounds[0])){
   // Don't let a weaker cover or detail veto a genuine improvement in evidence.
   r.reason=await trial25(opts,r,plan,sheet,[use])
  }

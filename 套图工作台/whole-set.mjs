@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import {purchase26} from './editorial.mjs'
 import path from 'node:path'
 import os from 'node:os'
 import {createRequire} from 'node:module'
@@ -43,7 +44,7 @@ export async function planEvidence({job,base,run,signal}){
  if(actor)files.push(path.join(base,actor.file))
  const task=actor?'图4是单独的候选人物动作层，绝非商品证据。若只有原标小字偏差，且商品形状、部件、姿态、握持与原图完全相同，提供图1原标及图4对应原标的紧贴矩形框，包住整个图案与标布，旁边不含手指或其他五金。斜视、结构有疑、无法定位或标识被遮挡，patch必须null。图4有可见动作结果才允许提出修复。':'无人物修复候选，patch必须null。'
  const {answer}=await run({cwd:base,signal,copy:true,files,prompt:guard+'只做实物视觉策划，不生成图。图1唯一实物依据，图2为同款现有六图，图3为无字生活环境。'+task+
- '重新策划首图与买前判断。观察图1外形和图3，首图标题首先说区别与准确品名，副句要有日常动作、看得见的好处，短促自然，有生活感，避免空泛赞美、未发生的动作、未证实的功能或材质。根据环境决定暖木、冷雾或深色调。选购图直问一个能由实物回答的关键顾虑，副句直接给出可见事实或比较条件，可补一句买前要用自家物品怎样对照。不要只说另选、看详情、合用或自己试试。不虚构尺寸、适配或性能。例：架下好取吗？／前侧没有横杆挡手／先比板宽和两柱净距。区别于前四张。所有框均按对应全图左上角为零，右下角一千，顺序左上右下。只返回JSON {"cover":{"head":"四至八字含品名","sub":"五至十三字"},"tone":"warm/cool/deep","buy":{"head":"三至八字疑问","sub":"五至十四字答案","check":"五至十四字对照条件","box":[100,300,400,500]},"patch":null}。若修复则patch为{"source":[左,上,右,下],"target":[左,上,右,下]}。'+JSON.stringify({商品:cfg.name,资料:cfg.brief,事实:b.campaign.facts,顾虑:b.sales?.doubt,未知:b.campaign.unknown,其他标题:b.rows.map(x=>x.head),风险:b.campaign.visual.avoid})})
+ '重新策划首图与买前判断。观察图1外形和图3，首图标题首先说区别与准确品名，副句要有日常动作、看得见的好处，短促自然，有生活感，避免空泛赞美、未发生的动作、未证实的功能或材质。根据环境决定暖木、冷雾或深色调。选购图直问一个能由实物回答的关键顾虑，副句直接给出可见事实或比较条件，'+(b.campaign.visual?.editorial===26?purchase26+'例如“纸从哪里抽”“横口在盒身正面”“习惯向前平抽可选横口”。':'可补一句买前要用自家物品怎样对照。不要只说另选、看详情、合用或自己试试。不虚构尺寸、适配或性能。例为架下好取吗？／前侧没有横杆挡手／先比板宽和两柱净距。')+'区别于前四张。所有框均按对应全图左上角为零，右下角一千，顺序左上右下。只返回JSON {"cover":{"head":"四至八字含品名","sub":"五至十三字"},"tone":"warm/cool/deep","buy":{"head":"三至八字疑问","sub":"五至十四字答案","check":"五至十四字对照条件","box":[100,300,400,500]},"patch":null}。若修复则patch为{"source":[左,上,右,下],"target":[左,上,右,下]}。'+JSON.stringify({商品:cfg.name,资料:cfg.brief,事实:b.campaign.facts,顾虑:b.sales?.doubt,未知:b.campaign.unknown,其他标题:b.rows.map(x=>x.head),风险:b.campaign.visual.avoid})})
  return {...parse(answer),actor}
 }
 

@@ -1,6 +1,7 @@
 // Run the same white-background workflow without an interactive desktop session.
 // A replay regenerates the local layouts only. It never requests a new AI result.
 import {studio} from './server.mjs'
+import {readSelection25} from './series.mjs'
 import {defaultState} from './public/model.mjs'
 import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
@@ -62,22 +63,20 @@ export async function commercialRun({photo,name='',dest,brief='',replay,run,getS
   }
   if(job.state!=='done')throw Error(job.note)
   const resultSet={directory:path.join(dir,job.id),files:job.items.map(r=>r.file),note:job.note}
-  const pick=job.selection25
+  // Use the desktop's recheck, including source photo, file order and
+  // human review. An ambiguous historical ID cannot authorize export.
+  const lookup=id=>{
+   if(!/^\d{8}-\d{6}-[a-f0-9]{8}$/.test(id))throw Error('任务编号无效')
+   const hits=[...new Set([dir,...historyDirs].map(root=>path.resolve(root,id)))]
+    .filter(f=>fs.existsSync(path.join(f,'任务.json')))
+   if(hits.length!==1||!fs.lstatSync(hits[0]).isDirectory())throw Error('无法唯一定位入选任务')
+   return {prior:JSON.parse(fs.readFileSync(path.join(hits[0],'任务.json'),'utf8')),location:hits[0]}
+  }
+  const pick=readSelection25(job,lookup)
   if(pick){
    write(path.join(dir,'selection.json'),pick)
    const best=pick.rows[pick.winner]
-   if(best?.eligible){
-    for(const root of [dir,...historyDirs]){
-     const folder=path.resolve(root,best.id)
-     if(best.files.every((name,i)=>{
-      const file=path.join(folder,name)
-      return fs.existsSync(file)&&fs.lstatSync(file).isFile()&&createHash('sha256').update(fs.readFileSync(file)).digest('hex')===best.hashes[i]
-     })){
-      resultSet.selection={directory:folder,files:best.files,version:best.version}
-      break
-     }
-    }
-   }
+   if(best?.eligible)resultSet.selection={directory:lookup(best.id).location,files:best.files,version:best.version}
   }
   return resultSet
  }finally{if(browser)await browser.close();server.close()}

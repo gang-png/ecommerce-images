@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import {purchase26} from './editorial.mjs'
 import path from 'node:path'
 import {guard,checkFile} from './codex.mjs'
 import {renderLayer} from './scene.mjs'
@@ -39,8 +40,8 @@ export async function reviewOffer({job,base,signal,run,check=checkFile,closing=f
  const before=[ref,...[h,end].map(i=>path.join(base,items[i].file))]
  const ask=async(files,prompt)=>json((await run({cwd:base,files,signal,copy:true,prompt:guard+prompt})).answer)
  const facts=JSON.stringify({商品:cfg.name,用户信息:cfg.brief,核心品名:v.noun,买家顾虑:b.sales.doubt,事实:c.facts,未知:c.unknown,对照思路:v.choice,已有文案:items.map(t=>t.copy)})
- const note=closing?'本轮专门纠正上次候选的不足。'+JSON.stringify([items[h].visibility?.reason,items[h].offer?.reason,items[end].offer?.reason])+'。首图用短而完整的品类和当下可见的实际用处，副句一口气读完，不写原图没有的附件。选购卡替消费者说出具体顾虑，并用原片可见的部件、形状或相对位置回答。用家中已有物件做买前对照，不要求先把新品拿在手里测试。不下合用结论，不推消费者另选。不拼凑数字。':''
- const pitch=await ask(before,'只做商业文案复审，不生图。原片、首图、选购卡依次附上。第一张是唯一商品依据。为这两页各写一个更具体的版本。首图标题含通用品名，区别词在前，不多于8字。副句说出买家立刻能想象的好处，避免生硬描述或发明性能。最后一页回答哪类人适合选这一款。取可见部位给正向判断，告诉顾客拿什么对照，满足什么条件就合用；如存在限制，写成先核实的条件。不编造尺寸、件数、适配或演示，不回避已知限制，不以劝退、另选、问客服收尾。两页不要重复。只返回JSON {"cover":{"head":"3至8字品名","sub":"5至14字"},"buy":{"head":"3至8字实际顾虑","sub":"5至14字对照依据","box":[左,上,右,下]}}。box必须是原片可核部位，0到1000，避免裁到空白，没有就填null。'+facts+note)
+ const note=closing?'本轮专门纠正上次候选的不足。'+JSON.stringify([items[h].visibility?.reason,items[h].offer?.reason,items[end].offer?.reason])+'。首图用短而完整的品类和当下可见的实际用处，副句一口气读完，不写原图没有的附件。选购卡替消费者说出具体顾虑，并用原片可见的部件、形状或相对位置回答。'+(v.editorial===26?purchase26:'用家中已有物件做买前对照，不要求先把新品拿在手里测试。')+'不下合用结论，不推消费者另选。不拼凑数字。':''
+ const pitch=await ask(before,'只做商业文案复审，不生图。原片、首图、选购卡依次附上。第一张是唯一商品依据。为这两页各写一个更具体的版本。首图标题含通用品名，区别词在前，不多于8字。副句说出买家立刻能想象的好处，避免生硬描述或发明性能。最后一页回答哪类人适合选这一款。'+(v.editorial===26?purchase26:'取可见部位给正向判断，告诉顾客拿什么对照，满足什么条件就合用。如存在限制，写成先核实的条件。')+'不编造尺寸、件数、适配或演示，不回避已知限制，不以劝退、另选、问客服收尾。两页不要重复。只返回JSON {"cover":{"head":"3至8字品名","sub":"5至14字"},"buy":{"head":"3至8字实际顾虑","sub":"5至14字对照依据","box":[左,上,右,下]}}。box必须是原片可核部位，0到1000，避免裁到空白，没有就填null。'+facts+note)
  const options=[]
  for(const [i,k,mode] of [[h,'cover','market'],[end,'buy','buying']]){
   const it=items[i],proposal=pitch[k]
