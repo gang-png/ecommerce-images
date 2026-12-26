@@ -1,4 +1,11 @@
 import {theme,salesNotes} from './selling.mjs'
+export const choiceBrief24='第五格只说当前商品正面或局部能确认的一处差异。请买家对照日常用品上的同一部位或自己的偏好。别推荐未展示的另一款，别凭未知的背面配件、安装空间、宽窄阈值和受力结果判断合用。没有尺寸时改问朝向、开口形状、数量或位置。'
+export function choiceRisk24(copy){
+ if(/背面实拍|背面图|另看背面|看背面有没有|有挂钩再选/.test(copy))return '需要未提供的背面或配件依据'
+ if(/选[^／，。]{1,8}款/.test(String(copy).replace(/选这款|选本款|选此款/g,'')))return '涉及未展示的其他款式，核实销售范围'
+ if(/内宽|净空|偏窄|放平.*就选|能放吗|适配|装得下|放得下|宽度够|夹得住|放得稳/.test(copy))return '需要尺寸或实际放置证据'
+ return ''
+}
 export const fidelityBrief=`以下V5.15规则优先，仍按前述JSON格式。额外在顶层提供context（40字内的生活环境镜头，描述人物在使用该商品的生活时刻正在做的相关任务，手中不要出现待售商品或同类替身，主体在上半部偏右，下方为干净前景）以及checkFocus（第5格选购要核对的部件在原片上的框[x1,y1,x2,y2]，四个整数0到1000，框含足够周边方便辨认，与第3格focus不同且三案共用，无合适的用null）。所有格都对照原片可见结构，不能暗示未经验证的功能、材质、规格、容量、配件随附或适配。第1格标题先说商品名，副句写具体好处。第2格仅做一个可从照片判断的真实动作，如握住可见提手、纸从抽纸口连贯抽出。动作需达到有意义的可见结果，禁止停在旁边或指点一下。不要改角度打开商品或改变部件，不做不能验证的悬挂、扣合、承重。旁边道具作场景示意。第3格标题与副句只写focus内可见的结构如何影响使用。第4格改用生活场景与原片同页的杂志跨页设计，人物在做相关的生活任务，商品单独呈现，文案要自然、有生活感，不写正在接触商品的动作，副句把生活任务与本商品可见结构或用途直接联系，不能脱离商品写日常提醒，不重复第2格，三案共用同一生活环境但购买动机不同。第5格是单独的实拍选购卡，所有方案共用核对区域，主标题写买家要拿来对照的物品或条件，副句写怎样对照可见部位来判断，例如“习惯右手拿壶”“先看壶嘴和侧把朝向”、“常放长柄勺”“对照最长一格的走向”。给出具体对照对象、可见依据和能执行的动作，不只写先看清单或确认，不重复第3格，严禁刻度尺、实测数据、笼统劝购。若为机型、尺寸或兼容性敏感商品，必须明确买家拿什么对照，例如核对机型后比对镜头和开孔，不能只凭偏好判断能否使用。所有主标题不超8字，副句不超14字。优先自然语言。不要使用斜杠和编号。focus和checkFocus都按左上右下坐标提供。对原片中不易看清的小字不要编写内容。`
 export const artBrief=`V5.16 只调整以下要求，其余按既有格式。顶层另加visual对象 {"view":"front","light":"left","support":"desk","surface":"与商品明暗反差合适的具体承托面","angle":"镜头角度与需要匹配的光线"}。依据原片观察视角，view在front正视、high略俯、overhead垂直俯拍、separate分离悬空示意中选。光线light在left、right、soft中选。support在desk、floor、flat、none中选，薄小平铺物用flat，套件悬空或无法确定支撑用none。context是生活环境，让人一眼看出使用时机，手做辅助动作，人物躯干或道具放左后侧，画面右下留出同角度无遮挡承托面。服饰除外。主标题要像好记的商品名，首屏主标题4至7字，保留核心品类。三案不能同名。副句6到12字，口语化，写能看到的动作或独特优势，主副句配合有节奏。别机械地解释颜色、位置，禁用“先核对、有没有、对照一下、在哪儿、看清”等空泛套话。生活格写动作产生的具体便利，同时说到商品。操作格有清晰的接触结果，手只占小部分，纸连续穿过开口，物品确实放在托上或分格中，不能把指一下当成使用。拿不准能否打开就换一种有把握的使用方式。第5格必须直接帮助选款，例如机型先核型号再对孔位，收纳看净空，套装说明图中件数与实际出售范围的区别。focus框内要能直接检验副句。不要为了压缩字数写生硬残句。所有三案完整独立。`
 export const routes=['痛点','利益','场景']
@@ -47,7 +54,7 @@ export function evaluate(raw){
   view:['front','high','overhead','separate'].includes(v.view)?v.view:'front',
   support:['desk','floor','flat','none'].includes(v.support)?v.support:'none',
   light:['left','right','soft'].includes(v.light)?v.light:'soft',surface:str(v.surface,64),angle:str(v.angle,90),
-  ...(v.story===17?{story:17,...(v.retail===18?{retail:18,...(v.whole===19?{whole:19,...(v.calibrate===20?{calibrate:20,...(v.studio===21?{studio:21,...(v.buyer===22?{buyer:22,...(v.photo===23?{photo:23}:{})}:{})}:{})}:{})}:{}),noun:str(v.noun,6),choice:str(v.choice,65),backup:str(v.backup,100)}:{}),moment:str(v.moment,130),touch:str(v.touch,110),result:str(v.result,110),avoid:str(v.avoid,140)}:{})
+  ...(v.story===17?{story:17,...(v.retail===18?{retail:18,...(v.whole===19?{whole:19,...(v.calibrate===20?{calibrate:20,...(v.studio===21?{studio:21,...(v.buyer===22?{buyer:22,...(v.photo===23?{photo:23,...(v.place===24?{place:24,...(str(v.alternate,110)?{alternate:str(v.alternate,110)}:{})}:{})}:{})}:{})}:{})}:{})}:{}),noun:str(v.noun,6),choice:str(v.choice,65),backup:str(v.backup,100)}:{}),moment:str(v.moment,130),touch:str(v.touch,110),result:str(v.result,110),avoid:str(v.avoid,140)}:{})
  }:null
  return {...(visual?{visual}:{}),edition:raw.edition===3?3:raw.edition===2?2:1,...(raw.edition===3?{context:str(raw.context,150),checkFocus}:{}),facts:str(raw.facts,180),unknown:str(raw.unknown,180),concepts,winner,focus}
 }

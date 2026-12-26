@@ -1,4 +1,5 @@
 import {lens} from './photography.mjs'
+import {choiceBrief24,choiceRisk24} from './public/campaign.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {guard,checkFile} from './codex.mjs'
@@ -42,7 +43,7 @@ async function proposeBuyer({job,base,run,signal},retry=false){
  const sheet=await proofSheet(base,job.items,'buyer22-before.png')
  const {answer}=await run({cwd:base,files:[original(job,base),sheet],signal,copy:true,prompt:guard+
  (retry?'前一提案格式不合格。严格五页，每条文字不超过14字，首图完整保留指定品名；长段落各不超过80字。框用4个数字，右大于左，下大于上。':'')+
- '只做销售策划并输出JSON。图1唯一实物原片，图2当前六图。先找买家在具体场合的麻烦，给一个能被照片直接证明的购买理由。放弃看不出品类的标题、参数堆砌、空泛口号和生硬劝退。每页回答不同问题。'+
+ (v.place===24?choiceBrief24:'')+'只做销售策划并输出JSON。图1唯一实物原片，图2当前六图。先找买家在具体场合的麻烦，给一个能被照片直接证明的购买理由。放弃看不出品类的标题、参数堆砌、空泛口号和生硬劝退。每页回答不同问题。'+
  '首图标题3到8字必须逐字含「'+v.noun+'」，副句6到14字口语化，说清生活中有什么用，优先结构带来的选择便利，静物也要成立。标题要在小图直接认出完整品类。副句优先4到6字逗号4到6字的两拍短句，讲买家选择与可见差异。不要只复述颜色形状，不写左右手、已经发生的动作或抽象感受。第二页是常用位置的局部用途，第三页是另一独特结构的实物细节，二三页仅用原片局部，不能承诺动作演示。第四页是真实使用的瞬间，成人直接接触商品且看得到任务结果，不是刚要动手。第五页直问最关键适配问题，副句告诉买家拿什么与哪里比较或如何选择，给出可以实际观察的选择条件。不要求用图片量实物长度，不能编造尺寸。标题3到8、副句6到14字。不能承诺打开、拆卸、兼容、容量或随附。'+
  '二、三、五页的box必填，用原片完整画布归一化0至1000，[左,上,右,下]，包围可见依据，三个框应有差别。每页basis只给一句视觉证据。严格5项。contact给出一个可拍摄的手指落点、动作和已经达成的结果。protect明确列出不可遮挡的标识、纹样和所有五金。'+
  '格式 {"problem":"买家问题","benefit":"购买理由","contact":"接触与结果","protect":"保护区","occasion":"具体生活地点","pages":[{"head":"标题","sub":"副句","basis":"证据","box":null}]}。资料'+JSON.stringify({name:job.cfg.name,buyer:b.sales?.buyer,facts:c.facts,avoid:v.avoid,notes:c.unknown,request:job.cfg.brief})})
@@ -78,6 +79,10 @@ export async function registerContact({job,base,run,signal},action){
 export function candidateIssue(job,i,row,slot){
  const noun=job.cfg.board.campaign.visual.noun
  if(!slot&&!titleValid(row.head,row.sub,noun))return '品名或利益句不合格'
+ if(slot===4&&job.cfg.board.campaign.visual.place===24){
+  const risk=choiceRisk24([row.head,row.sub,row.fit].join('／'))
+  if(risk)return risk
+ }
  if(!offerAllowed(job,i,row,slot===4))return '文案未通过承诺与重复检查'
  return ''
 }
@@ -126,6 +131,25 @@ export function qualified(d,v){
  return ready(d)&&v?.identity===true&&v.visible===true&&v.readable===true&&v.improves===true&&clean(v.why,180)&&
   (d.slot!==3||v.contact===true&&v.result===true)
 }
+export async function checkBuyerFiles({base,run,signal},files,slots){
+ const prompt=guard+'只做对照审稿。图1实物原图，图2及3分别是原版、新版六格套图，按两列三行读。图4起是待核新稿单张大图，图位依次为'+slots.join('、')+'。只对这些新稿返回判断，每张与图1比实物，与图2对应位置比商业表现。作为局部放大的图按原片局部核验；对白色商品注意边缘。identity原标纹样、五金小孔连接、比例数量无冲突且手没有挡住关键部位。visible利益与副句在该张可核实，无虚构结构参数、效果、赠品或动作。readable文字正确不压主体、层级清楚、无出界。improves比对应图更能解决一个实际购买问题，首图必须在小图有更强点击意愿，选购页须能实际核对，细节不能只重复前页。contact为手直接接触本品，result为核心用途已发生，非准备、观察、递拿道具。看不清填false。只返回JSON {"rows":[{"slot":1,"identity":true,"visible":true,"readable":true,"improves":true,"contact":false,"result":false,"why":"该张的实物与商业原因，40字内"}]}。slot填对应的实际图位，按'+slots.join('、')+'依次返回'+slots.length+'条。'
+ const hashes=files.map(digest)
+ for(let attempt=0;attempt<2;attempt++){
+  signal.throwIfAborted()
+  const {answer}=await run({cwd:base,files,signal,copy:true,prompt:prompt+
+   (attempt?'上次返回的 JSON 不完整，请根据同一批附件重新核验，只返回合法 JSON 对象。':'')})
+  signal.throwIfAborted()
+  if(files.some((p,i)=>digest(p)!==hashes[i]))throw Error('买家对照稿发生变化')
+  let reply
+  try{reply=parse(answer)}catch(e){
+   if(!attempt&&e instanceof SyntaxError)continue
+   throw e
+  }
+  const rows=reply?.rows
+  if(!Array.isArray(rows)||rows.length!==slots.length||rows.some((q,i)=>q?.slot!==slots[i]||!clean(q.why,180)))throw Error('图位复核不完整')
+  return rows
+ }
+}
 export async function compareBuyer(opts,drafts){
  const {job,base,run,signal}=opts
  unchanged(opts,drafts)
@@ -134,10 +158,8 @@ export async function compareBuyer(opts,drafts){
  const before=path.join(base,opts.dispute?'buyer22-base-dispute.png':opts.guide?'buyer22-base-choice.png':opts.caption?'buyer22-current.png':opts.extra?'buyer22-mid.png':'buyer22-before.png')
  if(opts.guide||opts.caption||opts.extra)await proofSheet(base,job.items,path.basename(before))
  const trial=await proofSheet(base,proposed(job,drafts),opts.guide?'buyer22-guide-test.png':opts.caption?'buyer22-caption-test.png':opts.extra?'buyer22-ideas2.png':'buyer22-ideas.png')
- const {answer}=await run({cwd:base,files:[original(job,base),before,trial,...active.map(t=>path.join(base,t.file))],signal,copy:true,
-  prompt:guard+'只做对照审稿。图1实物原图，图2及3分别是原版、新版六格套图，按两列三行读。图4起是待核新稿单张大图，图位依次为'+active.map(t=>t.i+1).join('、')+'。只对这些新稿返回判断，每张与图1比实物，与图2对应位置比商业表现。作为局部放大的图按原片局部核验；对白色商品注意边缘。identity原标纹样、五金小孔连接、比例数量无冲突且手没有挡住关键部位。visible利益与副句在该张可核实，无虚构结构参数、效果、赠品或动作。readable文字正确不压主体、层级清楚、无出界。improves比对应图更能解决一个实际购买问题，首图必须在小图有更强点击意愿，选购页须能实际核对，细节不能只重复前页。contact为手直接接触本品，result为核心用途已发生，非准备、观察、递拿道具。看不清填false。只返回JSON {"rows":[{"slot":1,"identity":true,"visible":true,"readable":true,"improves":true,"contact":false,"result":false,"why":"该张的实物与商业原因，40字内"}]}。slot填对应的实际图位，按'+active.map(t=>t.i+1).join('、')+'依次返回'+active.length+'条。'})
- const {rows}=parse(answer)
- if(!Array.isArray(rows)||rows.length!==active.length||rows.some((q,i)=>q?.slot!==active[i].i+1||!clean(q.why,180)))throw Error('图位复核不完整')
+ const files=[original(job,base),before,trial,...active.map(t=>path.join(base,t.file))]
+ const rows=await checkBuyerFiles({base,run,signal},files,active.map(t=>t.i+1))
  unchanged(opts,drafts)
  return rows
 }
@@ -403,7 +425,7 @@ export async function guideIdea({job,base,signal,run}){
  const i=start(job)+4,r=job.buyer22
  const issue=r.second?.review?.rows[i]?.reason||r.second?.rows.find(v=>v.slot===i+1)?.why||r.plan.problem
  const {answer}=await run({cwd:base,signal,copy:true,files:[original(job,base),path.join(base,job.items[i].file)],prompt:guard+
- '只策划一张买前判断卡。图一是唯一实物原片，图二当前稿。买家拿不到商品，不能要求拿旧物与屏幕上的实物量尺寸。上次复核意见：'+issue+
+ (job.cfg.board.campaign.visual.place===24?choiceBrief24:'')+'只策划一张买前判断卡。图一是唯一实物原片，图二当前稿。买家拿不到商品，不能要求拿旧物与屏幕上的实物量尺寸。上次复核意见：'+issue+
  '。在原片上找一个一眼能认、决定是否合用的结构差异。用三句短话说透：1 具体选购疑问 2 本品看哪里、是什么 3 明确用手头什么或日常习惯作对照，符合什么条件才适合。如“抽纸口在哪？”“横口在正面”“习惯从正面抽就选这款”，或“夹端带齿吗？”“前端平直，内侧无齿”“对照家里厨房夹，习惯平口就选”。不能搬用例子。不能断言图中看不见的结构、清洁、功能和适用范围。避免劝退、数值、无法看见的动作、主观形容词和生造词。不得画新东西。box使用图一原片全画布左上右下千分位整数，紧框一个肉眼能核对的局部，不能框整个商品。只返回JSON {"head":"问题3至8字","sub":"本品事实5至14字","fit":"对照对象与判断条件8至18字","box":[]}。实物资料'+JSON.stringify({facts:job.cfg.board.campaign.facts,problem:r.plan.problem,known:job.cfg.brief})})
  return parse(answer)
 }

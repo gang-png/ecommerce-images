@@ -88,7 +88,8 @@ export function purchaseCard(im,rect,board,row){
 export async function renderPhoto(src,plate,board,i,mode){
  const im=await decode(src),row=board.rows[i]
  const {block,type,scene,fit,ink,paper,accent,g,cv}=art(board.sales)
- if(im.width*im.height>24000000||!row.head||row.tag)throw Error('无法按原片排版')
+ const location=mode==='place24'||mode==='spread24'
+ if(im.width*im.height>24000000||!location&&(!row.head||row.tag))throw Error('无法按原片排版')
  const probe=document.createElement('canvas');probe.width=im.width;probe.height=im.height
  const ctx=probe.getContext('2d');ctx.drawImage(im,0,0)
  if(mode==='gesture'){
@@ -109,6 +110,12 @@ export async function renderPhoto(src,plate,board,i,mode){
  }
  const box=photoBounds(ctx.getImageData(0,0,probe.width,probe.height).data,probe.width,probe.height)
  const v=board.campaign?.visual
+ if(location){
+  if(!plate)throw Error('原片入景需要空场景照片')
+  const slot=board.placeSlot??(i-(board.rows[0].scene==='纯白商品全貌'?1:0))
+  const silent=!row.head||row.silent||board.language==='无新增文字'
+  return photographicLayout(im,await decode(plate),board,silent?null:row,box,slot,mode)
+ }
  if(mode==='buyer22')return buyerLayout(im,plate?await decode(plate):null,board,row,box)
  if(mode==='location21'||mode==='benefit21')return onLocation(im,mode==='location21'?await decode(plate):null,board,row,box)
  if(mode==='sweep')return studioSweep(im,await decode(plate),board,row,box)
@@ -846,6 +853,253 @@ function onLocation(im,bg,board,row,box){
 export function titleTones(ink,accent,paper){
  const safe=c=>/^#[0-9a-f]{6}$/i.test(c)&&contrast(c,'#ffefd8')>=4.5
  return [safe(ink)?ink:safe(paper)?paper:'#182a30',safe(accent)?accent:'#28423d']
+}
+
+// First and fourth commercial frames. The spread always uses the unmasked
+// photograph. Never silently substitute it for a failed matte.
+export function locationPlan24(aspect,slot,mode,silent=false){
+ if(!(aspect>0&&Number.isFinite(aspect))||![0,3].includes(slot)||!['place24','spread24'].includes(mode))
+  throw Error('原片入景仅用于首图和情境图')
+ const story=slot===3,spread=mode==='spread24'
+ const rail=spread?aspect<(story?.96:.82):!silent&&!story&&aspect<.76
+ let area,photo=[0,0,1254,1254]
+ if(spread){
+  if(rail){
+   const edge=story?543:486
+   photo=[story?1254-edge:0,0,edge,1254];area=[story?37:edge+37,64,1254-edge-82,1126]
+  }else{
+   const edge=story?488:399
+   photo=[0,story?1254-edge:0,1254,edge];area=[58,story?27:edge+27,1138,1254-edge-75]
+  }
+ }else if(silent)area=story?[136,217,982,879]:[64,114,1126,1020]
+ else if(rail)area=[514,90,688,1037]
+ else if(story)area=[119,145,1016,768]
+ else area=[64,347,1126,783]
+ return {story,spread,rail,area,photo}
+}
+
+// Some studio shots contain a soft grey shadow already baked onto the white
+// floor. Preserve its density on the new surface, only below a steep, dark
+// contact edge. Flat pale plastic, feet and enclosed white marks stay intact.
+export function floorMatte24(p,w,h,brightness=200){
+ const edge=new Int32Array(w),dark=offset=>Math.min(p[offset],p[offset+1],p[offset+2])
+ const black=brightness<105,limit=black?96:129,tint=black?17:24
+ const floor=Math.floor(h*.56),depth=Math.max(8,Math.round(h*.14))
+ let ramps=0
+ for(let x=0;x<w;x++){
+  let first=0,pale=0,mid=0
+  for(let y=h-1;y>=floor;y--){
+   const k=4*(w*y+x)
+   if(!p[k+3])continue
+   const v=dark(k)
+   if(v<limit||Math.max(p[k],p[k+1],p[k+2])-v>tint){
+    if(first&&first-y<=depth&&pale>=(black?2:3)&&mid>=(black?1:3)&&v<165){
+     edge[x]=y
+     ramps++
+    }
+    break
+   }
+   if(!first)first=y
+   if(v>217)pale++
+   else if(v<208)mid++
+  }
+ }
+ if(ramps<w*.14)return 0
+ let n=0
+ for(let x=0;x<w;x++){
+  // Bound the search to the bottom-connected ramp. A light object often
+  // has a sharp return from the darkest contact patch to its body colour.
+  let first=h-1
+  while(first>=floor&&p[4*(w*first+x)+3]<110)first--
+  if(first<floor)continue
+  const low=y=>dark(4*(w*y+x))
+  if(!black&&!edge[x]&&low(first)<216)continue
+  if(!black&&low(first)>215){
+   const d=Math.max(1,Math.round(h*.003))
+   let rise=14,fall=7,up=0,down=0
+   for(let y=first-d;y>=Math.max(floor,first-depth);y--){
+    const above=low(y-d),below=low(y+d)
+    if(above-below>rise&&below<205){up=y;rise=above-below}
+    if(below-above>fall&&above<222&&below>218){down=y;fall=below-above}
+    if(above<40)break
+   }
+   edge[x]=up||edge[x]||down
+  }
+  if(black&&!edge[x])edge[x]=Math.max(floor,first-depth)
+ }
+ if(!black){
+  // Bridge short breaks in a continuous shadow. Require multiple neighbouring
+  // columns on both sides, and never extrapolate beyond a supported contour.
+  const line=edge.slice()
+  let last=-1
+  for(let x=0;x<w;x++){
+   if(!line[x])continue
+   const peers=Array.from(line.subarray(Math.max(0,x-5),x+6)).filter(y=>y&&Math.abs(y-line[x])<14)
+   if(peers.length<6)continue
+   if(last>=0&&x-last<w*.074&&Math.abs(line[x]-line[last])<=3*(x-last)){
+    for(let k=last+1;k<x;k++)edge[k]=Math.round(line[last]+(line[x]-line[last])*(k-last)/(x-last))
+   }
+   last=x
+  }
+ }
+ for(let x=0;x<w;x++){
+  if(!edge[x])continue
+  let y0=edge[x]
+  if(!black){
+   const radius=Math.max(3,Math.round(w/100))
+   const neighbors=Array.from(edge.subarray(Math.max(0,x-radius),x+radius+1)).filter(Boolean).sort((a,b)=>a-b)
+   y0=neighbors[Math.floor(neighbors.length/2)]
+  }
+  // Smoothing estimates the contact position only. Require a local fade
+  // through intermediate tones in this column before changing any pixels.
+  // A pale sole or white trim beside a shadow must stay fully opaque.
+  let start=-1,level=-1,steps=0,lo=255,hi=0
+  for(let y=h-1;y>y0;y--){
+   const k=4*(w*y+x),v=dark(k)
+   if(!p[k+3])continue
+   const color=Math.max(p[k],p[k+1],p[k+2])-v
+   if(black?(v<limit||color>(v>180?64:tint)):(v<54||color>35)){y0=y;break}
+   // Read the original white-matte tone even on antialiased edge pixels.
+   const tone=255-(255-v)*p[k+3]/255
+   if(start<0)start=level=p[k+3]<215?255:tone
+   if(!black&&tone>level+18){y0=y;break}
+   if(tone<=level-(level>244?.8:2)){level=tone;steps++}
+   lo=Math.min(lo,v);hi=Math.max(hi,v)
+  }
+  if(start<200||steps<2||hi-lo<2||start-level<(lo>243?2:8))continue
+  for(let y=h-1;y>y0;y--){
+   const k=4*(w*y+x),v=dark(k)
+   if(!p[k+3])continue
+   p[k+3]=Math.round(p[k+3]*(255-v)/231)
+   p[k]=31;p[k+1]=28;p[k+2]=24
+   n++
+  }
+ }
+ return n
+}
+
+// Deepen the occlusion immediately under a broad front-facing base.
+// Use the original lower contour instead of an ellipse across open gaps.
+function baseShadow24(g,mask,frame){
+ const {width:w,height:h,data:p}=mask
+ const lip=document.createElement('canvas')
+ lip.width=lip.height=1254
+ const layer=lip.getContext('2d')
+ layer.fillStyle='#29190e'
+ for(let x=0;x<w;x++){
+  let y=h-1
+  while(y>h*.9&&p[4*(y*w+x)+3]<218)y--
+  if(y<=h*.9)continue
+  layer.globalAlpha=.68*Math.exp(-(h-y)/(h*.041))
+  layer.fillRect(frame.x+frame.w*x/w,frame.y+frame.h*y/h-3,frame.w/w+.5,9)
+ }
+ g.save()
+ g.filter='blur(4px)'
+ g.drawImage(lip,0,0)
+ g.restore()
+}
+
+function photographicLayout(im,bg,board,row,box,slot,mode){
+ const {cv,g,block,type,fit,ink,paper,accent,scene}=art(board.sales)
+ const v=board.campaign?.visual||{}
+ let subject
+ if(mode==='place24'){
+  if(!['desk','floor','flat'].includes(v.support)||!['front','high','overhead'].includes(v.view))
+   throw Error('原片缺少可确认的承托面')
+  subject=extract(im,false,true,{open:/架|框/.test(board.item?.category||'')})
+  if(!subject)throw Error('未能确认商品的完整轮廓')
+  // Feathering a very pale wall can open a notch at a white seam. Keep the
+  // original rim on high-key solid subjects, without widening open frames.
+  if(subject.brightness>222&&subject.coverage>.28&&!/架|框/.test(board.item?.category||''))
+   subject=extract(im,false,false)||subject
+ }
+ const detail=slot===3&&mode==='spread24'&&row&&intersection(row.box,box,im.width,im.height)
+ const {rail,story,spread,area,photo}=locationPlan24(subject?.aspect||(detail?detail.width/detail.height:box.w/box.h),slot,mode,!row)
+ const [dark,deep]=titleTones(ink,accent,paper)
+ const [px,py,pw,ph]=photo
+ block('#fff',0,0,1254,1254)
+ if(spread){
+  // Keep the upper living area, not the empty middle of the support plane.
+  const z=Math.max(pw/bg.width,ph/bg.height)*(story?1.24:1),sw=pw/z,sh=ph/z
+  g.drawImage(bg,(bg.width-sw)*(story?.94:.76),(bg.height-sh)*.045,sw,sh,...photo)
+  const region=detail&&crop22(row.box,im.width,im.height,area[2]/(area[3]-76))
+  if(region){
+   const [x,y,w,h]=area
+   const [l,t,r,b]=row.box
+   const z=Math.min(3.4,w/region.w,(h-76)/region.h)
+   const sw=Math.min(im.width,w/z),sh=Math.min(im.height,(h-76)/z)
+   const sx=Math.max(0,Math.min(im.width-sw,(l+r)*im.width/2000-sw/2))
+   const sy=Math.max(0,Math.min(im.height-sh,(t+b)*im.height/2000-sh/2))
+   fit(im,{x:sx,y:sy,w:sw,h:sh},x,y,w,h-76)
+   block(dark,x+15,y+h-47,61,6)
+   type('原片局部',x+91,y+h-45,35,199,dark,true)
+  }else fit(im,box,...area)
+ }else{
+  scene(bg,...photo)
+  const sample=(x,y,w,h)=>{
+   const p=g.getImageData(x,y,w,h).data
+   let s=0
+   for(let j=0;j<p.length;j+=16)s+=.21*p[j]+.72*p[j+1]+.07*p[j+2]
+   return s*16/p.length
+  }
+  const left=sample(88,536,336,306),right=sample(830,536,336,306)
+  const light=lightOnSet(left,right,v.light)
+  const frame=placement(subject,area)
+  const flat=v.view==='overhead'||v.support==='flat'
+  if(!flat)frame.y+=(area[3]-frame.h)*.18
+  if(!flat){
+   const cut=subject.img.getContext('2d')
+   const mask=cut.getImageData(0,0,subject.width,subject.height)
+   if(floorMatte24(mask.data,subject.width,subject.height,subject.brightness))cut.putImageData(mask,0,0)
+   if(v.view==='front'&&subject.aspect>1.1)baseShadow24(g,mask,frame)
+  }
+  const luma=sample(Math.floor(frame.x),Math.floor(frame.y),Math.ceil(frame.w),Math.ceil(frame.h))
+  if(subject.brightness>180&&luma>162)block('#18263236',...photo)
+  if(subject.brightness<84&&luma<91)block('#fff3e12e',...photo)
+  shadow(g,subject,frame,v,light,true)
+ }
+ if(!row)return cv.toDataURL()
+
+ // Reserve a separate copy area. Keep scene props visible at the far edge.
+ g.translate(px,py)
+ const sub=row.sub||''
+ const gradient=(coords,stops,rect)=>{
+  const fill=g.createLinearGradient(...coords)
+  for(const [k,color] of stops)fill.addColorStop(k,color)
+  block(fill,...rect)
+ }
+ const stripe=contrast(accent,dark)>3?accent:'#ffda97'
+ const body=(x,y,size,w)=>type(sub,x,y,size,w,'#fff6e9')
+ if(rail){
+  const x=spread?53:77,w=spread?pw-x-36:411
+  if(spread)gradient([0,250,0,1254],[[0,dark+'00'],[.43,dark+'e6'],[1,dark]],[0,0,pw,ph])
+  else gradient([0,0,518,0],[[0,dark+'f7'],[.76,dark+'df'],[1,dark+'00']],[0,0,518,1254])
+  const lines=parts(row.head,Math.max(4,Math.ceil(row.head.length/2)))
+  const y=spread?739:466
+  const max=Math.max(...lines.map(s=>s.length))
+  const size=Math.min(117,Math.floor(w/max))
+  lines.forEach((s,j)=>type(s,x,y+(j-lines.length+1)*(size+14),size,w,'#fff',true))
+  if(sub){
+   block(stripe,x+5,y+101,88,9)
+   railLines(sub).forEach((s,j)=>type(s,x+3,y+196+j*72,59,w,'#fff6e9'))
+  }
+ }else if(story&&!spread){
+  gradient([0,917,0,1235],[[0,dark+'00'],[.38,dark+'e1'],[1,dark]],[0,917,1254,337])
+  block(stripe,86,1035,9,133)
+  type(row.head,127,sub?1060:1100,92,1040,'#fff',true)
+  body(131,1160,56,1038)
+ }else{
+  const y=spread?ph*.41:140
+  if(spread)gradient([0,0,pw,0],[[0,dark+'f8'],[.57,dark+'d0'],[1,deep+'12']],[0,0,pw,ph])
+  else gradient([0,0,0,353],[[0,dark+'f3'],[.68,dark+'cd'],[1,dark+'00']],[0,0,1254,353])
+  const w=spread?929:1068
+  type(row.head,81,sub?y:y+38,story?111:138,w,'#fff',true)
+  if(sub){
+   block(stripe,91,y+82,10,58)
+   body(125,y+112,66,w-28)
+  }
+ }
+ return cv.toDataURL()
 }
 
 // All detail views use the original photo's coordinate system. The selected

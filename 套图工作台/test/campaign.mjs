@@ -262,7 +262,12 @@ import {needsContact} from '../verify-remaining.mjs'
 test('仅复核超时允许一次重试，取消、其他故障和生图均不重发',async()=>{
  for(const [copy,aborted,message,expected] of [[true,false,'本张处理超时',2],[false,false,'本张处理超时',1],[true,true,'本张处理超时',1],[true,false,'资料错误',1]]){
   let n=0
-  await assert.rejects(withReviewRetry(async()=>{n++;throw Error(message)})({copy,signal:{aborted}}))
+  const controller=new AbortController()
+  await assert.rejects(withReviewRetry(async()=>{
+   n++
+   if(aborted)controller.abort()
+   throw Error(message)
+  })({copy,signal:controller.signal}))
   assert.equal(n,expected)
  }
 })

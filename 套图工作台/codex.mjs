@@ -90,6 +90,7 @@ export function readReview(answer=''){
 }
 export function cliRun({cwd,files,prompt,signal,copy=false}){
  return new Promise((resolve,reject)=>{
+  signal?.throwIfAborted()
   if(!exe)return reject(Error('未找到 Codex。'))
   const args=['exec','--no-subagents','--disable','multi_agent_v2','--disable','shell_tool','--disable','apps',copy?'--disable':'--enable','image_generation','--sandbox','read-only','--skip-git-repo-check','--ephemeral','--json','--color','never','-C',cwd]
   for(const f of files)args.push('--image',f)
@@ -148,6 +149,7 @@ export function checkFile(file,c,white){
 
 export function withReviewRetry(run){
  return async opts=>{
+  opts.signal?.throwIfAborted()
   try{return await run(opts)}
   catch(e){
    // Reviews are read-only. Never duplicate a timed-out image request or a cancelled job.

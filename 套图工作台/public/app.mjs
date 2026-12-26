@@ -257,7 +257,8 @@ function jobView(){
  }
  body+='</div></div>'
  if(it.file){
- body+='<div class="panel samples">'+bar('本图检查',safe(it.size||'未测尺寸'),(it.previous||it.priorId)?btn('before','History','查看上版','quiet'):'')+'<p class="warnText">'+safe(it.problems.join('，')||(it.unknown&&!it.size?'未完成尺寸检查':'未发现尺寸偏差。请核实商品外观和文字。'))+'</p><p class="descr">'+safe(it.review||'未返回文字意见。')+'</p>'+inspectionPanel(it,safe)+'</div>'
+ const placement=placementDrafts(j).find(d=>d.adopted&&j.items[d.i]===it)
+ body+='<div class="panel samples">'+bar('本图检查',safe(it.size||'未测尺寸'),(it.previous||it.priorId)?btn('before','History','查看上版','quiet'):'')+'<p class="warnText">'+safe(it.problems.join('，')||(it.unknown&&!it.size?'未完成尺寸检查':'未发现尺寸偏差。请核实商品外观和文字。'))+'</p><p class="descr">'+safe(it.review||'未返回文字意见。')+'</p>'+inspectionPanel(it,safe,placement)+'</div>'
  }
  const scroll=$('right').querySelector('.result .reviewList')?.scrollTop||0
  $('right').innerHTML=body
@@ -563,49 +564,94 @@ async function boot(){
 }
 boot()
 
-function inspectionPanel(it,escape){
- if(!it.inspection&&!it.scene&&!it.purchase)return ''
+function inspectionPanel(it,escape,placement){
+ if(!it.inspection&&!it.scene&&!it.purchase&&!placement)return ''
  const kind=it.comparison?.used||it.contextFallback?.use||it.contextProof?.use||it.windowProof?.use||it.closing?.use||it.visibility?.use||it.outcome?.use||it.offer?.use||it.handling?.use||it.gesture?.use||it.fitCheck?.use||it.retail?.use||it.live?.use?it.frame:it.edge?.use||it.spread?.use||it.recovery?.use?it.frame:it.native?.use?'首图 · 原片自然明暗':it.paper?.use?'首图 · 保留原片底色':it.feature?.use?'原片首图 · 实景光影':it.purchase?'选购依据 · 实拍对照':it.scene?(it.placement?.use?'实拍商品合入场景':it.retake?.use?'场景动作复拍 · 接触复验':it.choice?.use?'场景生成 · 已比对原片':'生活环境与实拍分层'):it.demo?.use?'操作复拍 · 核对实际接触':it.actionCheck?.used?(it.actionCheck.mode==='still'?'原片结构示意，未演示动作':'原画面增加安全边距'):'原片复核'
  const records=[['初审',it.inspection?.first?.reason],['首图实景比较',it.feature?.reason],['原底首图复验',it.paper?.reason],['商品名与明暗',it.native?.reason],['重排复验',it.inspection?.recheck?.reason],['操作复验',it.actionCheck?.reason],['接触点复拍',it.demo?.reason],['实拍合成',it.placement?.reason],['场景候选',it.choice?.reason],['场景动作复拍',it.retake?.reason],['遗留问题复验',it.recovery?.reason],['分栏复验',it.spread?.reason],['边缘与明暗',it.edge?.reason],['文案与实物证据',it.retail?.reason],['选购准备与原片',it.fitCheck?.reason],['双手动作复验',it.gesture?.reason],['首图与选购判断',it.offer?.reason],['真人选购接触',it.handling?.reason],['可见使用结果',it.outcome?.reason],['小图轮廓',it.visibility?.reason],['原片明暗与选购条件',it.closing?.reason],['原片窗光',it.windowProof?.reason],['其他场景的触点核验',it.contextProof?.reason],['原角度接触',it.labelTouch?.reason],['原片回退',it.contextFallback?.reason],['真实使用结果补验',it.usage20?.reason],['交付终审'+(it.final20?.replaced?' · 原片复排或回退':''),it.final20?.reason],['整套对照'+(it.comparison?.used?' · 采用':' · 保留原稿'),it.comparison?.reason],...(it.lifeProofs||[]).map((p,n)=>['真人中景 '+(n+1)+(p.use?' · 采用':' · 落选'),p.reason])].filter(([,s])=>s)
- return '<details class="check12"><summary>'+escape(kind)+'</summary>'+records.map(([k,s])=>'<p><b>'+k+'</b>　'+escape(s)+'</p>').join('')+'<small>视觉复核无法验证尺寸、附件或实际性能。</small></details>'
+ return '<details class="check12"><summary>'+escape(placement?.label||kind)+'</summary>'+(placement?'<p>交付图为静态场景。以下记录含此前各轮的检查。</p>':'')+records.map(([k,s])=>'<p><b>'+k+'</b>　'+escape(s)+'</p>').join('')+'<small>视觉复核无法验证尺寸、附件或实际性能。</small></details>'
 }
 
-function evidencePanel(j){
+function placementDrafts(j){
+ const p=j.place24
+ if(!p)return []
+ const positions=shots(j.cfg).flatMap((s,i)=>s.white?[]:[i])
+ return (p.drafts||[]).flatMap((d,k)=>{
+  const slot=d.slot??d.i,i=positions[slot]
+  if(![0,1,3].includes(slot)||!j.items[i]||!d.file)return []
+  const adopted=p.used===true&&p.slots?.includes(slot)&&j.items[i].file===d.file
+  const label=d.mode==='source24'?'原片结构核对':(d.mode||p.mode)==='spread24'?'原片与场景分栏':'原片合入场景'
+  const why=p.rows?.[k]?.slot===i+1?p.rows[k].why:''
+  return [{...d,slot,i,adopted,label,why}]
+ })
+}
+function placePanel(j,drafts){
+ const p=j.place24
+ if(!p)return ''
+ const last=j.history24
+ const history=last?'<p><b>上次同原片任务</b>　'+safe(last.id)+'　七项加权分 '+safe(last.from)+' → '+safe(last.to)+'<br>'+
+  safe(last.losses.join('，')||'未发现单项下降')+'。两次评分分开完成，请结合前后实物和动作核对。'+(last.uncertain?'前稿仍需复验细节。':'')+'</p>':''
+ const selected=drafts.filter(d=>d.adopted)
+ const status=selected.length?'采用图 '+selected.map(d=>d.i+1).join('、'):j.state==='running'?'复核中':'保留前稿'
+ const scores=selected.length&&Number.isFinite(p.prior?.total)&&Number.isFinite(j.card21?.total)?
+  '<p>整套商业评分　'+safe(p.prior.total)+' → '+safe(j.card21.total)+' / 100</p>':''
+ const card=(src,name,caption,copy,adopted=false,why='')=>{
+  const text=j.cfg.language==='无新增文字'?'':copy
+  return '<section class="'+(adopted?'adopted':'')+'"><button data-zoom aria-label="放大'+name+'"><img src="'+file(j,src)+'" alt="'+name+'"></button><b>'+name+'</b>'+
+   '<span>'+caption+'</span>'+(text?'<small>'+safe(text)+'</small>':'')+(why?'<small>单图复核 · '+safe(why)+'</small>':'')+'</section>'
+ }
+ const cards=[...new Set(drafts.map(d=>d.i))].sort((a,b)=>a-b).map(i=>{
+  const set=drafts.filter(d=>d.i===i),changed=set.some(d=>d.adopted)
+  const item=j.items[i],base=changed?item.previous:item.file,title='图 '+(i+1)+' · '
+  const before=base&&!set.some(d=>d.file===base)?card(base,title+'入景前',changed?'前稿':'当前交付',changed?'':item.copy):''
+  return '<div class="buyerShots">'+before+set.map(d=>card(d.file,title+d.label,d.adopted?'采用':'候选',d.copy,d.adopted,d.why)).join('')+'</div>'
+ }).join('')
+ const list=p.list?'<p>160 像素首图换序比较 · '+(p.list.pass?'通过':'未胜出')+'</p>':''
+ const rounds=(p.rounds||[]).filter(r=>r.reason).map(r=>{
+  const positions=[...new Set(drafts.filter(d=>r.slots.includes(d.slot)).map(d=>d.i+1))]
+  const vote=r.vote,show=x=>safe(x.score.join(' / '))+'　光影 '+safe(x.light)+'　构图 '+safe(x.variety)
+  const comparison=Array.isArray(vote?.before?.score)&&Array.isArray(vote?.after?.score)?'<br>吸引 / 理解 / 信任 / 决策　各 5 分，光影和构图各 2 分<br>前稿　'+show(vote.before)+'<br>候选　'+show(vote.after):''
+  return '<p>图 '+positions.join('、')+'　'+safe(r.reason)+comparison+'</p>'
+ }).join('')
+ return '<details class="strategy11 place24"><summary>原片入景与购买理由 · '+status+'</summary>'+
+  '<p>'+safe(p.reason)+'</p>'+scores+history+(cards?cards+'<small>静态场景只展示商品外观与摆放环境，不计为真人使用证据。</small>':'')+
+  (list||rounds?'<details><summary>查看复核过程</summary>'+list+rounds+'</details>':'')+'</details>'
+}
+function evidencePanel(j,placed){
  const t=j.habit23||j.positive23||j.choice23
- if(!t)return ''
- const q=t.used?t.after:t.close
+ const q=j.place24?.used?j.place24.after:j.place24?.close||(t?.used?t.after:t?.close)
+ if(!q?.rows)return ''
  const risks=q.rows.map((row,i)=>({...row,pos:i+1})).filter(row=>row.risk)
- const use=q.single&&q.touch&&q.result?'接触和用途结果均可见':'使用结果未完全确认'
- const draft=t.round?.drafts?.[0]
- return '<details class="strategy11 evidence23"><summary>大图复验 · '+(risks.length?'需核对 '+risks.length+' 张':'未发现实物疑点')+'</summary><p>'+use+' · '+safe(q.evidence)+'</p>'+
+ const use=placed.some(d=>d.slot===3)?'使用图为静态场景，未演示真人操作':(q.single&&q.touch&&q.result?'接触和用途结果均可见':'使用结果未完全确认')+' · '+safe(q.evidence)
+ const draft=t?.round?.drafts?.[0]
+ return '<details class="strategy11 evidence23"><summary>大图复验 · '+(risks.length?'需核对 '+risks.length+' 张':'未发现实物疑点')+'</summary><p>'+use+'</p>'+
   risks.map(r=>'<section><b>图 '+r.pos+' · '+(r.risk===2?'疑似偏差':'证据不足')+'</b><span>'+safe(r.reason)+'</span></section>').join('')+
   (draft?'<div class="buyerShots"><section class="'+(t.used?'adopted':'')+'"><button data-zoom aria-label="放大实物选购候选"><img src="'+file(j,draft.file)+'" alt="实物选购依据"></button><b>选购候选 · '+(t.used?'采用':'保留前稿')+'</b><small>'+safe(draft.copy)+'</small></section></div>':'')+
-  '<p>'+safe(t.reason)+'</p></details>'
+  (t?'<p>选购图 · '+safe(t.reason)+'</p>':'')+'</details>'
 }
-function photoPanel(j){
+function photoPanel(j,placed){
  const a=j.photo23
  if(!a)return ''
  const {info,round,used}=a
- const claimed=used.map(i=>i+1)
+ const claimed=used.filter(i=>!placed.some(d=>d.i===i)).map(i=>i+1)
  const evidence=info.single?info.action:'分栏或有对照小窗'
  const buttons=round.drafts.map(d=>{
   const selected=j.items[d.i]?.file===d.file
   const row=round.rows.find(x=>x.slot===d.i+1)
   const why=d.slot===0&&a.list&&!a.list.pass?'列表两轮对比未胜出':round.review?.rows?.[d.i]?.state!=='相符'&&round.review?.rows?.[d.i]?.reason||row?.why||a.reason
-  return '<section class="'+(selected?'adopted':'')+'"><button data-zoom aria-label="放大图 '+(d.i+1)+' 的摄影候选"><img src="'+file(j,d.file)+'" alt="摄影候选"></button><b>图 '+(d.i+1)+' · '+(selected?'采用':'保留前稿')+'</b><span>'+safe(d.copy)+'</span><small>'+safe(why)+'</small></section>'
+  return '<section class="'+(selected?'adopted':'')+'"><button data-zoom aria-label="放大图 '+(d.i+1)+' 的摄影候选"><img src="'+file(j,d.file)+'" alt="摄影候选"></button><b>图 '+(d.i+1)+' · '+(selected?'采用':'未采用')+'</b><span>'+safe(d.copy)+'</span><small>'+safe(why)+'</small></section>'
  }).join('')
- return '<details class="strategy11 buyer22 photo23"><summary>生活摄影与使用结果 · '+(claimed.length?'更新图 '+claimed.join('、'):'保留前稿')+'</summary>'+
+ return '<details class="strategy11 buyer22 photo23"><summary>生活摄影与使用结果 · '+(claimed.length?'更新图 '+claimed.join('、'):placed.length?'前一轮记录':'保留前稿')+'</summary>'+
   '<p>复拍前 · '+info.frames.map(safe).join('　/　')+'</p><div class="buyerBrief">'+
   [['首图吸引',info.scores[0]+' / 2'],['场景光影',info.scores[1]+' / 2'],['构图变化',info.scores[2]+' / 2'],['原场景接触',evidence]].map(([k,v])=>'<div><b>'+k+'</b><p>'+safe(v)+'</p></div>').join('')+'</div>'+
-  '<p>'+safe(info.why)+'</p><p>接触与结果 · '+safe(info.contact)+'</p>'+
+  '<p>'+safe(info.why)+'</p><p>复拍前的接触与结果 · '+safe(info.contact)+'</p>'+
   (buttons?'<div class="buyerShots">'+buttons+'</div>':'')+
   (round.vote?'<p>整套对照 · 吸引、理解、信任、选购　'+safe(round.vote.before.score.join(' / '))+' → '+safe(round.vote.after.score.join(' / '))+'</p>':'')+
   '<p>'+safe(a.reason)+'</p></details>'
 }
-function purchasePanel(j){
+function purchasePanel(j,placed){
  const r=j.buyer22
  if(!r)return ''
- const used=r.used.filter(i=>!j.photo23?.used.includes(i)&&!((j.choice23?.used||j.positive23?.used||j.habit23?.used)&&/^photo23-(choice|fit|habit)/.test(j.items[i].file))).map(i=>i+1)
+ const used=r.used.filter(i=>!placed.some(d=>d.i===i)&&!j.photo23?.used.includes(i)&&!((j.choice23?.used||j.positive23?.used||j.habit23?.used)&&/^photo23-(choice|fit|habit)/.test(j.items[i].file))).map(i=>i+1)
  const tags=['购买理由','局部用途','结构依据','实际使用','买前选择']
  const round=(o,label)=>{
   if(!o?.drafts?.length)return ''
@@ -624,14 +670,14 @@ function purchasePanel(j){
  (r.hero?'<p>160 像素反序比较 · '+safe(r.hero.reason)+'</p>':'')+(r.caption?'<p>'+safe(r.caption.reason)+'</p>':'')+'<p>'+safe(r.reverted||r.note||'以逐图终审中的文件为准。分数仅供设计复盘。')+'</p></details>'
 }
 
-function artPanel(j){
+function artPanel(j,placed){
  const a=j.art21,c=j.card21
  if(!a&&!c)return ''
  const h=j.items.find(t=>t.cover),title={A:'生活场景',B:'品牌配色',C:'原片合成',D:'痛点利益',original:'原片首图'}
  const candidates=a?.options||[]
  const adopted=candidates.find(t=>t.file&&t.file===h?.file)
  const repair=a?.recovery
- const final=h?.file==="photo23-0.png"?"生活摄影复拍":h?.file?.startsWith("buyer22-")?"购买理由新版":repair?.used&&h?.file===repair.file?'静物场景复试':adopted?title[adopted.key]:h?.file===a?.source?'保留原稿':j.release20?'终审复排':'复核中'
+ const final=placed.find(d=>d.slot===0)?.label||(h?.file==="photo23-0.png"?"生活摄影复拍":h?.file?.startsWith("buyer22-")?"购买理由新版":repair?.used&&h?.file===repair.file?'静物场景复试':adopted?title[adopted.key]:h?.file===a?.source?'保留原稿':j.release20?'终审复排':'复核中')
  const blocks=candidates.map(t=>{
   const best=adopted===t
   const rows=a.passes.map(p=>p.rows?.[p.order.indexOf(t.key)]).filter(Boolean)
@@ -641,14 +687,16 @@ function artPanel(j){
    '<b>'+safe(t.key)+'　'+safe(title[t.key])+(best?' · 采用':'')+'</b><span>'+safe(t.copy)+'</span><small>'+safe(rows.length?'列表名次　'+rows.map(r=>r.rank).join(' / '):'')+'</small><small>'+safe(label)+'</small></section>'
  }).join('')
  const marks=['首图吸引','需求匹配','卖点理解','生活场景','平面排版','使用证据','购买决策']
+ const usage=placed.some(d=>d.slot===3)?'静态场景，未演示真人操作':c&&!c.hold?['无明确接触','接触或准备','核心用途可见'][c.action]+'　'+safe(c.proof):''
  const scores=c?'<h4>交付六图 · '+(c.hold?'暂缓评分':safe(c.total)+' / 100')+'</h4>'+
-  (c.hold?'':'<div class="marks21">'+c.points.map((v,i)=>'<span>'+marks[i]+'<strong>'+safe(v)+' / 5</strong></span>').join('')+'</div><p>第四格 · '+['无明确接触','接触或准备','核心用途可见'][c.action]+'　'+safe(c.proof)+'</p>')+'<p>'+safe(c.why)+'</p>':''
+  (c.hold?'':'<div class="marks21">'+c.points.map((v,i)=>'<span>'+marks[i]+'<strong>'+safe(v)+' / 5</strong></span>').join('')+'</div><p>营销第四格 · '+usage+'</p>')+'<p>'+safe(c.why)+'</p>':''
  return '<details class="strategy11 art21"><summary>四案首图 · '+safe(final)+'</summary><p>以初选原稿为对照，按 144 与 216 像素两次换序评审。模型评分仅供设计复盘。</p><div class="grid21">'+blocks+'</div><p>阶段优选 · '+safe(title[a?.winner])+'　'+safe(a?.reason)+'</p>'+(repair?'<p>静物利益复试 · '+(repair.used?'采用':'未采用')+'　'+safe(repair.copy)+'　'+safe(repair.reason)+'</p>':'')+scores+'</details>'
 }
 function wholePanel(j){
  const review=j.commerce
  const seal=j.release20?'<details class="strategy11 whole20"><summary>逐图终审 · '+j.items.filter(v=>v.final20?.state==='相符').length+' / 6 相符</summary><p>以下为交付文件。先前选片记录保留作对照。</p>'+j.items.map((it,i)=>'<section><b>图 '+(i+1)+'　'+safe(it.final20?.state)+'</b><span>'+safe(it.final20?.replaced?'经复排或回退':'')+'</span><small>'+safe(it.final20?.reason)+'</small></section>').join('')+(j.release20.title?'<p>首图品名与购买理由 · '+(j.release20.title.used?'采用':'保留前稿')+'　'+safe(j.release20.title.why)+'</p>':'')+(j.release20.noun?'<p>原利益句补品名 · '+(j.release20.noun.used?'采用':'保留前稿')+'　'+safe(j.release20.noun.why)+'</p>':'')+(j.release20.core?'<p>核心用途复试 · '+(j.release20.core.use?'采用':'保留前稿')+'　'+safe(j.release20.core.reason)+'</p>':'')+j.release20.notes.map(s=>'<p>'+safe(s)+'</p>').join('')+'</details>':''
- if(!review)return evidencePanel(j)+photoPanel(j)+purchasePanel(j)+artPanel(j)+seal
+ const drafts=placementDrafts(j),placed=drafts.filter(d=>d.adopted)
+ if(!review)return placePanel(j,drafts)+evidencePanel(j,placed)+photoPanel(j,placed)+purchasePanel(j,placed)+artPanel(j,placed)+seal
  if(!review.incumbent)return seal+'<details class="strategy11"><summary>整套商业复核</summary><p>'+safe(review.reason)+'</p></details>'
  const names={room:'生活首图',answer:'选购问答',label:'原标与动作',day:'原底生活首图'}
  const values=[review.incumbent,...review.variants]
