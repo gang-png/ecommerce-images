@@ -124,6 +124,7 @@ export async function renderPhoto(src,plate,board,i,mode){
  if(mode==='counter')return counterCover(im,await decode(plate),board,row)
  if(mode==='room')return roomCover(im,await decode(plate),board,row)
  if(mode==='answer')return answerCard(im,box,board,row)
+ if(mode==='label25')return restoreLabel(im,await decode(plate),board,true)
  if(mode==='label')return restoreLabel(im,await decode(plate),board)
  if(mode==='window')return windowCover(im,board,row)
  if(mode==='visibility')return visibilityCandidate(im,board,row)
@@ -557,8 +558,10 @@ export function patchBounds(p,sw,sh,tw,th){
  if(d[1]<0||d[1]+h>th||d[0]+d[2]>tw||s[0]+s[2]>sw||s[1]+s[3]>sh)return null
  return {s,d}
 }
-function restoreLabel(im,actor,board){
- const coords=patchBounds(board.campaign.proof19.patch,im.width,im.height,actor.width,actor.height)
+function restoreLabel(im,actor,board,withHand=false){
+ const locate=withHand?labelLayer22:patchBounds
+ const coords=locate(board.campaign.proof19.patch,im.width,im.height,actor.width,actor.height)
+ if(withHand&&!coords)throw Error('原标与手部重叠或透视不可靠')
  if(!coords)return null
  const {s,d}=coords,cv=document.createElement('canvas')
  cv.width=actor.width;cv.height=actor.height
@@ -1006,12 +1009,13 @@ function photographicLayout(im,bg,board,row,box,slot,mode){
  if(mode==='place24'){
   if(!['desk','floor','flat'].includes(v.support)||!['front','high','overhead'].includes(v.view))
    throw Error('原片缺少可确认的承托面')
-  subject=extract(im,false,true,{open:/架|框/.test(board.item?.category||'')})
+  const open=/架|框/.test(board.item?.category||'')
+  subject=extract(im,false,true,{open,whiteEdge:!open&&v.series===25&&board.outline25})
   if(!subject)throw Error('未能确认商品的完整轮廓')
   // Feathering a very pale wall can open a notch at a white seam. Keep the
   // original rim on high-key solid subjects, without widening open frames.
   if(subject.brightness>222&&subject.coverage>.28&&!/架|框/.test(board.item?.category||''))
-   subject=extract(im,false,false)||subject
+   subject=extract(im,false,false,v.series===25&&board.outline25?{whiteEdge:true}:null)||subject
  }
  const detail=slot===3&&mode==='spread24'&&row&&intersection(row.box,box,im.width,im.height)
  const {rail,story,spread,area,photo}=locationPlan24(subject?.aspect||(detail?detail.width/detail.height:box.w/box.h),slot,mode,!row)

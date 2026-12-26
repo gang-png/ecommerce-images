@@ -21,9 +21,9 @@ export function identifyBaseline(hash){
  if(Object.keys(standards).some(k=>standards[k]!==book[k]))throw Error('基准版本不匹配')
  return book.items.find(row=>row.source===hash)?.id||null
 }
-export async function proofSheet(base,items,name){
+export async function proofSheet(base,items,name,sourceBase=base){
  const size=448,engine=sharp()
- const layers=await Promise.all(items.map(async(it,i)=>({input:await engine(path.join(base,it.file)).resize(size,size,{fit:'contain',background:'white'}).png().toBuffer(),left:size*(i%2),top:Math.floor(i/2)*size})))
+ const layers=await Promise.all(items.map(async(it,i)=>({input:await engine(path.join(sourceBase,it.file)).resize(size,size,{fit:'contain',background:'white'}).png().toBuffer(),left:size*(i%2),top:Math.floor(i/2)*size})))
  const target=path.join(base,name)
  const data=await engine({create:{width:2*size,height:3*size,channels:3,background:'white'}}).composite(layers).png().toBuffer()
  writeProof(target,data)

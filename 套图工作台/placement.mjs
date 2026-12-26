@@ -16,8 +16,10 @@ const marketing=j=>j.cfg.board.campaign.visual
 const clean=(s,n)=>typeof s==='string'&&s.trim().length>0&&s.length<=n&&!/[<>\r\n]/.test(s)
 const openShot=t=>/^(?:safe20|facts20|resolve20|name-|noun-)/.test(t.file)
 export function lastClose(j){
- for(const t of [j.outline24,j.place24,j.habit23,j.positive23,j.choice23])if(t?.used)return t.after
- return j.choice23?.close
+ for(const t of [j.claims25,j.confirm25,j.retail25,j.outline24,j.place24,j.habit23,j.positive23,j.choice23]){
+  if(t?.used)return t.after
+  if(t?.close)return t.close
+ }
 }
 export function needsSetting(j,close){
  const h=first(j),c=j.card21
@@ -52,6 +54,7 @@ async function make(opts,plate,slot,row,mode,detail=false,outline=false){
  const i=first(job)+slot,file=(outline?'outline24-':'place24-')+slot+'-'+(detail?'detail':mode==='place24'?'photo':'spread')+'.png'
  const dest=path.join(base,file)
  board.placeSlot=slot
+ board.outline25=outline
  board.rows[i]={...board.rows[i],...row,condition:'',tag:''}
  const bytes=await renderLayer(path.join(base,job.refs[0]),plate,board,i,mode)
  signal.throwIfAborted()
@@ -323,14 +326,23 @@ export async function restoreOutline24(opts,close){
  verify(job,base)
  const p=job.outline24={used:false,slots:[],prior:job.card21,close,drafts:[],rows:[],rounds:[],reason:'轮廓存疑，暂缓使用'}
  const [head,sub,extra]=(opts.neutralCopy||job.items[i].copy||'').split('／')
- const row=proposal(job,{head,sub,basis:opts.neutralCopy?'仅采用可见结构和中性品名':'保留首图文案，改以原片核对外形与结构'},0)
- if(extra||!row)return
+ let row=extra?null:proposal(job,{head,sub,basis:opts.neutralCopy?'仅采用可见结构和中性品名':'保留首图文案，改以原片核对外形与结构'},0)
  const plate=path.join(base,'stage21-plate.png')
- if(!fs.existsSync(plate)||job.place24?.idea?.usable!==true)return
+ const series=marketing(job).series===25
+ if(!fs.existsSync(plate)||!series&&(!row||job.place24?.idea?.usable!==true))return
  p.plate=digest(plate)
  if(job.place24?.plate&&p.plate!==job.place24.plate)throw Error('场景底片与初审不符')
  const sheet=await proofSheet(base,job.items,'outline24-before.png')
- const mode=placementMode(marketing(job),job.place24?.idea||{})
+ let idea=job.place24?.idea
+ if(series&&!idea){
+  // A commercial hero can pass at first and show an altered edge only
+  // on independent close-up review. Its plate was never evaluated.
+  idea=p.idea=await direct(opts,sheet,plate,[0])
+  if(idea.usable===true&&clean(idea.why,220))row=proposal(job,idea.cover,0)
+  else return
+ }
+ if(!row||idea?.usable!==true||digest(plate)!==p.plate)return
+ const mode=placementMode(marketing(job),idea)
  const draft=await make(opts,plate,0,row,mode,false,true)
  if(job.place24?.drafts?.some(t=>t.sha===draft.sha))return
  p.drafts.push(draft)

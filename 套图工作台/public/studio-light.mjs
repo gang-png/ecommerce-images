@@ -185,6 +185,43 @@ export function softenRim(p,w,h){
   p[k+3]=Math.round(value)
  }
 }
+// JPEG quantisation makes the very light outer edge of an opaque item
+// alternate between foreground and background. Only adjust boundary alpha;
+// protect dark features, fully enclosed marks and narrow isolated parts.
+export function smoothWhiteEdge25(p,w,h){
+ const r=Math.min(7,Math.floor(Math.min(w,h)/215))
+ if(r<2)return 0
+ const original=new Uint8Array(w*h)
+ const stride=w+1,integral=new Uint32Array(stride*(h+1))
+ for(let y=0;y<h;y++){
+  let row=0
+  for(let x=0;x<w;x++){
+   original[y*w+x]=p[4*(y*w+x)+3]
+   row+=original[y*w+x]
+   integral[(y+1)*stride+x+1]=row+integral[y*stride+x+1]
+  }
+ }
+ const side=2*r+1,full=255*side*side
+ let changed=0
+ for(let y=r;y<h-r;y++)for(let x=r;x<w-r;x++){
+  const k=(y*w+x)*4
+  if(Math.min(p[k],p[k+1],p[k+2])<225)continue
+  const a=(y-r)*stride+x-r,b=a+side*stride
+  const sum=integral[b+side]-integral[b]-integral[a+side]+integral[a]
+  if(sum===0||sum===full)continue
+  // Require a solid inside on one side and clear exterior on the other.
+  let low=255,high=0
+  for(const offset of [1,w,w+1,w-1]){
+   const step=offset*r
+   const l=original[y*w+x-step],u=original[y*w+x+step]
+   low=Math.min(low,l,u);high=Math.max(high,l,u)
+  }
+  if(low>55||high<207||sum<full*.10||sum>full*.90)continue
+  const value=Math.round(255*clamp(.5+(sum/full-.5)*side*.55,0,1))
+  if(value!==p[k+3]){p[k+3]=value;changed++}
+ }
+ return changed
+}
 export function extract(im,proof=false,refine=false,matte=null){
  const z=Math.min(1,2100/Math.max(im.width,im.height))
  const w=Math.round(im.width*z),h=Math.round(im.height*z),g=canvas(w,h)
@@ -224,6 +261,14 @@ export function extract(im,proof=false,refine=false,matte=null){
  if(windows.length)clearFrameWindows(p,windows)
  if(refine){liftBackdrop(p,w,h,q);featherBoundary(p,w,h)}
  if(matte)softenRim(p,w,h)
+ if(matte?.whiteEdge&&!matte.open){
+  let visible=0,light=0
+  for(let k=0;k<sz;k++)if(d[k]>=14&&p[k*4+3]>=100){
+   visible++
+   if(d[k]<82)light++
+  }
+  if(visible&&light/visible>.85)smoothWhiteEdge25(p,w,h)
+ }
  let lo=w,hi=0,top=h,bottom=0,total=0,count=0
  const xs=new Uint32Array(w),ys=new Uint32Array(h)
  for(let k=0;k<sz;k++){

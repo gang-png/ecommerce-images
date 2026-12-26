@@ -234,11 +234,44 @@ function preview(){
   panel.innerHTML='<div class="panel viewer">'+bar('原图预览','未生成',btn('showPrompt','FileText','查看指令','quiet'))+'<div class="hero">'+stage(pics[focus]||pics[0])+'<div class="heroInfo pending"><div class="previewTitle">'+(cfg.mode==='main'?'主图':'分屏')+'计划 · '+plan.length+' 张</div><div class="reviewList">'+plan.map((s,i)=>'<div class="planrow" title="'+safe(shotNotes(cfg,s))+'">'+String(i+1).padStart(2,'0')+'　'+s.title+'</div>').join('')+'</div></div></div><div class="buttons">'+pics.map((p,i)=>'<button class="'+(i===focus?'use':'ghost')+'" style="padding:8px 14px" data-raw="'+i+'">原图 '+(i+1)+'</button>').join('')+'</div></div><div class="panel samples">'+bar('制作要求','',btn('showPrompt','Copy','指令预览','quiet'))+'<p>'+safe([cfg.platform,cfg.language,cfg.ratio,cfg.style].join('　/　'))+'</p><p class="descr">生成时以左侧原图为准。保持商品颜色一致，按用途调整景别和背景。请复核小字、规格和部件。</p></div>'
  }
 }
+function seriesPanel(j){
+ const pick=j.selection25
+ if(!pick||!Array.isArray(pick.rows))return ''
+ const {rows,current,winner}=pick
+ const validId=id=>typeof id==='string'&&/^[\w-]+$/.test(id)
+ const complete=r=>validId(r?.id)&&Array.isArray(r.files)&&r.files.length===6&&new Set(r.files).size===6&&
+  r.files.every(f=>typeof f==='string'&&/^[\w-]+\.(?:png|jpg|webp)$/i.test(f))
+ const chosen=Number.isInteger(winner)?rows[winner]:null
+ const same=winner===current
+ const ready=Number.isInteger(current)&&rows[current]?.id===j.id&&chosen?.eligible===true&&complete(chosen)&&
+  (same?chosen.files.every((f,i)=>j.items[i]?.file===f):chosen.id!==j.id)
+ const name=(r,i)=>(i===current?'本次':'历史')+' '+safe(r?.version||'版本未知')
+ const status=ready?name(chosen,winner)+' 入选':'待核，尚未选定整套'
+ const gallery=ready?'<div class="seriesShots">'+chosen.files.map((f,i)=>{
+  const label='入选整套 · '+name(chosen,winner)+' · 图 '+(i+1)
+  return '<button data-zoom="'+label+'" aria-label="放大'+label+'"><img src="'+file(chosen,f)+'" alt="'+label+'"><span>0'+(i+1)+'</span></button>'
+ }).join('')+'</div>':''
+ const source=ready&&!same?'<div class="seriesSource"><span>六图均来自历史任务 '+safe(chosen.id)+'</span>'+
+  '<button class="link" data-series-job="'+safe(chosen.id)+'">打开入选任务</button></div>':''
+ const records=rows.map((r,i)=>{
+  const label=ready&&i===winner?'入选':r?.eligible===true&&complete(r)?'入围':'未入围'
+  const score=Number.isFinite(r?.score)?safe(r.score)+' 分':'未评分'
+  return '<section><b>'+name(r,i)+' · '+label+' · '+score+'</b><small>'+(validId(r?.id)?safe(r.id):'')+'</small><p>'+safe(r?.reason)+'</p></section>'
+ }).join('')
+ const prev=$('right').querySelector('.series25')
+ const expanded=!prev||prev.dataset.job!==j.id||prev.open
+ return '<details class="panel strategy11 series25" data-job="'+safe(j.id)+'"'+(expanded?' open':'')+'>'+
+  '<summary>跨版本整套选优 · <strong class="'+(ready?'chosen':'pending')+'">'+status+'</strong></summary>'+
+  (rows.length<=1?'<p>暂无同原片的历史套图。</p>':'')+
+  '<p>'+safe(!ready&&winner!=null?'入选记录与任务文件不符，请先复核。':pick.reason)+'</p>'+gallery+source+
+  (records?'<details><summary>查看选优依据 · '+rows.length+' 套</summary>'+records+'</details>':'')+'</details>'
+}
 function jobView(){
  const j=showing,done=j.items.filter(t=>t.file).length
  const it=j.items[focus]||j.items[0],state=j.state,running=state==='running'
- const tools=btn('open','FolderOpen','作品目录')+(it.file?'<a class="ghost row" download="'+safe(it.title)+'.'+safe(it.file.split('.').pop())+'" href="'+file(j,it.file)+'">'+icon('Download')+'下载</a>':'')
- let body='<div class="panel viewer">'+bar(running?'正在生成':'结果预览',done+' / '+j.items.length,tools)
+ const series=running?'':seriesPanel(j)
+ const tools=btn('open','FolderOpen',series?'本次目录':'作品目录')+(it.file?'<a class="ghost row" download="'+safe(it.title)+'.'+safe(it.file.split('.').pop())+'" href="'+file(j,it.file)+'">'+icon('Download')+(series?'下载本图':'下载')+'</a>':'')
+ let body=series+'<div class="panel viewer">'+bar(running?'正在生成':series?'本次出图':'结果预览',done+' / '+j.items.length,tools)
  body+='<div class="hero">'+(it.file?stage(file(j,it.file)):'<div class="stage"><div class="wait">'+(running?icon('LoaderCircle','spin'):icon('Image'))+'<b>'+it.title+'</b>'+(running?focus===j.step?'生成中，请稍候':'等待制作':'本图尚未完成')+'</div></div>')+'<div class="heroInfo result"><div class="previewTitle">图位与进度</div><div class="reviewList">'
  body+=j.items.map((r,i)=>'<button data-item="'+i+'" class="'+(i===focus?'on':'')+'">'+(r.file?'<img alt="" src="'+file(j,r.file)+'">':icon(running&&j.step===i?'LoaderCircle':'Image',running&&j.step===i?'spin':''))+r.title+'<span>'+(r.file?(/需重做|需要重做/.test(r.review)?'需重做':r.unknown||r.problems.length||/待核/.test(r.review)?'待核':'已出图'):running&&j.step===i?'制作中':'')+'</span></button>').join('')
  body+='</div></div></div><div class="jobtext">'+safe(j.note)+(j.cfg.board?.item?.uncertain?'<br><b>品类待核，暂勿上架。</b> '+safe(j.cfg.board.item.check):'')+(j.items.some(x=>x.fieldSource)?'<br>已校正生成白底的近白背景，原稿保存在任务目录。请核对袖标、衣缘和实际商品。':'')+(j.automatic?'<br>全自动 · 原片排版 '+j.items.filter(r=>r.crop).length+' 张 · 实拍配场景 '+j.items.filter(r=>r.scene&&r.layout).length+' 张 · 原件或补白 '+j.items.filter(r=>r.original||r.padded).length+' 张 · 已生成 '+j.items.filter(r=>r.file&&!r.original&&!r.layout).length+' 张 · 自动返工 '+j.items.filter(r=>r.previous).length+' 张':'')+'</div><div class="buttons">'
@@ -368,6 +401,7 @@ async function jobAction(act){
   const result=act==='redoPair'?'重做':$('pairResult').value
   const refIndex=Number($('pairRef').value)
   j.decisions=await api('review',{id:j.id,index:i,file:j.items[i].file,result,refIndex,note})
+  if(j.selection25)j.selection25=(await api('job?id='+encodeURIComponent(j.id))).selection25
   if(act==='redoPair'){askRedo();$('rev').value=note;return}
   $('modal').close()
   if(act==='nextPair'){
@@ -426,7 +460,8 @@ function panelClick(e){
  const b=e.target.closest('button');if(!b)return
  const d=b.dataset
  if(d.inspect!==undefined&&showing){focus=Number(d.inspect);$('modal').close();preview();return}
- if('zoom' in d)return full(b.querySelector('img').src,'图片预览')
+ if('zoom' in d)return full(b.querySelector('img').src,d.zoom||'图片预览')
+ if(d.seriesJob)return working?toast('请先等当前操作结束。'):openJob(d.seriesJob,showing.id).catch(alertError)
  if(d.tpl)return applyTemplate(d.tpl)
  if(d.remove||d.act==='saveTpl'){
    if(d.remove&&b.textContent==='删除'){b.textContent='确认删除';return}
@@ -479,9 +514,9 @@ function applyTemplate(id){
  toast('已套用「'+tpl.title+'」，保留当前商品信息。')
 }
 
-async function openJob(id){
+async function openJob(id,fromSet){
  const request=++seq
- const job=await api('job?id='+encodeURIComponent(id))
+ const job=await api('job?id='+encodeURIComponent(id)+(fromSet?'&fromSet='+encodeURIComponent(fromSet):''))
  const refs=await Promise.all(job.refs.map(async f=>{
    const r=await fetch(file(job,f))
    if(!r.ok)throw Error('找不到该版本的参考图片。')
@@ -618,15 +653,17 @@ function placePanel(j,drafts){
 }
 function evidencePanel(j,placed){
  const t=j.habit23||j.positive23||j.choice23
- const q=j.place24?.used?j.place24.after:j.place24?.close||(t?.used?t.after:t?.close)
- if(!q?.rows)return ''
+ const pass=j.retail25
+ const note=(j.confirm25?.pending?'<p>独立复验尚未完成。</p>':'')+(j.claims25?.reason?'<p><b>原片说明复验</b>　'+safe(j.claims25.reason)+'</p>':'')+(pass?.reason?'<p><b>本轮复查 · '+(pass.used?'采用新稿':'保留前稿')+'</b>　'+safe(pass.reason)+'</p>':'')
+ const q=j.claims25?.used?j.claims25.after:j.confirm25?.close?j.confirm25.close:pass?.used?pass.after:pass?.close||(j.place24?.used?j.place24.after:j.place24?.close)||(t?.used?t.after:t?.close)
+ if(!q?.rows)return note?'<details class="strategy11 evidence23"><summary>大图复验 · 待核</summary>'+note+'</details>':''
  const risks=q.rows.map((row,i)=>({...row,pos:i+1})).filter(row=>row.risk)
- const use=placed.some(d=>d.slot===3)?'使用图为静态场景，未演示真人操作':(q.single&&q.touch&&q.result?'接触和用途结果均可见':'使用结果未完全确认')+' · '+safe(q.evidence)
+ const use=!pass?.used&&placed.some(d=>d.slot===3)?'使用图为静态场景，未演示真人操作':(q.single&&q.touch&&q.result?'接触和用途结果均可见':'使用结果未完全确认')+' · '+safe(q.evidence)
  const draft=t?.round?.drafts?.[0]
- return '<details class="strategy11 evidence23"><summary>大图复验 · '+(risks.length?'需核对 '+risks.length+' 张':'未发现实物疑点')+'</summary><p>'+use+'</p>'+
+ return '<details class="strategy11 evidence23"><summary>大图复验 · '+(risks.length?'需核对 '+risks.length+' 张':'未发现实物疑点')+'</summary>'+note+'<p>'+use+'</p>'+
   risks.map(r=>'<section><b>图 '+r.pos+' · '+(r.risk===2?'疑似偏差':'证据不足')+'</b><span>'+safe(r.reason)+'</span></section>').join('')+
   (draft?'<div class="buyerShots"><section class="'+(t.used?'adopted':'')+'"><button data-zoom aria-label="放大实物选购候选"><img src="'+file(j,draft.file)+'" alt="实物选购依据"></button><b>选购候选 · '+(t.used?'采用':'保留前稿')+'</b><small>'+safe(draft.copy)+'</small></section></div>':'')+
-  (t?'<p>选购图 · '+safe(t.reason)+'</p>':'')+'</details>'
+  (t?'<p>'+(pass?.used?'前轮':'')+'选购图 · '+safe(t.reason)+'</p>':'')+'</details>'
 }
 function photoPanel(j,placed){
  const a=j.photo23

@@ -15,17 +15,18 @@ const runtime=path.join(os.homedir(),'.cache','codex-runtimes','codex-primary-ru
 const {chromium}=require(require.resolve('playwright',{paths:[base,runtime]}))
 const write=(p,v)=>fs.writeFileSync(p,JSON.stringify(v,null,2),{flag:'wx'})
 const png=s=>Buffer.from(s.slice(s.indexOf(',')+1),'base64')
-export async function commercialRun({photo,name='',dest,brief='',replay,run,getStatus}){
+export async function commercialRun({photo,name='',dest,brief='',replay,run,getStatus,historyDirs=[]}){
  const bytes=fs.readFileSync(photo)
  const mime={'.jpg':'jpeg','.jpeg':'jpeg','.png':'png','.webp':'webp'}[path.extname(photo).toLowerCase()]
  if(!mime)throw Error('请使用 JPG、PNG 或 WebP')
  const digest=createHash('sha256').update(bytes).digest('hex')
  const src='data:image/'+mime+';base64,'+bytes.toString('base64')
  if(replay&&(!replay.board||digest!==replay.sha256))throw Error('复排需完整方案与匹配的原片哈希')
+ for(const root of historyDirs)if(!fs.statSync(root).isDirectory())throw Error('历史输出路径应为目录')
  fs.mkdirSync(dest)
  const dir=path.resolve(dest)
  const cfg={...defaultState(),name,brief,sequence:'commercial'}
- const server=studio({dir,run,getStatus:replay?()=>({ready:false}):getStatus})
+ const server=studio({dir,run,historyDirs,getStatus:replay?()=>({ready:false}):getStatus})
  server.listen(0,'127.0.0.1')
  await once(server,'listening')
  let browser
@@ -60,11 +61,30 @@ export async function commercialRun({photo,name='',dest,brief='',replay,run,getS
    job=JSON.parse(fs.readFileSync(path.join(dir,job.id,'任务.json'),'utf8'))
   }
   if(job.state!=='done')throw Error(job.note)
-  return {directory:path.join(dir,job.id),files:job.items.map(r=>r.file),note:job.note}
+  const resultSet={directory:path.join(dir,job.id),files:job.items.map(r=>r.file),note:job.note}
+  const pick=job.selection25
+  if(pick){
+   write(path.join(dir,'selection.json'),pick)
+   const best=pick.rows[pick.winner]
+   if(best?.eligible){
+    for(const root of [dir,...historyDirs]){
+     const folder=path.resolve(root,best.id)
+     if(best.files.every((name,i)=>{
+      const file=path.join(folder,name)
+      return fs.existsSync(file)&&fs.lstatSync(file).isFile()&&createHash('sha256').update(fs.readFileSync(file)).digest('hex')===best.hashes[i]
+     })){
+      resultSet.selection={directory:folder,files:best.files,version:best.version}
+      break
+     }
+    }
+   }
+  }
+  return resultSet
  }finally{if(browser)await browser.close();server.close()}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const [photo,name,dest,brief='',record]=process.argv.slice(2)
- if(!dest)throw Error('node campaign-run.mjs 原图 商品名 新目录 [资料] [复排记录.json]')
- console.log(await commercialRun({photo,name,dest,brief,replay:record?JSON.parse(fs.readFileSync(record,'utf8')):undefined}))
+ const args=process.argv.slice(2),historyDirs=args.filter(x=>x.startsWith('--history=')).map(x=>path.resolve(x.slice(10)))
+ const [photo,name,dest,brief='',record]=args.filter(x=>!x.startsWith('--history='))
+ if(!dest)throw Error('node campaign-run.mjs 原图 商品名 新目录 [资料] [复排记录.json] [--history=历史输出目录]')
+ console.log(await commercialRun({photo,name,dest,brief,historyDirs,replay:record?JSON.parse(fs.readFileSync(record,'utf8')):undefined}))
 }

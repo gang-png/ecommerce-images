@@ -230,7 +230,7 @@ export function releasePhoto(before,after,action){
  return Number.isFinite(before?.total)&&Number.isFinite(after?.total)&&after.total>=before.total&&[0,1,2].includes(before.action)&&[0,1,2].includes(after.action)&&after.action>=before.action&&(!action||after.action===2)
 }
 
-const closeBrief='第1张是待售实物唯一白底原片，其余是六张待交付的实际图片。逐张核对原标笔画、纹样、结构、数量、开孔、五金、材质、颜色、轮廓比例与文字标注是否能被商品和画面证实。原片局部裁切不是少件。原图无法确认的结构谨慎判断。不要把与用途相关的道具当作产品，也不要臆测尺寸。明确看到偏差填2，无法确认细节或承诺依据填1，无实物冲突填0。每张必须给可见具体原因。另看营销第4张，即附件第5张，是否同一连续实景，不能有分栏或附加对照小窗，手明确直接接触本品而非只接触旁边道具，商品本体核心用途结果实际可见，分别填写single、touch、result。握空物、清洁、取放在桌面旁不算结果。只返回JSON {"rows":[{"risk":0,"reason":"不超过30字"}],"single":true,"touch":true,"result":true,"evidence":"实际可见接触位置和结果，35字内"}，rows按输入顺序长6，不写原图项。'
+export const closeBrief='第1张是待售实物唯一白底原片，其余是六张待交付的实际图片。逐张核对原标笔画、纹样、结构、数量、开孔、五金、材质、颜色、轮廓比例与文字标注是否能被商品和画面证实。原片局部裁切不是少件。原图无法确认的结构谨慎判断。不要把与用途相关的道具当作产品，也不要臆测尺寸。明确看到偏差填2，无法确认细节或承诺依据填1，无实物冲突填0。每张必须给可见具体原因。另看营销第4张，即附件第5张，是否同一连续实景，不能有分栏或附加对照小窗，手明确直接接触本品而非只接触旁边道具，商品本体核心用途结果实际可见，分别填写single、touch、result。握空物、清洁、取放在桌面旁不算结果。只返回JSON {"rows":[{"risk":0,"reason":"不超过30字"}],"single":true,"touch":true,"result":true,"evidence":"实际可见接触位置和结果，35字内"}，rows按输入顺序长6，不写原图项。'
 
 export function groundedChoice(q){
  return !!(validGuide(q)&&safeCrop(q.box)&&q.head.length<=8&&
