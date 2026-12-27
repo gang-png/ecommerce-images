@@ -33,7 +33,7 @@ export function parts(text,max){
  const words=Array.from(new Intl.Segmenter('zh',{granularity:'word'}).segment(text),v=>v.index)
  // Keep compound names together when the platform dictionary splits them.
  const protectedCuts=new Set()
- for(const m of text.matchAll(/卷口|车载|垃圾桶|双肩包|手提包|收纳包|收纳盒|平底锅|洗衣篮|洗衣|推车架|手机壳|岩纹|旅行包|拉杆|煎锅|浮雕|手柄|支架|置物架|钥匙|纸巾|漱口杯|纸屑|前袋|网袋|车里|夹头|两侧|提手|夹口|车架|立式|迷你|圆筒|厨房|茶壶|倒挂|双柄|游戏|套组|随身|挂带/g)){
+ for(const m of text.matchAll(/卷口|车载|桶口|杯口|提手|纸口|盘边|锅柄|夹臂|夹头|垃圾桶|双肩包|手提包|收纳包|收纳盒|平底锅|洗衣篮|洗衣|推车架|手机壳|岩纹|旅行包|拉杆|煎锅|浮雕|手柄|支架|置物架|钥匙|纸巾|漱口杯|纸屑|前袋|网袋|车里|夹头|两侧|提手|夹口|车架|立式|迷你|圆筒|厨房|茶壶|倒挂|双柄|游戏|套组|随身|挂带/g)){
   for(let j=1;j<m[0].length;j++)protectedCuts.add(m.index+j)
  }
  const candidates=[]

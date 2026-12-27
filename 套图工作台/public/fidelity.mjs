@@ -96,7 +96,7 @@ function decisionCard26(im,rect,crop,board,row){
  return cv.toDataURL()
 }
 export function purchaseCard(im,rect,board,row){
- const {block,type,fit,ink,paper,accent,cv,g}=art(board.sales)
+ const {block,type,fit,ink,paper,accent,cv,g}=art(board.sales,board.campaign.visual?.rebuild===27)
  const crop=intersection(board.campaign.checkFocus,rect,im.width,im.height)
  if(board.campaign.visual?.editorial===26&&crop)return decisionCard26(im,rect,crop,board,row)
  block('#fff',0,0,1254,1254)
@@ -148,6 +148,13 @@ export async function renderPhoto(src,plate,board,i,mode){
   type(row.sub,109,1102,61,1042,paper)
   return cv.toDataURL()
  }
+ if(mode==='margin27'){
+  if(board.campaign?.visual?.rebuild!==27||board.rebuildSlot!==1||im.width!==im.height)
+   throw Error('操作近景缺少可完整保留的方图')
+  block(paper,0,0,1254,1254)
+  fit(im,{x:0,y:0,w:im.width,h:im.height},106,106,1042,1042)
+  return cv.toDataURL()
+ }
  if(mode==='margin'){
   // Keep the entire generated frame. Padding alone cannot certify the product.
   block(paper,0,0,1254,1254)
@@ -165,6 +172,10 @@ export async function renderPhoto(src,plate,board,i,mode){
   return photographicLayout(im,await decode(plate),board,silent?null:row,box,slot,mode)
  }
  if(mode==='decision26'||mode==='macro26')return evidence26(im,box,board,row,mode==='decision26')
+ if(mode==='proof27')return proofHero27(im,box,plate?await decode(plate):null,board,row)
+ if(mode==='room27')return rebuildRoom27(im,await decode(plate),board,row)
+ if(mode==='story27')return rebuildStory27(im,await decode(plate),board,row)
+ if(mode==='detail27')return evidence26(im,box,board,row,false)
  if(mode==='setting26')return setting26(im,await decode(plate),board,row)
  if(mode==='buyer22')return buyerLayout(im,plate?await decode(plate):null,board,row,box)
  if(mode==='location21'||mode==='benefit21')return onLocation(im,mode==='location21'?await decode(plate):null,board,row,box)
@@ -605,13 +616,27 @@ export function context26(box,w,h,aspect){
  const x=Math.max(0,Math.min(w-width,(l+r-width)/2)),y=Math.max(0,Math.min(h-height,(t+b-height)/2))
  return {x,y,w:width,h:height}
 }
+// Preserve some native resolution in narrow evidence crops. Grow the
+// context around the same location without changing the product's shape.
+export function detailWindow27(crop,w,h,viewW,viewH){
+ if(!crop||![w,h,viewW,viewH,crop.w,crop.h].every(n=>Number.isFinite(n)&&n>0)||
+    !(crop.x>=0&&crop.y>=0&&crop.x+crop.w<=w+.01&&crop.y+crop.h<=h+.01))return null
+ const factor=Math.max(1,Math.min(viewW/crop.w,viewH/crop.h)/3)
+ const width=Math.min(w,crop.w*factor),height=Math.min(h,crop.h*factor)
+ if(Math.min(viewW/width,viewH/height)>3.01)return null
+ const x=Math.max(0,Math.min(w-width,crop.x+(crop.w-width)/2))
+ const y=Math.max(0,Math.min(h-height,crop.y+(crop.h-height)/2))
+ return {x,y,w:width,h:height}
+}
 function evidence26(im,rect,board,row,choice){
  const {cv,g,block,fit,type,paper,ink,accent}=art(board.sales,true)
  const [main,emphasis]=titleTones(ink,accent,paper)
  const tone=contrast('#fff4df',main)>4.5?'#fff4df':'#fff'
  const ratio=(row.box[2]-row.box[0])*im.width/((row.box[3]-row.box[1])*im.height)
  const wide=ratio>1.98
- const crop=context26(row.box,im.width,im.height,choice?(wide?1.68:1.09):(wide?1.69:1.18))
+ const rebuild=board.campaign.visual?.rebuild===27&&[1,2,4].includes(board.rebuildSlot)
+ let crop=context26(row.box,im.width,im.height,choice?(wide?1.68:1.09):(wide?1.69:1.18))
+ if(rebuild)crop=detailWindow27(crop,im.width,im.height,choice?593:1254,choice?540:wide?800:929)
  if(!crop)throw Error('原片局部或上下文不足')
  if(!choice){
   // A full-bleed close-up and its two-line caption are deliberately
@@ -637,13 +662,26 @@ function evidence26(im,rect,board,row,choice){
  block(main,81,69,71,10)
  type(row.head,76,155,111,1101,main,true)
  type(row.sub,81,265,64,1100,emphasis)
- fit(im,rect,...sourceArea)
- fit(im,crop,...focusArea)
- block(main+'2e',576,393,2,473)
+ // A second thumbnail at the same scale adds no information.
+ const single=rebuild&&Math.min(593/crop.w,540/crop.h)<scale*1.42
+ const window=single?[75,334,1104,596]:sourceArea
+ const s=single?Math.min(window[2]/rect.w,window[3]/rect.h):scale
+ const left=window[0]+(window[2]-rect.w*s)/2+(l-rect.x)*s
+ const top=window[1]+(window[3]-rect.h*s)/2+(t-rect.y)*s
+ fit(im,rect,...window)
+ if(!single){
+  fit(im,crop,...focusArea)
+  block(main+'2e',576,393,2,473)
+ }
  g.save()
  for(const [color,size] of [['#ffffff',10],[emphasis,4]]){
   g.strokeStyle=color;g.lineWidth=size
-  g.strokeRect(xx,yy,(r-l)*scale,(b-t)*scale)
+  if(!rebuild)g.strokeRect(xx,yy,(r-l)*scale,(b-t)*scale)
+  else for(const sx of [1,-1])for(const sy of [1,-1]){
+   const px=left+(sx===1?0:(r-l)*s),py=top+(sy===1?0:(b-t)*s)
+   const len=Math.min(32,(r-l)*s*.29,(b-t)*s*.29)
+   g.beginPath();g.moveTo(px+sx*len,py);g.lineTo(px,py);g.lineTo(px,py+sy*len);g.stroke()
+  }
  }
  g.restore()
  block(main,0,980,1254,274)
@@ -1409,5 +1447,192 @@ function buyerLayout(im,bg,board,row,box){
   block(main,0,961,1254,293)
   type(row.sub,91,1090,69,1072,'#fff',true)
  }else throw Error('不支持的买家问题图位')
+ return cv.toDataURL()
+}
+
+// Layout geometry is measured on the real cutout. The title and the measured
+// subject occupy disjoint rectangles, including after a portrait line break.
+export function planRoom27(aspect,slot){
+ if(!Number.isFinite(aspect)||aspect<.147||aspect>6.6||![0,3].includes(slot))
+  throw Error('主体比例或场景图位不支持重建')
+ const hero=slot===0,side=aspect<(hero?.78:.86)
+ if(side)return {side,hero,area:hero?[535,98,650,1040]:[72,123,628,966],
+   text:hero?[70,243,433,488]:[735,367,452,481]}
+ if(hero)return {side,hero,area:[65,349,1124,817],text:[76,56,1094,249]}
+ return {side,hero,area:[91,175,1072,702],text:[83,917,1086,252]}
+}
+
+// Only the supporting surface, never the product itself, receives relighting.
+function shadowField27(g,frame,v,light){
+ const {x,y,w,h}=frame
+ const side=light==='left'?1:light==='right'?-1:0
+ const flat=v.view==='overhead'||v.support==='flat'
+ g.save()
+ g.translate(x+w*(.5+.032*side),flat?y+h*.55:y+h*.963)
+ g.scale(w*.63,flat?h*.63:Math.max(47,h*.105))
+ const glow=g.createRadialGradient(0,0,0,0,0,1)
+ glow.addColorStop(0,flat?'#291f171c':'#291f1740')
+ glow.addColorStop(.66,'#30201317')
+ glow.addColorStop(1,'#291f1700')
+ g.fillStyle=glow;g.fillRect(-1,-1,2,2)
+ g.restore()
+}
+function readable27(g,box,orientation,ink){
+ const [x,y,w,h]=box
+ const p=g.getImageData(x,y,w,h).data
+ let mean=0,n=0
+ for(let k=0;k<p.length;k+=128){mean+=.2126*p[k]+.7152*p[k+1]+.0722*p[k+2];n++}
+ const bright=mean/n>=151
+ const tint=bright?'#fffaf2':ink
+ const point={
+  top:[0,0,0,y+h+141],bottom:[0,1254,0,y-141],
+  left:[0,0,x+w+141,0],right:[1254,0,x-141,0]
+ }[orientation]
+ const grad=g.createLinearGradient(...point)
+ grad.addColorStop(0,tint+'e5');grad.addColorStop(.46,tint+'d0')
+ grad.addColorStop(.72,tint+'9b');grad.addColorStop(1,tint+'00')
+ g.save()
+ if(orientation==='top'||orientation==='bottom'){
+  const plate=document.createElement('canvas');plate.width=plate.height=1254
+  const t=plate.getContext('2d')
+  t.fillStyle=grad;t.fillRect(0,0,1254,1254)
+  const fade=t.createLinearGradient(0,0,1254,0)
+  fade.addColorStop(0,'#fff');fade.addColorStop(.59,'#fff');fade.addColorStop(1,'#ffffff22')
+  t.globalCompositeOperation='destination-in';t.fillStyle=fade;t.fillRect(0,0,1254,1254)
+  g.drawImage(plate,0,0)
+ }else{g.fillStyle=grad;g.fillRect(0,0,1254,1254)}
+ g.restore()
+ return bright
+}
+function roomType27(ctx,plan,row){
+ const {type,ink,accent,paper,g}=ctx
+ const [strong,second]=titleTones(ink,accent,paper)
+ const {side,hero,text}=plan
+ const [x,y,w,h]=text
+ const bright=readable27(g,text,side?(hero?'left':'right'):(hero?'top':'bottom'),strong)
+ const color=bright?strong:'#ffffff',minor=bright?second:'#fff2d6'
+ if(!side){
+  type(row.head,x,y+75,hero?131:109,w,color,true)
+  type(row.sub,x+4,y+196,hero?68:64,w-6,minor,true)
+  return
+ }
+ const lines=parts(row.head,Math.max(4,Math.ceil(row.head.length/2)))
+ const sub=parts(row.sub,Math.max(7,Math.ceil(row.sub.length/2)))
+ const top=y+(h-lines.length*120-sub.length*75-24)/2
+ lines.forEach((s,k)=>type(s,x,top+61+k*120,106,w,color,true))
+ sub.forEach((s,k)=>type(s,x+2,top+lines.length*120+59+k*75,59,w-5,minor,true))
+}
+
+function rebuildRoom27(im,bg,board,row){
+ const v=board.campaign.visual,slot=board.rebuildSlot
+ if(v.rebuild!==27||!['front','high','overhead'].includes(v.view)||
+  !['desk','floor','flat'].includes(v.support)||!row.head||!row.sub)
+  throw Error('机位与承托面缺少可验证的对应关系')
+ const open=/架|框|网篮|通孔/.test(v.noun+' '+(board.item?.category||''))
+ let subject=extract(im,false,true,{open,whiteEdge:!open})
+ if(!subject||subject.coverage<.07)throw Error('缺少连续的原片主体轮廓')
+ // A pure white product wall remains opaque. Only consider the floor
+ // connected to the cutout's lower boundary, keeping the top rim intact.
+ if(!open&&subject.brightness>221&&subject.coverage>.28)
+  subject=extract(im,false,false,{whiteEdge:true})||subject
+ const plan=planRoom27(subject.aspect,slot),frame=placement(subject,plan.area)
+ if(Math.max(frame.w,frame.h)<(slot===0?656:565))throw Error('原片有效像素不足以展示细节')
+ const ctx=art(board.sales,true),{g,cv,scene}=ctx
+ scene(bg,0,0,1254,1254)
+ const flat=v.support==='flat'||v.view==='overhead'
+ if(!flat){
+  const spare=Math.max(0,plan.area[3]-frame.h)
+  frame.y=plan.area[1]+spare*(v.view==='high'?.73:.94)
+ }
+ const layer=subject.img.getContext('2d')
+ const mask=layer.getImageData(0,0,subject.width,subject.height)
+ if(!flat&&!open){
+  if(floorMatte24(mask.data,mask.width,mask.height,subject.brightness))layer.putImageData(mask,0,0)
+  baseShadow24(g,mask,frame)
+ }
+ if(!open)shadowField27(g,frame,v,v.light)
+ if(!board.rebuildGuide)roomType27(ctx,plan,row)
+ shadow(g,subject,frame,v,v.light,true)
+ return cv.toDataURL()
+}
+
+// A complete square photograph without blurred duplicate panels. Estimate
+// low-detail space in each corner and keep the copy away from hand boxes.
+export function captionCorner27(pixels,w,h,hands=[],span=.52){
+ const options=[]
+ for(const left of [true,false])for(const bottom of [true,false]){
+  const x=left?.063:.937-span,y=bottom?.767:.068
+  const l=Math.floor(x*w),r=Math.ceil((x+span)*w)
+  const a=Math.floor(y*h),b=Math.ceil((y+.162)*h)
+  let sum=0,total=0,energy=0
+  const intensity=k=>pixels[k]*.21+pixels[k+1]*.72+pixels[k+2]*.07
+  for(let j=Math.max(1,a);j<b;j+=3)for(let i=Math.max(1,l);i<r;i+=3){
+   const k=4*(j*w+i),y0=intensity(k)
+   const edge=Math.abs(y0-intensity(k-4))+Math.abs(y0-intensity(k-4*w))
+   energy+=Math.min(130,edge)**1.5
+   sum+=y0;total++
+  }
+  const hand=hands.some(t=>validRect(t)&&x*1000<t[2]+14&&(x+span)*1000>t[0]-14&&y*1000<t[3]+14&&(y+.162)*1000>t[1]-14)
+  if(!hand&&total)options.push({x,y,light:sum/total,price:energy/total+(bottom?0:3)})
+ }
+ return options.sort((a,b)=>a.price-b.price)[0]
+}
+function rebuildStory27(im,photo,board,row){
+ const {cv,g,type,ink,accent,paper}=art(board.sales,true)
+ if(board.rebuildSlot!==3||board.campaign.visual.rebuild!==27||Math.abs(photo.width/photo.height-1)>.025)
+  throw Error('使用实景需要完整方图')
+ const [dark]=titleTones(ink,accent,paper)
+ const scale=1254/Math.max(photo.width,photo.height)
+ const width=photo.width*scale,height=photo.height*scale
+ g.fillStyle=dark;g.fillRect(0,0,1254,1254)
+ g.drawImage(photo,(1254-width)/2,(1254-height)/2,width,height)
+ const span=Math.max(.388,Math.min(.56,Math.max(row.head.length*91,row.sub.length*51)/1254))
+ const pos=captionCorner27(g.getImageData(0,0,1254,1254).data,1254,1254,board.storyHands||[],span)
+ if(!pos)throw Error('文字可能遮挡手部，暂停使用该候选')
+ const x=pos.x*1254,y=pos.y*1254,w=span*1254
+ const light=pos.light>156
+ const tone=light?'#fffcf5':dark
+ g.save();g.translate(x+w*.5,y+100);g.scale(w/2+216,265)
+ const fade=g.createRadialGradient(0,0,.04,0,0,1)
+ fade.addColorStop(0,tone+'f6');fade.addColorStop(.55,tone+'e6');fade.addColorStop(1,tone+'00')
+ g.fillStyle=fade;g.fillRect(-1,-1,2,2);g.restore()
+ type(row.head,x,y+52,93,w,light?dark:'#ffffff',true)
+ type(row.sub,x+2,y+152,53,w-4,light?dark:'#fff0cf',true)
+ return cv.toDataURL()
+}
+
+// A full photograph avoids the edge assumptions of a white-on-white matte.
+// The uncut object has its own neutral field, distinct from the copy scene.
+function proofHero27(im,box,bg,board,row){
+ if(board.rebuildSlot!==0||board.campaign.visual?.rebuild!==27||!(box.w>72&&box.h>72))
+  throw Error('原片无完整展示区域')
+ const {cv,g,scene,block,fit,type,ink,accent,paper}=art(board.sales,true)
+ const [main,emphasis]=titleTones(ink,accent,paper)
+ const side=box.h>box.w*1.31
+ const margin=Math.max(10,Math.round(Math.min(box.w,box.h)*.055))
+ const x=Math.max(0,box.x-margin),y=Math.max(0,box.y-margin)
+ const rect={x,y,w:Math.min(im.width,box.x+box.w+margin)-x,h:Math.min(im.height,box.y+box.h+margin)-y}
+ block('#fff',0,0,1254,1254)
+ const width=side?521:1254,height=side?1254:372
+ if(bg)scene(bg,0,0,width,height)
+ else block(main,0,0,width,height)
+ const fade=g.createLinearGradient(0,0,side?0:1254,side?1254:0)
+ fade.addColorStop(0,main+'ed');fade.addColorStop(.54,main+'dd');fade.addColorStop(1,main+'46')
+ g.fillStyle=fade;g.fillRect(0,0,width,height)
+ const tone=contrast(main,'#fff1db')>4.5?'#fff1db':'#fff'
+ const stripe=contrast(main,emphasis)>3.5?emphasis:tone
+ if(side){
+  fit(im,rect,530,27,715,1200)
+  const h=parts(row.head,4),s=parts(row.sub,7)
+  const top=(1254-h.length*124-s.length*72-55)/2
+  block(stripe,60,top-36,74,10)
+  h.forEach((line,i)=>type(line,55,top+63+i*124,114,427,'#fff',true))
+  s.forEach((line,i)=>type(line,58,top+78+h.length*124+i*72,62,420,tone))
+ }else{
+  fit(im,rect,41,383,1172,858)
+  block(stripe,85,51,89,10)
+  type(row.head,75,157,136,1095,'#fff',true)
+  type(row.sub,82,285,68,1090,tone)
+ }
  return cv.toDataURL()
 }

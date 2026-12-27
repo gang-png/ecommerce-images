@@ -141,17 +141,26 @@ async function blockHands26(opts,record){
  JSON.stringify({商品:v.noun,场合:v.beat,保护:v.lock,原片:job.cfg.board.campaign.facts,限制:job.cfg.brief,先前建议:record.idea.action,使用证据:record.close.evidence}))
  return touchPlan26(p,v)
 }
-async function capture26(opts,record){
+export async function capture26(opts,record,guide=null){
  const {job,run,base,signal}=opts
  const board=structuredClone(job.cfg.board)
  const action=await blockHands26(opts,record)
  if(!clean(action,235))throw Error('无法安全区分实物接触点与道具动作')
  board.campaign.visual.alternate=action
  const src=source(opts)
- const {image}=await run({cwd:base,files:[src],signal,prompt:guard+'仅使用一次内置 image_gen。正方形无新文字商业摄影。附件是唯一的实物参考，原片正面的标识、五金、纹样与数量保持原样。'+lens26(board,'retry')+
+ const files=[src]
+ const prefix=guide?'rebuild27':'editorial26'
+ if(guide){
+  const pathGuide=path.join(base,'rebuild27-guide.png')
+  if(board.campaign.visual.rebuild!==27||guide.file!==path.basename(pathGuide)||digest(pathGuide)!==guide.sha)
+   throw Error('场景定位稿与原片记录不符')
+  files.push(pathGuide)
+ }
+ const frame=guide?'第二张为本轮原片合成的无字机位图，只借用相机、光向、背景和实物位置。对照第一张校准。保持第二张实物轮廓、大小与数量，在周围补入成年人和用途，不给本体改造、补孔或改色。可从边缘轻握一小处，不覆盖已知小结构。原标四周留一圈原来的底纹。':''
+ const {image}=await run({cwd:base,files,signal,prompt:guard+frame+'仅使用一次内置 image_gen。正方形无新文字商业摄影。第一张是唯一的实物参考，原片正面的标识、五金、纹样与数量保持原样。'+lens26(board,'retry')+
   '在原片四周展开环境，锁住商品，不换透视。机位尽量贴近，面料、原标和连接在焦内，脸可以自然出框。让手从商品边界之外接触无字的边缘，保留标识周围一圈同面材质可见。不要手套、遮挡、附加小窗、宣传文案、注释或水印。场景只呈现一个关键动作。'+JSON.stringify({动作:action,事实:board.campaign.facts,禁区:board.campaign.unknown,资料:job.cfg.brief})})
  signal.throwIfAborted()
- const raw=path.join(base,'editorial26-raw.png')
+ const raw=path.join(base,prefix+'-raw.png')
  fs.copyFileSync(image,raw,fs.constants.COPYFILE_EXCL)
  record.raw={file:path.basename(raw),sha:digest(raw)}
  const q=record.geometry=await ask(opts,[src,raw],
@@ -167,7 +176,7 @@ async function capture26(opts,record){
   if(!registration26(q,...dims(a),...dims(b)))throw Error('人物姿态、原片机位或整件比例未通过复查')
  }
  if(q.needsFix!==false||q.marks?.length){
-  const fixed=path.join(base,'editorial26-aligned.png')
+  const fixed=path.join(base,prefix+'-aligned.png')
   const bytes=await mergeMarks26(src,raw,q)
   signal.throwIfAborted()
   fs.writeFileSync(fixed,bytes,{flag:'wx'})

@@ -379,7 +379,7 @@ export async function describeAction({job,base,run,signal},action){
  const f=path.join(base,action.file)
  if(digest(f)!==action.sha)throw Error('取用场景文件已变化')
  const {answer}=await run({cwd:base,signal,files:[original(job,base),f],copy:true,prompt:guard+
- '图1原片，图2真人使用示意。核实图2是否具有相同设计与细节、没有异常受力或镜像，原标图案、数量和结构可核实，人物指尖直接接触商品并可见其用途已经实现。缺一项或有疑点pass填false。只按图2实际可见的结果写两行简短中文。例：标题“纸从前面抽”，副句“一手扶住盒身，一手抽纸”。不要把抽纸说成擦手，不说未显示的前后动作，不做功能推断。只返回JSON {"pass":true,"head":"3至8字","sub":"6至14字","why":"依据"}。'})
+ (job.cfg.board?.campaign?.visual?.rebuild===27?'用层板、提手、盒身、外壳等中性名词，不推断木材、真皮、金属等材料。只说画面中已经完成的用途，副句少于十三个汉字。':'')+'图1原片，图2真人使用示意。核实图2是否具有相同设计与细节、没有异常受力或镜像，原标图案、数量和结构可核实，人物指尖直接接触商品并可见其用途已经实现。缺一项或有疑点pass填false。只按图2实际可见的结果写两行简短中文。例：标题“纸从前面抽”，副句“一手扶住盒身，一手抽纸”。不要把抽纸说成擦手，不说未显示的前后动作，不做功能推断。只返回JSON {"pass":true,"head":"3至8字","sub":"6至14字","why":"依据"}。'})
  return parse(answer)
 }
 export async function captionPass(opts){

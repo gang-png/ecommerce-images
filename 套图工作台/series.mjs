@@ -13,7 +13,7 @@ const rating=v=>Number.isInteger(v)&&v>=0&&v<=2
 const label=['未确认使用','直接接触','核心用途可见']
 const currentVersion=j=>{
  const v=j.cfg?.board?.campaign?.visual
- return v?.editorial===26?'V5.26':v?.series===25?'V5.25':v?.place===24?'V5.24':v?.photo===23?'V5.23':v?.story===17&&!v.retail?'V5.17':'历史任务'
+ return v?.rebuild===27?'V5.27':v?.editorial===26?'V5.26':v?.series===25?'V5.25':v?.place===24?'V5.24':v?.photo===23?'V5.23':v?.story===17&&!v.retail?'V5.17':'历史任务'
 }
 export const seriesWeights=Object.freeze([20,15,20,20,10,5,10])
 function matchSettings(j,p){
@@ -111,7 +111,7 @@ export async function selectPrevious(opts,history){
   if(!row)continue
   entries.push(row);origins.push(source);seen.add(prior.id)
   // Fit one common blind review. Never compare scores from separate reviews.
-  if(entries.length===6)break
+  if(entries.length===(job.cfg.board.campaign.visual.rebuild===27?7:6))break
  }
  for(const [i,{prior,location}] of origins.entries()){
   if(reviewHold25(prior,location)){
