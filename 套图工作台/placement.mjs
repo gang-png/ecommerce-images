@@ -16,7 +16,7 @@ const marketing=j=>j.cfg.board.campaign.visual
 const clean=(s,n)=>typeof s==='string'&&s.trim().length>0&&s.length<=n&&!/[<>\r\n]/.test(s)
 const openShot=t=>/^(?:safe20|facts20|resolve20|name-|noun-)/.test(t.file)
 export function lastClose(j){
- for(const t of [j.rebuild27,j.editorial26,j.claims25,j.confirm25,j.retail25,j.outline24,j.place24,j.habit23,j.positive23,j.choice23]){
+ for(const t of [j.studio28,j.rebuild27,j.editorial26,j.claims25,j.confirm25,j.retail25,j.outline24,j.place24,j.habit23,j.positive23,j.choice23]){
   if(t?.used)return t.after
   if(t?.close)return t.close
  }

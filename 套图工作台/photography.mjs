@@ -1,4 +1,5 @@
 // Different camera distances, one room and one direction of light.
+import {lens28} from './brief28.mjs'
 import {briefLens27} from './brief27.mjs'
 import {lens26} from './editorial.mjs'
 export function lens(board,role,route){
@@ -7,9 +8,9 @@ export function lens(board,role,route){
  if(v.editorial===26&&role==='cover'&&route==='A'){
   // Retain the prior lifestyle direction as an independent alternative.
   // The original is still the only product reference for both photographs.
-  return briefLens27(board,role,route)+seriesLens(board,role)+'远处保留能辨认用途的生活细节，前景只用实物和一个相关道具。强调品名和一项此图能证明的利益。不能靠清洗便利、未展示动作或看不见的部位营销。'+(v.lock||'')
+  return lens28(board,role,route)+briefLens27(board,role,route)+seriesLens(board,role)+'远处保留能辨认用途的生活细节，前景只用实物和一个相关道具。强调品名和一项此图能证明的利益。不能靠清洗便利、未展示动作或看不见的部位营销。'+(v.lock||'')
  }
- if(v.editorial===26)return briefLens27(board,role,route)+lens26(board,role)
+ if(v.editorial===26)return lens28(board,role,route)+briefLens27(board,role,route)+lens26(board,role)
  if(v.series===25)return seriesLens(board,role)
  const setting=JSON.stringify({地点与光线:v.moment,避开:v.avoid})
  const light='按真实照片搭景，保留原片固有色和相机俯仰。近处只留少量自然出框的生活线索，主体与接触面同一焦平面，背景有能辨认用途的使用痕迹。窗框投影只在背景，亮暗方向跟随实物，脚下短暗影紧贴底面再扩散。避免均匀棚光、悬浮、素材拼贴和满屏米色。'

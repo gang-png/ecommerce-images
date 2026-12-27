@@ -172,6 +172,7 @@ export async function renderPhoto(src,plate,board,i,mode){
   return photographicLayout(im,await decode(plate),board,silent?null:row,box,slot,mode)
  }
  if(mode==='decision26'||mode==='macro26')return evidence26(im,box,board,row,mode==='decision26')
+ if(mode==='light28')return scene28(im,await decode(plate),board,row)
  if(mode==='proof27')return proofHero27(im,box,plate?await decode(plate):null,board,row)
  if(mode==='room27')return rebuildRoom27(im,await decode(plate),board,row)
  if(mode==='story27')return rebuildStory27(im,await decode(plate),board,row)
@@ -1635,4 +1636,305 @@ function proofHero27(im,box,bg,board,row){
   type(row.sub,82,285,68,1090,tone)
  }
  return cv.toDataURL()
+}
+
+
+// Only adjust partially covered edge pixels near a confirmed exterior.
+// White paint and the interior of every label stay opaque.
+export function edge28(data,w,h,light=false){
+ if(!Number.isInteger(w)||!Number.isInteger(h)||w<8||h<8||data.length!==4*w*h)throw Error('实物轮廓范围不符')
+ const src=data.slice(),stride=w*4
+ const across=(op,cl)=>op>238&&cl<21
+ let changes=0
+ for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+  const k=(y*w+x)*4,a=src[k+3]
+  const east=src[k+11],west=src[k-5],up=src[k+3-2*stride],down=src[k+3+2*stride]
+  const off=across(east,west)?8:across(west,east)?-8:across(up,down)?-2*stride:across(down,up)?2*stride:0
+  if(!off)continue
+  const l=k+off
+  if(light){
+   if(Math.min(src[l],src[l+1],src[l+2])<208||Math.max(src[l],src[l+1],src[l+2])-Math.min(src[l],src[l+1],src[l+2])>20)continue
+   const tangent=Math.abs(off)===8?stride:4
+   const a1=src[k-tangent+3],a2=src[k+tangent+3]
+   if(Math.abs(a1-a2)>155||a===255&&Math.min(src[k],src[k+1],src[k+2])<210)continue
+   const s=(2*a+2*a1+2*a2+src[k-2*tangent+3]+src[k+2*tangent+3])/8
+   const alpha=Math.max(0,Math.min(255,Math.round((s-127.5)*1.34+127.5)))
+   if(!a&&alpha>0)for(let c=0;c<3;c++)data[k+c]=src[l+c]
+   if(alpha!==a){data[k+3]=alpha;changes++}
+  }else if(a>0&&a<246){
+   const floor=Math.min(src[l],src[l+1],src[l+2])
+   if(floor>168)continue
+   const coverage=(255-Math.min(src[k],src[k+1],src[k+2]))/(255-floor)
+   if(coverage<.05||coverage>1||Math.abs(coverage-a/255)>.48)continue
+   for(let c=0;c<3;c++){
+    const recovered=255-(255-src[k+c])/coverage
+    data[k+c]=Math.max(0,Math.min(255,Math.round(Math.max(src[l+c]-24,Math.min(src[l+c]+24,recovered)))))
+   }
+   data[k+3]=Math.round(255*coverage);changes++
+  }
+ }
+ return changes
+}
+
+export function composition28(aspect,slot,side='left',shift=false){
+ if(![0,3].includes(slot)||!Number.isFinite(aspect)||aspect<.14||aspect>7)throw Error('无法在此图位使用原片实景')
+ const hero=slot===0,tall=aspect<(hero?.73:.91)
+ if(tall){
+  const onLeft=shift?side==='right':side!=='right'
+  const area=hero?[onLeft?473:35,76,744,1116]:[onLeft?545:51,192,664,939]
+  const copy=[onLeft?72:hero?814:757,hero?341:481,hero?374:425,435]
+  return {area,copy,tall,hero}
+ }
+ if(shift){
+  const right=side==='right'
+  return hero?{area:[57,107,1140,837],copy:[88,975,1075,216],tall,hero}:
+   {area:[right?63:204,361,986,778],copy:[right?222:86,83,949,218],tall,hero}
+ }
+ if(hero)return {area:[53,310,1148,892],copy:[88,62,1075,222],tall,hero}
+ return {area:[90,210,1074,749],copy:[95,982,1057,210],tall,hero}
+}
+function caption28(ctx,layout,row){
+ const {g,type,ink,paper,accent}=ctx,[x,y,w,h]=layout.copy
+ const [deep,bright]=titleTones(ink,accent,paper)
+ const a=g.getImageData(x,y,w,h).data
+ let total=0,n=0
+ for(let k=0;k<a.length;k+=124){total+=.2126*a[k]+.7152*a[k+1]+.0722*a[k+2];n++}
+ const pale=total/n>=151
+ const fg=pale?deep:'#ffffff',minor=pale?bright:'#fff4d7'
+ const main=parts(row.head,layout.tall?Math.max(4,Math.ceil(row.head.length/2)):10)
+ const sub=parts(row.sub,layout.tall?Math.max(7,Math.ceil(row.sub.length/2)):16)
+ const span=layout.tall?1:Math.min(1,Math.max(row.head.length*127,row.sub.length*65)/w+.045)
+ const x0=x+w*span/2,y0=y+h/2
+ g.save()
+ g.translate(x0,y0);g.scale(w*span*.5+175,h*.5+(layout.tall?240:108))
+ const mist=g.createRadialGradient(0,0,0,0,0,1),color=pale?'#fffaf0':deep
+ mist.addColorStop(0,color+'ee');mist.addColorStop(.59,color+'cc');mist.addColorStop(1,color+'00')
+ g.fillStyle=mist;g.fillRect(-1,-1,2,2);g.restore()
+ const pitch=layout.tall?104:124,step=layout.tall?61:72,dy=y+(h-main.length*pitch-sub.length*step-14)*.5
+ main.forEach((s,k)=>type(s,x,dy+pitch*(k+.52),pitch,w,fg,true))
+ sub.forEach((s,k)=>type(s,x+2,dy+pitch*main.length+step*(k+.54)+16,step*.87,w-3,minor,true))
+}
+
+function scene28(im,bg,board,row){
+ const v=board.campaign.visual,k=board.rebuildSlot
+ if(v.lifestyle!==28||!['front','high','overhead'].includes(v.view)||!['desk','floor','flat'].includes(v.support))
+  throw Error('实景机位或承托方式不能按原片落地')
+ const open=/架|框|网篮|通孔/.test(v.noun+' '+(board.item?.category||''))
+ let subject=extract(im,false,true,{open,whiteEdge:!open,track:true})
+ if(!subject||subject.coverage<.048)throw Error('主体没有稳定的实物轮廓')
+ if(!open&&subject.brightness>221&&subject.coverage>.28)
+  subject=extract(im,false,false,{whiteEdge:true,track:true})||subject
+ const ctx=art(board.sales,true)
+ const {g,cv,scene}=ctx
+ const comp=composition28(subject.aspect,k,board.daySide,board.dayShift===true)
+ const frame=placement(subject,comp.area)
+ if(Math.max(frame.w,frame.h)<(k===0?748:585))throw Error('原片有效区域不足')
+ if(v.view!=='overhead'&&v.support!=='flat'){
+  const spare=Math.max(0,comp.area[3]-frame.h)
+  frame.y=comp.area[1]+spare*(v.view==='front'?.87:.65)
+ }
+ const layer=subject.img.getContext('2d'),mask=layer.getImageData(0,0,subject.width,subject.height)
+ if(!open&&v.view!=='overhead'&&v.support!=='flat'){
+  const n=floorMatte24(mask.data,mask.width,mask.height,subject.brightness)
+  if(n&&subject.brightness<105)contact28(mask.data,mask.width,mask.height)
+  if(subject.brightness>=185)tail28(mask.data,mask.width,mask.height,n)
+ }
+ apertures28(mask.data,mask.width,mask.height,subject.origin,board.holes28)
+ edge28(mask.data,mask.width,mask.height,subject.brightness>=196)
+ layer.putImageData(mask,0,0)
+ scene(bg,0,0,1254,1254)
+ // One contact shadow. No secondary cast across feet.
+ if(!board.dayGuide)caption28(ctx,comp,row)
+ shadow(g,subject,frame,v,v.light,true)
+ return cv.toDataURL()
+}
+
+// A nearly white sweep under a tinted surface may extend past the end of
+// the dark contact shadow. Continue only from a confirmed shadow patch,
+// along a neutral fade to the exterior. Never flood into an enclosed label.
+export function tail28(p,w,h,removed){
+ if(removed<2*w||w<32||h<32||p.length!==4*w*h)return 0
+ const margin=Math.max(3,Math.ceil(w*.046)),limit=Math.floor(h*.55)
+ const base=new Int32Array(w)
+ for(let x=0;x<w;x++){
+  for(let y=h-1;y>=limit;y--){
+   const k=4*(y*w+x)
+   if(p[k]===31&&p[k+1]===28&&p[k+2]===24&&p[k+3]<120)base[x]=y
+   else if(p[k+3]>155)break
+  }
+ }
+ const boundary=base.slice()
+ let n=0
+ for(let x=0;x<w;x++){
+  let support=0,near=0
+  for(let i=Math.max(0,x-margin);i<=Math.min(w-1,x+margin);i++)if(base[i]){
+   support++
+   if(!near||Math.abs(i-x)<Math.abs(near-x))near=i
+  }
+  if(support<margin*.36)continue
+  let end=-1,high=0,faint=0
+  for(let y=h-1;y>=limit;y--){
+   const k=4*(w*y+x)
+   if(p[k+3]<35||p[k]===31&&p[k+1]===28&&p[k+2]===24&&p[k+3]<120)continue
+   const lo=Math.min(p[k],p[k+1],p[k+2]),hi=Math.max(p[k],p[k+1],p[k+2])
+   if(lo<211||hi-lo>6){end=y;break}
+   if(!high)high=y
+   if(lo>231)faint++
+  }
+  if(end<limit||faint<2||high-end>h*.2||Math.abs(base[near]-end)>h*.13)continue
+  const l=4*((end-2)*w+x)
+  if(p[l+3]<182||Math.max(p[l],p[l+1],p[l+2])-Math.min(p[l],p[l+1],p[l+2])<7)continue
+  boundary[x]=end+1
+  for(let y=high;y>end;y--){
+   const k=4*(w*y+x)
+   if(p[k+3]<35)continue
+   p[k+3]=Math.round(p[k+3]*(255-Math.min(p[k],p[k+1],p[k+2]))/231)
+   p[k]=31;p[k+1]=28;p[k+2]=24;n++
+  }
+ }
+ for(let x=1;x<w-1;x++){
+  if(!boundary[x]||!boundary[x-1]||!boundary[x+1])continue
+  const local=Array.from(boundary.subarray(Math.max(0,x-4),x+5)).filter(Boolean).sort((a,b)=>a-b)
+  if(local.length<6)continue
+  const mid=local[Math.floor(local.length/2)]
+  const center=boundary[x]
+  const end=Math.max(center-4,Math.min(center,Math.round((boundary[x-1]+2*mid+boundary[x+1])/4)))-1
+  if(end<limit)continue
+  for(let y=center-1;y>end;y--){
+   const k=4*(w*y+x)
+   if(p[k+3]<35||Math.min(p[k],p[k+1],p[k+2])<211||Math.max(p[k],p[k+1],p[k+2])-Math.min(p[k],p[k+1],p[k+2])>6)continue
+   p[k+3]=Math.round(p[k+3]*(255-Math.min(p[k],p[k+1],p[k+2]))/231)
+   p[k]=31;p[k+1]=28;p[k+2]=24;n++
+  }
+ }
+ // Smooth stair steps only along the boundary of the removed sweep.
+ if(n){
+  const q=p.slice(),radius=5
+  for(let x=radius;x<w-radius;x++){
+   const near=Array.from(boundary.subarray(x-radius,x+radius+1)).filter(Boolean).sort((a,b)=>a-b)
+   if(near.length<5)continue
+   const y0=near[Math.floor(near.length/2)]
+   if(near.at(-1)-near[0]<3)continue
+   if(base[x]>y0+4&&base[x]-y0<=18&&Math.abs(base[x-1]-base[x+1])<=3&&base[x-1]&&base[x+1]){
+    const matte=i=>q[i]===31&&q[i+1]===28&&q[i+2]===24
+    for(let y=base[x]-1;y>y0;y--){
+     const k=4*(w*y+x),l=Math.min(q[k],q[k+1],q[k+2])
+     if(!matte(k-4)||!matte(k+4)||l<105||Math.max(q[k],q[k+1],q[k+2])-l>32)break
+     p[k+3]=Math.round((q[k-1]+q[k+7])/2)
+     p[k]=31;p[k+1]=28;p[k+2]=24
+    }
+   }
+   const start=Math.max(radius,y0-19),stop=Math.min(h-radius-1,y0+19)
+   for(let y=start;y<=stop;y++){
+    const k=(w*y+x)*4
+    if(q[k+3]>130&&Math.min(q[k],q[k+1],q[k+2])<196)continue
+    let inside=0
+    for(const off of [-4*radius*w,-4*radius,4*radius]){
+     if(q[k+off+3]>234&&q[k-off+3]<72){inside=k+off;break}
+    }
+    if(!inside)continue
+    let a=0,hi=0,lo=0
+    for(let j=y-radius;j<=y+radius;j++)for(let i=x-radius;i<=x+radius;i++){
+     const v=q[(j*w+i)*4+3]
+     a+=v>150?1:0
+     if(v>234)hi++
+     if(v<72)lo++
+    }
+    if(hi<15||lo<15)continue
+    const alpha=Math.max(0,Math.min(255,Math.round(127.5+255*(a/121-.5)*4.3)))
+    if(alpha>q[k+3]&&q[k+3]<130){
+     const l=inside
+     if(Math.min(q[l],q[l+1],q[l+2])<196)continue
+     p[k]=q[l];p[k+1]=q[l+1];p[k+2]=q[l+2]
+    }
+    p[k+3]=alpha
+   }
+  }
+ }
+ return n
+}
+
+// Remove only enclosed traces of the original white backdrop. A visual
+// annotation locates the hole, but never supplies a replacement silhouette.
+export function apertures28(data,w,h,region,guide){
+ if(!guide?.windows?.length||!Array.isArray(guide.protect)||!region||data.length!==w*h*4)return 0
+ const [ox,oy,sw,sh]=region
+ const panels=guide.windows.map(t=>t.box)
+ const protect=guide.protect
+ if(![...panels,...protect].every(b=>Array.isArray(b)&&b.length===4&&b.every(n=>Number.isInteger(n)&&n>=0&&n<=1000)&&b[0]<b[2]&&b[1]<b[3]))return 0
+ const X=x=>(x+ox)*1000/sw,Y=y=>(y+oy)*1000/sh
+ const seen=new Uint8Array(w*h),all=new Int32Array(w*h)
+ const white=i=>data[4*i+3]>=120&&Math.min(data[4*i],data[4*i+1],data[4*i+2])>=156&&
+  Math.max(data[4*i],data[4*i+1],data[4*i+2])-Math.min(data[4*i],data[4*i+1],data[4*i+2])<=60
+ let n=0
+ for(const [l,t,r,b] of panels){
+  const x0=Math.max(0,Math.floor(l*sw/1000-ox)-2),x1=Math.min(w,r*sw/1000-ox+2)
+  const y0=Math.max(0,Math.floor(t*sh/1000-oy)-2),y1=Math.min(h,b*sh/1000-oy+2)
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+   const i=y*w+x
+   if(seen[i]||!white(i))continue
+   let left=x,right=x,top=y,end=y,count=1,peak=0,border=0,tone=0,enclosed=true,shadow=0
+   seen[i]=1;all[0]=i
+   for(let a=0;a<count;a++){
+    const k=all[a],v=Math.floor(k/w),u=k-v*w
+    if(u===0||u===w-1||v===0||v===h-1){enclosed=false;continue}
+    left=Math.min(left,u);top=Math.min(top,v);right=Math.max(right,u);end=Math.max(end,v)
+    if(Math.min(data[4*k],data[4*k+1],data[4*k+2])>214)peak++
+    for(const f of [k-w,k+w,k-1,k+1]){
+     if(data[4*f+3]<120){enclosed=false;continue}
+     if(!white(f)){
+      border++;tone+=Math.min(data[4*f],data[4*f+1],data[4*f+2])
+      for(let a=2;a<=8;a++){
+       const j=k+(f-k)*a,s=4*j
+       if(j<0||j>=w*h||Math.abs(j%w-u)>8||data[s+3]<120)break
+       if(data[s+3]>220&&Math.max(data[s],data[s+1],data[s+2])<125){shadow++;break}
+      }
+      continue
+     }
+     if(!seen[f]){all[count++]=f;seen[f]=1}
+    }
+   }
+   if(!enclosed||peak<count*.01||count<12||count>w*h*.047||!border||
+    right-left<2||end-top<2||count<(right-left)*(end-top)*.22)continue
+   const xL=X(left),xR=X(right),yT=Y(top),yB=Y(end)
+   if((tone/border>156||peak<count*.4)&&(shadow<=border*.5||xR-xL>36||yB-yT>55))continue
+   if(!panels.some(([a,b,c,d])=>xL>=a-10&&xR<=c+10&&yT>=b-10&&yB<=d+10&&
+      (xR-xL)*(yB-yT)>=(c-a)*(d-b)*.10)||
+     protect.some(([a,b,c,d])=>xR>=a-2&&xL<=c+2&&yB>=b-2&&yT<=d+2))continue
+   for(let a=0;a<count;a++){
+    const k=all[a]
+    const opaque=[k-w,k+w,k-1,k+1].some(f=>!seen[f])
+    data[4*k+3]=opaque?Math.round((255-Math.min(data[4*k],data[4*k+1],data[4*k+2]))*.5):0
+    n++
+   }
+  }
+ }
+ return n
+}
+
+// Blend only a neutral, steadily fading tail directly connected to an
+// already detected contact shadow. Stop at coloured trim or a dark step.
+export function contact28(p,w,h){
+ let n=0
+ for(let x=0;x<w;x++){
+  let k0=-1
+  for(let y=h-1;y>h*.73;y--){
+   const k=4*(w*y+x)
+   if(!p[k+3])continue
+   if(p[k]!==31||p[k+1]!==28||p[k+2]!==24)break
+   k0=y
+  }
+  if(k0<2)continue
+  let prev=120
+  for(let y=k0-1;y>=Math.max(k0-16,1);y--){
+   const k=4*(w*y+x),lo=Math.min(p[k],p[k+1],p[k+2]),hi=Math.max(p[k],p[k+1],p[k+2])
+   if(hi-lo>13||hi>prev+4||hi<38||p[k+3]<225)break
+   prev=hi
+   const ratio=Math.max(0,Math.min(1,(lo-32)/60))
+   for(let c=0;c<3;c++)p[k+c]=Math.round(p[k+c]*(1-ratio)+[31,28,24][c]*ratio)
+   p[k+3]=Math.round(p[k+3]*(1-ratio*(lo-24)/231))
+   n++
+  }
+ }
+ return n
 }

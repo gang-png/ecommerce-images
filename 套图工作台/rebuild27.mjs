@@ -19,9 +19,9 @@ const first=j=>shots(j.cfg).findIndex(t=>!t.white)
 const visual=j=>j.cfg.board.campaign.visual
 const file0=opts=>path.join(opts.base,opts.job.refs[0])
 const clean=(s,n,min=1)=>typeof s==='string'&&s.trim().length>=min&&s.length<=n&&!/[<>\r\n]/.test(s)
-const real=d=>d.mode==='story27'
-const still=d=>d.slot===3&&d.mode==='room27'
-const route=d=>d.slot===0?['room27','proof27'].includes(d.mode):d.slot===3?still(d)||real(d):d.slot===4?d.mode==='decision26':d.slot===1&&d.mode==='margin27'||[1,2].includes(d.slot)&&d.mode==='detail27'
+const real=d=>d.mode==='story27'||d.mode==='touch28'
+const still=d=>d.slot===3&&(d.mode==='room27'||d.mode==='light28')
+const route=d=>d.slot===0?['room27','proof27'].includes(d.mode):d.slot===3?['room27','story27'].includes(d.mode):d.slot===4?d.mode==='decision26':d.slot===1&&d.mode==='margin27'||[1,2].includes(d.slot)&&d.mode==='detail27'
 const visible=q=>q?.single===true&&q.touch===true&&q.result===true
 const noProof=t=>/实测|保证|防滑|耐用|耐磨|承重|防水|防漏|不烫|适配|通用|放得下|装得下|装得多|更快|不用翻|木板|木柄|木质|实木|真皮|牛皮|不锈钢|金属|纯棉|硅胶|陶瓷|树脂|塑料|合金|耐高温|易清洗|不费力/.test(t)
 // A working title may assert a carry style or installation the photo
@@ -261,7 +261,7 @@ function passed(d,q){
  return q?.hashes?.[d.i+1]===d.sha&&q.rows?.[d.i]?.state==='相符'&&
   (!real(d)||q.core===true)&&(!still(d)||q.core===false)
 }
-async function testRound27(opts,r,plan,sheet,chosen){
+export async function testRound27(opts,r,plan,sheet,chosen,validate=checkRound27){
  const {job,base,signal}=opts
  verify(job,base,chosen)
  const round={slots:chosen.map(d=>d.slot),drafts:chosen,rows:r.rows}
@@ -269,7 +269,7 @@ async function testRound27(opts,r,plan,sheet,chosen){
  const deny=why=>{round.reason=why;return false}
  const review=round.review=await inspectBuyer(opts,plan,chosen)
  if(!chosen.every(d=>passed(d,review))||!review.rows.every(t=>t.state==='相符'))return deny('六图审定有疑点或使用证据不符')
- round.vote=await assess(opts,plan,chosen,sheet,'rebuild27-set-'+r.rounds.length+'.png')
+ round.vote=await assess(opts,plan,chosen,sheet,(r===job.studio28?'studio28-set-':'rebuild27-set-')+r.rounds.length+'.png')
  if(!compareSet(round.vote))return deny('整套四项、实景光线或景别变化未通过对照')
  const trial=buyerTrial(job,plan,chosen)
  for(const d of chosen){
@@ -293,7 +293,7 @@ async function testRound27(opts,r,plan,sheet,chosen){
  if(round.card.hold||!releasePhoto(r.prior,round.card,chosen.some(real)))return deny('七项总评或使用证据未达标')
  const close=round.after=await closeReview(opts,trial)
  verify(job,base,chosen);verify(trial,base)
- if(!checkRound27(r.close,close,chosen,first(job),r.prior,round.card,round.vote))return deny('原片大图、实际使用或购买依据未通过复审')
+ if(!validate(r.close,close,chosen,first(job),r.prior,round.card,round.vote))return deny('原片大图、实际使用或购买依据未通过复审')
  const after=keepAudit25(r.close,close,first(job))
  signal.throwIfAborted()
  job.items.splice(0,job.items.length,...trial.items)

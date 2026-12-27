@@ -149,15 +149,16 @@ export async function capture26(opts,record,guide=null){
  board.campaign.visual.alternate=action
  const src=source(opts)
  const files=[src]
- const prefix=guide?'rebuild27':'editorial26'
+ const latest=board.campaign.visual.lifestyle===28&&guide?.file==='studio28-guide.png'
+ const prefix=latest?'studio28':guide?'rebuild27':'editorial26'
  if(guide){
-  const pathGuide=path.join(base,'rebuild27-guide.png')
+  const pathGuide=path.join(base,prefix+'-guide.png')
   if(board.campaign.visual.rebuild!==27||guide.file!==path.basename(pathGuide)||digest(pathGuide)!==guide.sha)
    throw Error('场景定位稿与原片记录不符')
   files.push(pathGuide)
  }
  const frame=guide?'第二张为本轮原片合成的无字机位图，只借用相机、光向、背景和实物位置。对照第一张校准。保持第二张实物轮廓、大小与数量，在周围补入成年人和用途，不给本体改造、补孔或改色。可从边缘轻握一小处，不覆盖已知小结构。原标四周留一圈原来的底纹。':''
- const {image}=await run({cwd:base,files,signal,prompt:guard+frame+'仅使用一次内置 image_gen。正方形无新文字商业摄影。第一张是唯一的实物参考，原片正面的标识、五金、纹样与数量保持原样。'+lens26(board,'retry')+
+ const {image}=await run({cwd:base,files,signal,prompt:guard+frame+(latest?'用生活杂志纪实照片的光线拍一个已经在使用的瞬间。先锁住接触面和姿势。不要把动作拍成商品展示。若为收纳，负载已在实物内并且另一手仍接触实物。若为操作，拍下作用对象发生实际变化的一刻。无文字，禁止双联图。':'')+'仅使用一次内置 image_gen。正方形无新文字商业摄影。第一张是唯一的实物参考，原片正面的标识、五金、纹样与数量保持原样。'+lens26(board,'retry')+
   '在原片四周展开环境，锁住商品，不换透视。机位尽量贴近，面料、原标和连接在焦内，脸可以自然出框。让手从商品边界之外接触无字的边缘，保留标识周围一圈同面材质可见。不要手套、遮挡、附加小窗、宣传文案、注释或水印。场景只呈现一个关键动作。'+JSON.stringify({动作:action,事实:board.campaign.facts,禁区:board.campaign.unknown,资料:job.cfg.brief})})
  signal.throwIfAborted()
  const raw=path.join(base,prefix+'-raw.png')

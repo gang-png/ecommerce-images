@@ -285,7 +285,7 @@ export function extract(im,proof=false,refine=false,matte=null){
  const sw=Math.min(w,hi+6)-lo,sh=Math.min(h,bottom+6)-top
  const cut=canvas(sw,sh)
  cut.drawImage(g.canvas,lo,top,sw,sh,0,0,sw,sh)
- return {img:cut.canvas,coverage:count/(sw*sh),width:sw,height:sh,brightness:total/count,aspect:sw/sh}
+ return {img:cut.canvas,...(matte?.track?{origin:[lo,top,w,h]}:{}),coverage:count/(sw*sh),width:sw,height:sh,brightness:total/count,aspect:sw/sh}
 }
 export function framing(aspect,variant,words){
  const side=aspect<.73&&(variant!==1||aspect<.56)&&words<=9
